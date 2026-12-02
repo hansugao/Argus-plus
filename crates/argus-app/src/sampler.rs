@@ -64,6 +64,7 @@ fn publish_refresh(pending: &mut Option<Instant>, observed: Option<Instant>) -> 
 }
 
 pub enum Control {
+    SetMemoryCleanup(crate::memory_cleanup::AutoCleanup),
     Shutdown(Sender<()>),
     Subscribe(Channel<Snapshot>),
     SetInterval(Duration),
@@ -348,6 +349,7 @@ impl Sampler {
             .spawn(move || {
                 let mut collector = make_collector();
                 let mut network = NetworkClient::spawn();
+                let mut memory_cleanup = crate::memory_cleanup::Worker::spawn();
                 let mut disk = DiskClient::spawn();
                 let mut sensors = SensorClient::spawn();
                 let mut power = PowerTracker::default();
@@ -373,6 +375,10 @@ impl Sampler {
                     let received = rx.recv_timeout(schedule.wait(Instant::now()));
                     let state = window.as_ref().map_or(WindowState::Shown, |probe| probe());
                     let forced = match received {
+                        Ok(Control::SetMemoryCleanup(config)) => {
+                            memory_cleanup.configure(config);
+                            continue;
+                        }
                         Ok(Control::SetKernelSensors(enabled)) => {
                             kernel_sensors = enabled;
                             if !enabled {
@@ -522,6 +528,7 @@ impl Sampler {
                     power.apply(&mut snapshot.processes, logical_cpus, Instant::now());
                     let snapshot = builder.seal();
                     rules.observe(&snapshot.processes);
+                    memory_cleanup.observe(&snapshot.system);
                     if let Some(recorder) = &mut history {
                         recorder.record(&snapshot);
                     }

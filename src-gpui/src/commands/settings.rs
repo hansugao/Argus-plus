@@ -33,6 +33,13 @@ pub fn get_settings(app: &Host) -> SettingsView {
     settings_view_with(app, true)
 }
 
+pub fn set_memory_cleanup(
+    app: &Host,
+    config: argus_app::memory_cleanup::AutoCleanup,
+) -> Result<(), String> {
+    argus_app::commands::set_memory_cleanup(app.settings(), &app.app().sampler, config)
+}
+
 pub fn privileged_service_status() -> Result<ServiceStatus, String> {
     argus_service::status().map_err(|issue| crate::errors::format_service_issue(&issue))
 }

@@ -13,13 +13,14 @@
       "label": "repair-asks", "expect": { "dialog.kind": "confirm", "dialog.title": "修复特权服务？" }, "capture": "repair-asks" },
     { "control": { "keys": ["escape"] }, "inspect": "layout", "label": "repair-closed", "expect": { "dialog": null } },
 
-    { "note": "The image is gone, the record names this account: the repair is an update and does not ask." },
+    { "note": "The image is gone, the record names this account: updating asks about the expanded authorization." },
     { "control": { "data": { "privilege": { "state": "broken", "authorized": true, "version": null, "incompatible": false,
           "damage": "image", "repair": "update",
           "error": "特权服务仍在 Windows 中注册，但服务程序文件已不存在，服务无法启动" } } },
       "capture": "image-missing" },
     { "control": { "dialog": "privilege", "args": { "action": "update" } }, "inspect": "layout",
-      "label": "update-does-not-ask", "expect": { "dialog": null } },
+      "label": "update-asks", "expect": { "dialog.kind": "confirm", "dialog.title": "内存清理" } },
+    { "control": { "keys": ["escape"] } },
 
     { "note": "Another account's: only the removal is left." },
     { "control": { "data": { "privilege": { "state": "broken", "authorized": false, "version": null, "incompatible": false,

@@ -14,7 +14,9 @@
 
 `crates/argus-app` 作为不依赖界面的应用层，通过 `ports.rs` 定义 `PrivilegeRouter`、`ShellPort`、`GraphicsPort` 与 `DialogPromptPort` 端口。`commands.rs` 返回 `AppActionError`，设置模块拆分为 `settings/{store,monitors,graphics}.rs`，界面偏好由 `preferences.rs` 的 `FilePreferenceStore` 持久化。
 
-`crates/argus-service` 使用第 13 版协议（`PROTOCOL = 13`）与 `Reply::ProtocolMismatch`。`VerifiedService` 缓存已校验的服务 PID 与同步句柄（5 秒 TTL），`HostSnapshotPoller<T>` 为网络、磁盘和传感器客户端提供非阻塞工作线程与双缓冲缓存。
+`crates/argus-service` 使用第 14 版协议（`PROTOCOL = 14`）与 `Reply::ProtocolMismatch`。`VerifiedService` 缓存已校验的服务 PID 与同步句柄（5 秒 TTL），`HostSnapshotPoller<T>` 为网络、磁盘和传感器客户端提供非阻塞工作线程与双缓冲缓存。
+
+`argus-app::memory_cleanup` 保存自动清理策略与后台执行线程。采样仅提交达到阈值的任务，不等待清理或服务 RPC；设置关闭、持续超限窗口与最短间隔在任务提交前判断。自动操作与手动操作共用清理方式，默认为工作集修剪；结果写入诊断日志，界面设置持久化在 `memoryCleanup` 分组中。
 
 服务与驱动维护由 `ServiceState`、`ManageServiceAction`、`install/{scm,health,tx,uac}.rs`、`driver/{probe,plan}.rs`、`pe_version.rs` 与 `uac.rs` 负责。它们向宿主返回结构化的 `ServiceIssue`、`DriverError`、`AdminError` 与 `HandleFailure`。
 

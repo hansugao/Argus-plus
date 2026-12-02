@@ -240,7 +240,8 @@
       "body": "Der Autorisierungseintrag ist verloren gegangen; das Konto, für das der Dienst autorisiert war, kann nicht bestätigt werden. Die Reparatur installiert die Dienstdateien neu und autorisiert den Dienst für das aktuelle Windows-Konto; ein aktivierter Task-Manager-Ersatz wird zuvor auf den Windows-Task-Manager zurückgesetzt.",
       "confirm": "Reparieren und aktivieren",
       "action": "Dienst reparieren"
-    }
+    },
+    "memoryCleanupGrant": "Der Dienst erlaubt Programmen dieses Kontos außerdem systemweite Speicherbereinigung: Arbeitssätze reduzieren und Standbyseiten niedriger Priorität leeren. Kurze Pausen sind möglich. Mindestabstand: 30 Sekunden."
   },
   "taskManager": {
     "title": "Task-Manager ersetzen",

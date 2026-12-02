@@ -240,7 +240,8 @@
       "body": "L’enregistrement d’autorisation est perdu ; le compte pour lequel le service était autorisé ne peut pas être confirmé. La réparation réinstalle les fichiers du service et autorise le service pour le compte Windows actuel ; si le remplacement du Gestionnaire des tâches est activé, le Gestionnaire des tâches Windows est d’abord restauré.",
       "confirm": "Réparer et activer",
       "action": "Réparer le service"
-    }
+    },
+    "memoryCleanupGrant": "Le service permet aussi aux programmes de ce compte de réduire les jeux de travail et vider les pages en attente de faible priorité dans tout le système. De brèves pauses sont possibles. Intervalle minimal : 30 secondes."
   },
   "taskManager": {
     "title": "Remplacer le Gestionnaire des tâches",

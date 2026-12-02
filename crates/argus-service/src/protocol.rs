@@ -53,6 +53,9 @@ impl Context {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Operation {
+    MemoryCleanup {
+        operation: argus_core::memory_cleanup::CleanupOperation,
+    },
     Ping,
     RestoreTaskManager,
     NetworkSnapshot,
@@ -135,6 +138,7 @@ pub struct Request {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "value", rename_all = "camelCase")]
 pub enum Reply {
+    MemoryCleanup(argus_core::memory_cleanup::CleanupReport),
     Pong {
         version: String,
         protocol: u32,
@@ -159,7 +163,7 @@ pub enum Reply {
 }
 
 /// Typed binding between a wire `Operation` and the `Reply` variant expected
-/// from the service (`PROTOCOL = 13`).
+/// from the service (`PROTOCOL = 14`).
 pub trait RpcOperation {
     type Output;
     fn into_operation(self) -> Operation;
@@ -316,7 +320,8 @@ impl Operation {
                     return Err(ActionError::Refused);
                 }
             }
-            Self::Ping
+            Self::MemoryCleanup { .. }
+            | Self::Ping
             | Self::NetworkSnapshot
             | Self::SensorSnapshot {}
             | Self::DiskSnapshot {}
@@ -331,6 +336,9 @@ pub fn execute(operation: Operation, context: &Context, client_pid: u32) -> Repl
         return Reply::Error(e);
     }
     let result = match operation {
+        Operation::MemoryCleanup { operation } => {
+            return Reply::MemoryCleanup(argus_core::memory_cleanup::execute(operation));
+        }
         Operation::DiskDetails { index } => {
             // Bound hardware work across clients; a blocked storage driver must
             // not consume every connection or start concurrent reads of a disk.
@@ -438,6 +446,26 @@ pub fn execute(operation: Operation, context: &Context, client_pid: u32) -> Repl
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn memory_cleanup_accepts_only_named_operations() {
+        for operation in ["lowPriorityStandby", "workingSets", "both"] {
+            let json = format!(r#"{{"op":"memoryCleanup","operation":"{operation}"}}"#);
+            assert!(
+                serde_json::from_str::<Operation>(&json)
+                    .unwrap()
+                    .validate()
+                    .is_ok()
+            );
+        }
+        for json in [
+            r#"{"op":"memoryCleanup","operation":5}"#,
+            r#"{"op":"memoryCleanup","operation":"purgeAll"}"#,
+            r#"{"op":"memoryCleanup","operation":"workingSets","class":80}"#,
+        ] {
+            assert!(serde_json::from_str::<Operation>(json).is_err());
+        }
+    }
 
     #[test]
     fn registry_start_type_guards_the_name_like_the_scm_operation() {

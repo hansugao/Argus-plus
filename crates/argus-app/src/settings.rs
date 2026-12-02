@@ -204,6 +204,7 @@ pub enum UpdateRoute {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
+    pub memory_cleanup: crate::memory_cleanup::AutoCleanup,
     pub language: Language,
     pub theme: Theme,
     /// The onboarding version last completed or skipped; 0 before the first.
@@ -274,6 +275,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            memory_cleanup: crate::memory_cleanup::AutoCleanup::default(),
             language: Language::default(),
             theme: Theme::default(),
             onboarding: 0,

@@ -434,6 +434,12 @@ pub enum AppCommand {
     DiskDetails {
         index: u32,
     },
+    MemoryCleanup {
+        operation: argus_core::memory_cleanup::CleanupOperation,
+    },
+    SetMemoryCleanup {
+        config: argus_app::memory_cleanup::AutoCleanup,
+    },
     KillProcess {
         pid: u32,
         create_time: i64,
@@ -753,6 +759,7 @@ pub enum AppReply {
     AppInfo(commands::AppInfo),
     ProcessDetails(ProcessDetails),
     DiskDetails(Box<DiskDetails>),
+    MemoryCleanup(argus_core::memory_cleanup::CleanupReport),
     TreeKill(#[allow(dead_code)] TreeKillReport),
     Priority(#[allow(dead_code)] Priority),
     Text(String),
@@ -791,6 +798,7 @@ impl AppReply {
             Self::ProcessDetails(v) => {
                 serde_json::to_value(v).expect("serializable process details")
             }
+            Self::MemoryCleanup(v) => serde_json::to_value(v).expect("serializable cleanup report"),
             Self::DiskDetails(v) => serde_json::to_value(v).expect("serializable disk details"),
             Self::TreeKill(v) => serde_json::to_value(v).expect("serializable tree kill report"),
             Self::Priority(v) => serde_json::to_value(v).expect("serializable priority"),
@@ -846,6 +854,7 @@ impl AppReply {
     /// Serializes variants that feed `Desktop::data` caches; returns `None` for uncached replies.
     pub fn cache_value(&self) -> Option<Value> {
         Some(match self {
+            Self::MemoryCleanup(v) => serde_json::to_value(v).expect("serializable cleanup report"),
             Self::DesktopShell(v) => serde_json::to_value(v).expect("serializable desktop shell"),
             Self::TaskManagerStatus(v) => {
                 serde_json::to_value(v).expect("serializable taskmgr status")
@@ -880,6 +889,11 @@ impl AppReply {
             "desktop_shell" => serde_json::from_value(value)
                 .map(Self::DesktopShell)
                 .map_err(|_| decode_err()),
+            "memory_cleanup" => {
+                serde_json::from_value::<argus_core::memory_cleanup::CleanupReport>(value)
+                    .map(Self::MemoryCleanup)
+                    .map_err(|_| decode_err())
+            }
             "disk_details" => serde_json::from_value::<DiskDetails>(value)
                 .map(|d| Self::DiskDetails(Box::new(d)))
                 .map_err(|_| decode_err()),
@@ -971,6 +985,8 @@ impl AppCommand {
             Self::SetPaused { .. } => "set_paused",
             Self::ProcessDetails { .. } => "process_details",
             Self::DiskDetails { .. } => "disk_details",
+            Self::MemoryCleanup { .. } => "memory_cleanup",
+            Self::SetMemoryCleanup { .. } => "set_memory_cleanup",
             Self::KillProcess { .. } => "kill_process",
             Self::KillProcessTree { .. } => "kill_process_tree",
             Self::SetPriority { .. } => "set_priority",
@@ -1426,6 +1442,8 @@ impl AppCommand {
             Self::ManagePrivilegedService { action } => json!({ "action": action }),
             Self::ProcessDetails { pid, path } => json!({ "pid": pid, "path": path }),
             Self::DiskDetails { index } => json!({ "index": index }),
+            Self::MemoryCleanup { operation } => json!({ "operation": operation }),
+            Self::SetMemoryCleanup { config } => json!({ "config": config }),
             Self::RevealInExplorer { path } => json!({ "path": path }),
             Self::SetAdministratorMode {
                 enabled,
@@ -1568,6 +1586,12 @@ impl AppCommand {
             },
             "disk_details" => Self::DiskDetails {
                 index: arg_or_default(args, "index"),
+            },
+            "memory_cleanup" => Self::MemoryCleanup {
+                operation: arg(args, "operation")?,
+            },
+            "set_memory_cleanup" => Self::SetMemoryCleanup {
+                config: arg(args, "config")?,
             },
             "kill_process" => Self::KillProcess {
                 pid: arg_or_default(args, "pid"),
@@ -1899,6 +1923,16 @@ pub fn execute(host: &Host, command: AppCommand) -> Result<AppReply, HostActionE
         AppCommand::DiskDetails { index } => Ok(AppReply::DiskDetails(Box::new(
             commands::disk_details(index),
         ))),
+        AppCommand::MemoryCleanup { operation } => Ok(AppReply::MemoryCleanup(
+            argus_app::commands::memory_cleanup(
+                &crate::commands::ServicePrivilegeRouter,
+                operation,
+            )?,
+        )),
+        AppCommand::SetMemoryCleanup { config } => {
+            commands::set_memory_cleanup(host, config)?;
+            Ok(AppReply::Settings(commands::get_settings(host)))
+        }
         AppCommand::KillProcess {
             pid,
             create_time,

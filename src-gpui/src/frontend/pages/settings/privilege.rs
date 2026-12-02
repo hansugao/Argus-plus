@@ -254,15 +254,20 @@ impl Desktop {
         let (title, body, confirm) = match action {
             argus_service::ManageServiceAction::Install => (
                 label("settings.privilege.install.title"),
-                label("settings.privilege.install.body"),
+                format!(
+                    "{}\n\n{}",
+                    label("settings.privilege.install.body"),
+                    label("settings.privilege.memoryCleanupGrant")
+                ),
                 "settings.privilege.install.action",
             ),
             argus_service::ManageServiceAction::Repair => (
                 label("settings.privilege.repair.title"),
                 format!(
-                    "{}\n\n{}",
+                    "{}\n\n{}\n\n{}",
                     label("settings.privilege.repair.body"),
-                    label("settings.privilege.install.body")
+                    label("settings.privilege.install.body"),
+                    label("settings.privilege.memoryCleanupGrant")
                 ),
                 "settings.privilege.repair.confirm",
             ),
@@ -271,8 +276,12 @@ impl Desktop {
                 label("settings.privilege.uninstall.body"),
                 "settings.privilege.uninstall.confirm",
             ),
-            argus_service::ManageServiceAction::Update
-            | argus_service::ManageServiceAction::Start => {
+            argus_service::ManageServiceAction::Update => (
+                label("performance.cleanup.title"),
+                label("settings.privilege.memoryCleanupGrant"),
+                "settings.privilege.install.action",
+            ),
+            argus_service::ManageServiceAction::Start => {
                 self.service_action(action, window, cx);
                 return;
             }

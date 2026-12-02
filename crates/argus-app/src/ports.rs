@@ -50,6 +50,9 @@ pub trait ShellPort: Send + Sync {
 /// current process lacks administrator rights.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PrivilegedOperation {
+    MemoryCleanup {
+        operation: argus_core::memory_cleanup::CleanupOperation,
+    },
     Terminate {
         pid: u32,
         create_time: ProcessBirthMs,
@@ -105,6 +108,7 @@ pub enum PrivilegedOperation {
 /// Reply returned by a privileged service execution.
 #[derive(Debug, Clone)]
 pub enum PrivilegedReply {
+    MemoryCleanup(argus_core::memory_cleanup::CleanupReport),
     Done,
     Priority(Priority),
     Error(ActionError),

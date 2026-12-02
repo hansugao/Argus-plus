@@ -1,0 +1,15 @@
+{
+  "about": "检查内存清理入口、权限禁用、风险确认和结构化结果排版。仅使用模拟快照与 data 注入，不执行系统清理。",
+  "window": [1200, 900],
+  "steps": [
+    { "control": { "page": "performance", "deviceKind": "memory", "motion": "off", "sample": { "at": 0, "set": { "/system/commitUsed": 96636764160, "/system/commitLimit": 107374182400 } } }, "capture": "commit-pressure" },
+    { "control": { "page": "performance", "deviceKind": "memory", "motion": "off", "pointerOutside": true, "data": { "info": { "elevated": false }, "privilege": { "state": "notInstalled" } } }, "capture": "no-permission" },
+    { "control": { "clickAnchor": "memory-cleanup-open", "data": { "info": { "elevated": true } } }, "capture": "available" },
+    { "control": { "clickAnchor": "cleanup-run" }, "inspect": "layout", "label": "confirmation", "expect": { "dialog.kind": "confirm", "dialog.title": "内存清理" }, "capture": "confirmation" },
+    { "control": { "keys": ["escape"] } },
+    { "control": { "clickAnchor": "auto-memory-cleanup" }, "inspect": "layout", "label": "auto-confirmation", "expect": { "dialog.kind": "confirm", "dialog.title": "自动清理" }, "capture": "auto-confirmation" },
+    { "control": { "keys": ["escape"] } },
+    { "control": { "data": { "memoryCleanup": { "operation": "lowPriorityStandby", "status": { "kind": "succeeded" }, "elapsedMs": 25, "before": { "availableBytes": 4294967296, "commitBytes": 8589934592, "standbyBytes": 2147483648, "freeBytes": 2147483648 }, "after": { "availableBytes": 4294967296, "commitBytes": 8589934592, "standbyBytes": 1073741824, "freeBytes": 3221225472 } } } }, "capture": "result" },
+    { "control": { "data": { "memoryCleanup": { "operation": "workingSets", "status": { "kind": "nativeFailure", "code": -1073741727 }, "elapsedMs": 0, "before": null, "after": null } } }, "capture": "failure" }
+  ]
+}

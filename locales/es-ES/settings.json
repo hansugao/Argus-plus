@@ -240,7 +240,8 @@
       "body": "El registro de autorización se ha perdido, por lo que no es posible confirmar la cuenta para la que se autorizó el servicio. La reparación reinstala los archivos del servicio y lo autoriza para la cuenta de Windows actual; si la sustitución del Administrador de tareas está habilitada, primero se restaura el Administrador de tareas de Windows.",
       "confirm": "Reparar y habilitar",
       "action": "Reparar servicio"
-    }
+    },
+    "memoryCleanupGrant": "El servicio también permite a programas de esta cuenta limpiar memoria en todo el sistema: recortar conjuntos de trabajo y vaciar páginas en espera de baja prioridad. Puede causar pausas. Intervalo mínimo: 30 segundos."
   },
   "taskManager": {
     "title": "Sustituir el Administrador de tareas",

@@ -270,6 +270,7 @@ pub fn done(reply: PrivilegedReply) -> Option<()> {
 
 fn operation_name(operation: &PrivilegedOperation) -> &'static str {
     match operation {
+        PrivilegedOperation::MemoryCleanup { .. } => "memory cleanup",
         PrivilegedOperation::Terminate { .. } => "terminate process",
         PrivilegedOperation::Priority { .. } => "set process priority",
         PrivilegedOperation::Efficiency { .. } => "set process efficiency",
@@ -284,6 +285,55 @@ fn operation_name(operation: &PrivilegedOperation) -> &'static str {
         }
         PrivilegedOperation::CloseConnection { .. } => "close TCP connection",
     }
+}
+
+pub fn memory_cleanup(
+    router: &dyn PrivilegeRouter,
+    operation: argus_core::memory_cleanup::CleanupOperation,
+) -> Result<argus_core::memory_cleanup::CleanupReport, AppActionError> {
+    #[cfg(windows)]
+    let elevated = argus_core::privilege::is_elevated();
+    #[cfg(not(windows))]
+    let elevated = false;
+    let result = privileged(
+        elevated,
+        router,
+        PrivilegedOperation::MemoryCleanup { operation },
+        |reply| match reply {
+            PrivilegedReply::MemoryCleanup(report) => Some(report),
+            _ => None,
+        },
+        || {
+            if !elevated {
+                return Err(ActionError::AccessDenied);
+            }
+            Ok(argus_core::memory_cleanup::execute(operation))
+        },
+    );
+    if let Ok(report) = &result {
+        log::info!(
+            "manual memory cleanup: operation={operation:?}; status={:?}; elapsed_ms={}; steps={:?}",
+            report.status,
+            report.elapsed_ms,
+            report.steps
+        );
+    }
+    result
+}
+
+pub fn set_memory_cleanup(
+    store: &SettingsStore,
+    sampler: &Sampler,
+    config: crate::memory_cleanup::AutoCleanup,
+) -> Result<(), String> {
+    if !config.valid() {
+        return Err(tr!("app.invalidRequest"));
+    }
+    store
+        .update(|s| s.memory_cleanup = config)
+        .map_err(|e| e.to_string())?;
+    sampler.send(Control::SetMemoryCleanup(config));
+    Ok(())
 }
 
 /// Runs `operation` through [`PrivilegeRouter`] when not elevated, else `local`
