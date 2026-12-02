@@ -562,7 +562,7 @@ fn resolve_account_sid(account: &str) -> Option<String> {
     if trimmed.is_empty() {
         return None;
     }
-    if trimmed.len() > 4 && trimmed[..4].eq_ignore_ascii_case("S-1-") {
+    if trimmed.len() > 4 && trimmed.as_bytes()[..4].eq_ignore_ascii_case(b"S-1-") {
         return Some(trimmed.to_ascii_uppercase());
     }
     match trimmed.to_ascii_uppercase().as_str() {
@@ -639,6 +639,14 @@ fn classify_account(account: &str, current_sid: Option<&str>) -> Option<Subject>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn account_sid_prefix_accepts_unicode_account_names_without_panicking() {
+        assert_eq!(resolve_account_sid("s-1-5-18"), Some("S-1-5-18".into()));
+        // Four bytes falls inside the second character of this UTF-8 name.
+        // It must reach account lookup instead of panicking on string slicing.
+        let _ = resolve_account_sid("示例账户_ArgusRegression");
+    }
 
     #[test]
     fn system_folders_and_invalid_task_paths_are_rejected() {
