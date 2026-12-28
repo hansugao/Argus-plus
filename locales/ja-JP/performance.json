@@ -289,7 +289,8 @@
       "batteryVolts": "CMOSバッテリー",
       "vrmCelsius": "VRM 温度",
       "motherboardCelsius": "マザーボード温度"
-    }
+    },
+    "showCoreMetrics": "コアごとの指標を表示"
   },
   "memory": {
     "sub": "{used} / {total} {unit}（{percent}%）",

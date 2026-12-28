@@ -281,7 +281,8 @@
       "batteryVolts": "CMOS 电池",
       "vrmCelsius": "供电温度",
       "motherboardCelsius": "主板温度"
-    }
+    },
+    "showCoreMetrics": "显示每核指标"
   },
   "memory": {
     "sub": "{used} / {total} {unit}（{percent}%）",

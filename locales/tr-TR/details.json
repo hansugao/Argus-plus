@@ -190,5 +190,6 @@
     "checking": "Denetleniyor…",
     "adHoc": "Ad hoc imza",
     "adHocHint": "Yürütülebilir dosyanın bütünlüğü doğrulandı. Ad hoc imzada imzalayanı tanımlayan bir sertifika yoktur."
-  }
+  },
+  "inBrackets": " ({text})"
 }

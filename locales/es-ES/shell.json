@@ -72,7 +72,8 @@
       "one": "{count} fila",
       "many": "{count} filas",
       "other": "{count} filas"
-    }
+    },
+    "rules": "Reglas de procesos…"
   },
   "details": {
     "label": "Panel de detalles",
@@ -87,7 +88,19 @@
   "search": {
     "processes": "Buscar nombre, PID, ruta o servicio",
     "short": "Buscar",
-    "clear": "Borrar búsqueda"
+    "clear": "Borrar búsqueda",
+    "suggest": {
+      "fields": "Campos de filtro",
+      "values": "Valores para {field}:",
+      "hint": "Espacio para Y, | para O · Tab para completar",
+      "window": "Título de la ventana",
+      "user": "Usuario",
+      "port": "Puerto local o remoto",
+      "address": "Dirección local o remota",
+      "account": "Cuenta de inicio de sesión",
+      "entry": "Nombre de la entrada",
+      "frozen": "Congelado"
+    }
   },
   "viewMode": {
     "apps": {
@@ -116,7 +129,11 @@
     "holdHint@mac": "Mantenga pulsada ⌘ en las páginas Procesos y Rendimiento para pausar brevemente",
     "interval": "Actualiza cada {seconds} s",
     "version": "v{version}",
-    "versionHint": "Argus {version} · {build}\nHaga clic para ver las novedades de esta versión; haga clic derecho para copiar el número de versión"
+    "versionHint": "Argus {version} · {build}\nHaga clic para ver las novedades de esta versión; haga clic derecho para copiar el número de versión",
+    "boot": "Inicio del sistema",
+    "availableMemory": "Memoria disponible",
+    "dedicated": "Memoria dedicada de GPU",
+    "runtime": "Autonomía restante"
   },
   "star": {
     "title": "Dar una estrella a Argus en GitHub",

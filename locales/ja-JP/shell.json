@@ -70,7 +70,8 @@
     "csvFailed": "CSV ファイルを保存できませんでした。フォルダーへの書き込み権限と、ファイルが使用中かどうかを確認してください。",
     "csvRows": {
       "other": "{count}行"
-    }
+    },
+    "rules": "プロセスのルール…"
   },
   "details": {
     "label": "詳細ペイン",
@@ -85,7 +86,19 @@
   "search": {
     "processes": "名前、PID、パスまたはサービスを検索します",
     "short": "検索",
-    "clear": "検索をクリア"
+    "clear": "検索をクリア",
+    "suggest": {
+      "fields": "フィルター項目",
+      "values": "{field}: の候補値",
+      "hint": "スペースで AND、| で OR・Tab で補完",
+      "window": "ウィンドウタイトル",
+      "user": "ユーザー",
+      "port": "ローカルまたはリモートポート",
+      "address": "ローカルまたはリモートアドレス",
+      "account": "ログオンアカウント",
+      "entry": "エントリ名",
+      "frozen": "凍結済み"
+    }
   },
   "viewMode": {
     "apps": {
@@ -114,7 +127,11 @@
     "holdHint@mac": "プロセス ページとパフォーマンス ページでは ⌘ を押している間、更新を一時停止します",
     "interval": "{seconds} 秒ごとに更新",
     "version": "v{version}",
-    "versionHint": "Argus {version} · {build}\nクリックすると、このバージョンの新機能が表示されます。右クリックしてバージョン番号をコピーします"
+    "versionHint": "Argus {version} · {build}\nクリックすると、このバージョンの新機能が表示されます。右クリックしてバージョン番号をコピーします",
+    "boot": "システム起動日時",
+    "availableMemory": "利用可能なメモリ",
+    "dedicated": "専用 GPU メモリ",
+    "runtime": "バッテリー残り時間"
   },
   "star": {
     "title": "GitHub で Argus にスターを付ける",

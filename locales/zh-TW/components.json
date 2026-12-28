@@ -85,6 +85,11 @@
       "keep": "繼續執行",
       "quit": "仍要結束",
       "dontAsk": "不再詢問"
+    },
+    "metric": {
+      "title": "顯示指標",
+      "desc": "走勢、佔比與數字依所選指標的閾值變色。",
+      "runner": "指標越高，奔跑越快。記憶體使用率達 70% 時變為琥珀色，達 90% 時變為紅色。"
     }
   },
   "metrics": {
@@ -98,7 +103,8 @@
       "disk": "磁碟",
       "network": "網路",
       "board": "主機板",
-      "other": "其他"
+      "other": "其他",
+      "npu": "NPU"
     },
     "all": {
       "disk": "磁碟智慧顯示",
@@ -227,6 +233,12 @@
       "numbered": "風扇{index}",
       "short": "風扇",
       "option": "風扇"
+    },
+    "npu": {
+      "short": "NPU",
+      "option": "使用率",
+      "tag": "使用率",
+      "name": "NPU"
     }
   },
   "desktop": {
@@ -249,7 +261,10 @@
       "title": "樣式",
       "list": "清單",
       "curves": "曲線",
-      "gauges": "儀表"
+      "gauges": "儀表",
+      "tiles": "磚格",
+      "matrix": "矩陣",
+      "classic": "經典"
     },
     "grouping": {
       "title": "分組",
@@ -281,7 +296,36 @@
       "list": "清單面板",
       "curves": "曲線面板",
       "gauges": "儀表面板",
-      "strip": "橫條"
+      "strip": "橫條",
+      "tiles": "磚格面板",
+      "matrix": "矩陣面板"
+    },
+    "background": {
+      "title": "背景不透明度",
+      "fixed": "Argus 目前以不透明視窗方式執行，此設定不生效。"
+    },
+    "zoom": {
+      "title": "縮放"
+    },
+    "width": {
+      "title": "寬度",
+      "brief": "精簡",
+      "full": "完整",
+      "double": "雙欄"
+    },
+    "graph": {
+      "title": "圖形",
+      "desc": "磚格中隨數值顯示的圖形。變更後作用於所有裝置，單一裝置可在「內容」中另行選擇。",
+      "curve": "曲線",
+      "bar": "長條",
+      "none": "無"
+    },
+    "devices": {
+      "swap": "交換兩項讀數的位置"
+    },
+    "card": {
+      "title": "暫留時顯示讀數卡片",
+      "desc": "指標停留在一組讀數上時，在旁邊顯示該裝置的概況與使用率最高的應用程式。開啟「滑鼠穿透」後不顯示。"
     }
   },
   "taskbar": {
@@ -482,6 +526,10 @@
       "fromTop": "距工作列頂端",
       "hint": "拖曳監控調整位置，在邊緣與讀數全部顯示的最遠處吸附；按一下其他位置也會完成。",
       "done": "完成"
+    },
+    "card": {
+      "title": "暫留時顯示讀數卡片",
+      "desc": "指標停留在讀數上時，顯示該裝置的概況與使用率最高的應用程式；停留在「+N」上時，列出未顯示的讀數。"
     }
   },
   "planned": {
@@ -522,5 +570,56 @@
     "reset": "還原預設值",
     "resetAll": "全部還原預設值",
     "note": "磁碟溫度預設取磁碟回報的警告溫度，未回報時為 70 °C；電量僅在未接上電源時判斷；網路速率預設不設閾值。"
+  },
+  "editor": {
+    "edit": "編輯…",
+    "shows": "{style} · {names}",
+    "showsMore": "{style} · {names}等 {count} 項",
+    "at": "{monitor} › {tab}",
+    "openAt": "在編輯視窗中開啟",
+    "tab": {
+      "content": "內容",
+      "look": "外觀",
+      "window": "視窗",
+      "place": "位置"
+    },
+    "show": "顯示",
+    "nothing": "未顯示讀數",
+    "remove": "移除",
+    "empty": "未顯示任何裝置，可從下方新增。",
+    "add": "新增裝置",
+    "back": "返回",
+    "device": {
+      "readings": "讀數",
+      "names": "名稱",
+      "graph": "圖形",
+      "device": "裝置",
+      "single": "標準",
+      "double": "雙倍"
+    },
+    "look": {
+      "size": "尺寸",
+      "colors": "顏色與不透明度",
+      "text": "文字",
+      "layout": "配置"
+    },
+    "place": {
+      "end": "停靠位置",
+      "drag": "在工作列上拖曳",
+      "adjust": "調整位置"
+    },
+    "stage": {
+      "zoomed": "縮放 {zoom}%",
+      "width": "實際大小 · 寬 {width}",
+      "actual": "實際大小",
+      "night": "深色背景",
+      "day": "淺色背景",
+      "white": "白色背景",
+      "taskbar": "工作列 · {display}"
+    },
+    "title": {
+      "desktop": "編輯桌面監控",
+      "taskbar": "編輯工作列監控"
+    }
   }
 }

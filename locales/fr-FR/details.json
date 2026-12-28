@@ -193,5 +193,6 @@
     "checking": "Vérification…",
     "adHoc": "Signature ad hoc",
     "adHocHint": "L’intégrité de l’exécutable a été vérifiée. Une signature ad hoc ne fournit aucun certificat permettant d’identifier le signataire."
-  }
+  },
+  "inBrackets": " ({text})"
 }

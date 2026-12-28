@@ -297,7 +297,8 @@
       "batteryVolts": "Bateria CMOS",
       "vrmCelsius": "Temperatura do VRM",
       "motherboardCelsius": "Temperatura da placa-mãe"
-    }
+    },
+    "showCoreMetrics": "Mostrar métricas por núcleo"
   },
   "memory": {
     "sub": "{used} / {total} {unit} ({percent}%)",

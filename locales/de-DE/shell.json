@@ -71,7 +71,8 @@
     "csvRows": {
       "one": "{count} Zeile",
       "other": "{count} Zeilen"
-    }
+    },
+    "rules": "Prozessregeln…"
   },
   "details": {
     "label": "Detailbereich",
@@ -86,7 +87,19 @@
   "search": {
     "processes": "Nach Name, PID, Pfad oder Dienst suchen",
     "short": "Suchen",
-    "clear": "Suche löschen"
+    "clear": "Suche löschen",
+    "suggest": {
+      "fields": "Filterfelder",
+      "values": "Werte für {field}:",
+      "hint": "Leerzeichen für UND, | für ODER · Tab zum Vervollständigen",
+      "window": "Fenstertitel",
+      "user": "Benutzer",
+      "port": "Lokaler oder Remote-Port",
+      "address": "Lokale oder Remote-Adresse",
+      "account": "Anmeldekonto",
+      "entry": "Eintragsname",
+      "frozen": "Eingefroren"
+    }
   },
   "viewMode": {
     "apps": {
@@ -115,7 +128,11 @@
     "holdHint@mac": "Auf den Seiten „Prozesse“ und „Leistung“ ⌘ gedrückt halten, um kurz anzuhalten",
     "interval": "Aktualisiert alle {seconds} s",
     "version": "v{version}",
-    "versionHint": "Argus {version} · {build}\nKlicken, um die Neuerungen dieser Version anzuzeigen; rechtsklicken, um die Versionsnummer zu kopieren"
+    "versionHint": "Argus {version} · {build}\nKlicken, um die Neuerungen dieser Version anzuzeigen; rechtsklicken, um die Versionsnummer zu kopieren",
+    "boot": "Systemstart",
+    "availableMemory": "Verfügbarer RAM",
+    "dedicated": "Dedizierter Grafikspeicher",
+    "runtime": "Restlaufzeit"
   },
   "star": {
     "title": "Argus auf GitHub einen Stern geben",

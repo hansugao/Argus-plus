@@ -309,7 +309,8 @@
       "batteryVolts": "بطارية CMOS",
       "vrmCelsius": "درجة حرارة VRM",
       "motherboardCelsius": "درجة حرارة اللوحة الأم"
-    }
+    },
+    "showCoreMetrics": "إظهار مؤشرات كل نواة"
   },
   "memory": {
     "sub": "{used} / {total} {unit} ({percent}%)",

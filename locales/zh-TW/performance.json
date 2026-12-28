@@ -281,7 +281,8 @@
       "batteryVolts": "CMOS 電池",
       "vrmCelsius": "供電溫度",
       "motherboardCelsius": "主機板溫度"
-    }
+    },
+    "showCoreMetrics": "顯示各核心指標"
   },
   "memory": {
     "sub": "{used} / {total} {unit}（{percent}%）",

@@ -193,5 +193,6 @@
     "checking": "Verificando…",
     "adHoc": "Assinatura ad hoc",
     "adHocHint": "A integridade do executável foi verificada. A assinatura ad hoc não tem certificado para identificar o signatário."
-  }
+  },
+  "inBrackets": " ({text})"
 }

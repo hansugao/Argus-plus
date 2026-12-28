@@ -193,5 +193,6 @@
     "checking": "Comprobando…",
     "adHoc": "Firma ad hoc",
     "adHocHint": "Se verificó la integridad del ejecutable. La firma ad hoc carece de un certificado que identifique al firmante."
-  }
+  },
+  "inBrackets": " ({text})"
 }

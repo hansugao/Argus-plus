@@ -425,7 +425,9 @@
         "processes20": "Cerca de 20 (padrão)",
         "processes40": "Cerca de 40",
         "processes0": "Todos os processos ativos",
-        "estimate": "Com esta seleção, um dia inteiro de gravação ocupa cerca de {size}."
+        "estimate": "Com esta seleção, um dia inteiro de gravação ocupa cerca de {size}.",
+        "npus": "NPU",
+        "npusDesc": "Uso da NPU por dispositivo e processo"
       },
       "limit": {
         "title": "Limites de retenção",
@@ -521,7 +523,8 @@
       "label": "Modo de eficiência para {name}",
       "keep": "Manter modo de eficiência",
       "on": "Ativar modo de eficiência",
-      "off": "Desativar modo de eficiência"
+      "off": "Desativar modo de eficiência",
+      "desc": "Economiza energia e reduz a prioridade da CPU, a menos que uma seja escolhida acima."
     },
     "toggle": "Ativar regra para {name}",
     "delete": "Excluir regra",
@@ -567,6 +570,36 @@
       },
       "separator": ". ",
       "sentence": "{parts}."
+    },
+    "window": "Regras de processos",
+    "none": "Ainda não há regras.",
+    "count": {
+      "one": "{count} regra, {enabled} ativada.",
+      "many": "{count} regras, {enabled} ativadas.",
+      "other": "{count} regras, {enabled} ativadas."
+    },
+    "manage": "Gerenciar regras…",
+    "filter": "Filtrar regras",
+    "noMatch": "Nenhuma regra correspondente.",
+    "keep": "Sem alteração",
+    "cpu": "Prioridade da CPU",
+    "io": "Se for menor, suas leituras e gravações em disco dão lugar a outros programas.",
+    "memory": "Se for menor, sua memória é recuperada antes quando falta memória.",
+    "brief": {
+      "priority": "Prioridade: {level}",
+      "io": "I/O: {level}",
+      "memory": "Memória: {level}",
+      "none": "Nada definido",
+      "off": "Desativada"
+    },
+    "shared": "Muitos programas compartilham {name}. Esta regra afeta todos os processos com esse nome.",
+    "note": "A regra é aplicada sempre que o programa inicia e, ao ser alterada, também aos processos em execução. Desativá-la ou excluí-la não desfaz o que foi aplicado; reiniciar o programa, sim.",
+    "removed": "Regra para {name} excluída.",
+    "programs": {
+      "hint": "Escolha um programa em execução ou digite um nome. A regra usa o nome do executável e afeta todos os processos que o têm.",
+      "placeholder": "Nome ou caminho do programa, ex.: chrome.exe",
+      "none": "Nenhum programa correspondente.",
+      "ruled": "Tem regra"
     }
   },
   "update": {
@@ -889,5 +922,65 @@
     "signature": "Assinatura digital",
     "signatureDesc": "Marca programas não assinados ou com assinatura inválida. Quando desativado, as assinaturas só são verificadas enquanto a coluna “Assinatura digital” é exibida ou os detalhes estão abertos.",
     "summary": "{on} de {total} ativadas"
+  },
+  "plugins": {
+    "title": "Plug-ins de idioma",
+    "desc": "Traduções da interface feitas por terceiros e não revisadas pelo Argus. Um plug-in só substitui textos e não pode executar nada. Avisos importantes, como os que concedem acesso ou excluem algo, sempre mostram o texto do próprio Argus.",
+    "browse": "Explorar plug-ins da comunidade",
+    "browseHint": "Encontre e compartilhe plug-ins de idioma na categoria Language Plugins do GitHub.",
+    "guide": "Guia de plug-ins de idioma",
+    "guideHint": "Acesse o site do Argus para saber como encontrar, adicionar e compartilhar plug-ins de idioma.",
+    "add": "Adicionar…",
+    "template": "Exportar modelo…",
+    "follow": "Prévia ao vivo…",
+    "use": "Usar",
+    "stop": "Parar de usar",
+    "inUse": "Em uso",
+    "export": "Exportar uma cópia…",
+    "copyReport": "Copiar resultado da verificação",
+    "choice": "{name} (plug-in de idioma)",
+    "details": "Por {authors} · Versão {version} · Idioma {tag} · {percent}% traduzido",
+    "refused": "Traduções reprovadas na verificação e não exibidas: {texts}",
+    "stale": "Traduções a revisar porque o texto em inglês mudou: {texts}",
+    "unreadable": "Plug-in inutilizável",
+    "interrupted": "A última inicialização com o plug-in de idioma não foi concluída, por isso ele foi ignorado desta vez. Você pode usá-lo novamente ou excluí-lo.",
+    "unusable": "Não foi possível usar o plug-in de idioma escolhido, e um idioma integrado está sendo exibido. {error}",
+    "followTitle": "Prévia de um arquivo de plug-in",
+    "following": "Ao salvar o arquivo, a interface é atualizada. O arquivo deixa de ser usado quando você sai do Argus.",
+    "unfollow": "Encerrar prévia",
+    "filter": "Plug-in de idioma do Argus",
+    "askTitle": "Usar “{name}”?",
+    "askBody": "Este plug-in foi escrito por terceiros e não foi revisado pelo Argus, portanto pode conter erros de tradução. Um plug-in só substitui textos da interface e não pode executar nada.",
+    "keepTitle": "Manter este idioma?",
+    "keepBody": "Se você não o mantiver, o idioma anterior voltará em {seconds} s.",
+    "keep": "Manter",
+    "removeTitle": "Excluir “{name}”?",
+    "removeBody": "O plug-in é excluído do Argus. Seu arquivo original não é afetado.",
+    "templateName": "Dê ao arquivo o nome da marca de idioma, por exemplo nl-NL.argusplugin.",
+    "exported": "Arquivo de plug-in exportado.",
+    "reportCopied": "Resultado da verificação copiado.",
+    "error": {
+      "tooLarge": "O arquivo tem mais de 1 MB.",
+      "encoding": "O arquivo não está codificado em UTF-8 sem BOM.",
+      "malformed": "O arquivo não é um JSON válido. O erro está na linha {line}, coluna {column}.",
+      "newer": "Este plug-in precisa de uma versão mais recente do Argus.",
+      "kind": "Este arquivo não é um plug-in de idioma.",
+      "field": "“{field}” está ausente ou é inválido nas informações do plug-in.",
+      "tooMany": "Há traduções demais.",
+      "duplicate": "A mesma tradução aparece mais de uma vez.",
+      "missing": "O plug-in não foi encontrado.",
+      "full": "Você pode adicionar até {most} plug-ins. Exclua antes um que não use.",
+      "linked": "A pasta ou o arquivo do plug-in é um link e não foi usado por motivos de segurança."
+    },
+    "templateHint": "Para tradutores: exporte um arquivo de plug-in para preencher.",
+    "followHint": "Para tradutores: escolha o arquivo de plug-in que você está editando. A interface é atualizada assim que você o salva."
+  },
+  "typeGroups": {
+    "title": "Agrupar processos por tipo",
+    "desc": "Nas exibições Aplicativos e Lista, agrupa os processos em aplicativos, processos em segundo plano e processos do Windows. O modo automático agrupa apenas ao ordenar por nome.",
+    "desc@mac": "Nas exibições Aplicativos e Lista, agrupa os processos em aplicativos, processos em segundo plano e processos do macOS. O modo automático agrupa apenas ao ordenar por nome.",
+    "auto": "Automático",
+    "on": "Sempre agrupar",
+    "off": "Não agrupar"
   }
 }

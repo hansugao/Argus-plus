@@ -85,12 +85,14 @@
     },
     "cpu": {
       "label": "CPU",
-      "title": "Porcentaje de la capacidad total del procesador"
+      "title": "Porcentaje de la capacidad total del procesador",
+      "alternateTitle": "Tiempo de CPU por segundo sumado entre todos los procesadores lógicos."
     },
     "mem": {
       "label": "Memoria",
       "title": "Conjunto de trabajo privado: memoria física utilizada solo por este proceso",
-      "title@mac": "La huella de memoria física del proceso puede incluir páginas comprimidas y mapeos compartidos."
+      "title@mac": "La huella de memoria física del proceso puede incluir páginas comprimidas y mapeos compartidos.",
+      "alternateTitle": "El encabezado muestra el uso de memoria del sistema. Cada fila muestra el conjunto de trabajo privado como porcentaje de la memoria física total."
     },
     "diskRead": {
       "label": "Lectura de disco",
@@ -107,11 +109,13 @@
     },
     "gpu": {
       "label": "GPU",
-      "title": "Porcentaje de tiempo que el proceso utiliza su motor GPU más ocupado"
+      "title": "Porcentaje de tiempo que el proceso utiliza su motor GPU más ocupado",
+      "alternateTitle": "Tiempo por segundo en el motor de GPU más ocupado."
     },
     "net": {
       "label": "Red",
-      "title": "Bytes enviados y recibidos por segundo"
+      "title": "Bytes enviados y recibidos por segundo",
+      "alternateTitle": "Estimación según la tasa del proceso y la velocidad de enlace del adaptador con más tráfico, con preferencia por los adaptadores físicos."
     },
     "threads": {
       "label": "Subprocesos",
@@ -395,6 +399,20 @@
     "signature": {
       "label": "Firma digital",
       "title": "Quién firmó el archivo del programa, o si no tiene firma o la firma no ha superado la comprobación."
+    },
+    "netLoopback": {
+      "label": "Bucle invertido",
+      "title": "Bytes intercambiados por segundo con programas de este equipo. Este tráfico no pasa por ningún adaptador de red y la columna Red no lo incluye."
+    },
+    "disk": {
+      "label": "Disco",
+      "title": "Total de bytes leídos y escritos en disco por segundo, sin incluir la red ni las operaciones de I/O de otros dispositivos",
+      "alternateTitle": "Tiempo de actividad del disco más ocupado, repartido según los bytes leídos y escritos. ≈ indica una estimación."
+    },
+    "userName": {
+      "label": "Nombre de usuario",
+      "title": "Cuenta de Windows con la que se ejecuta el proceso.",
+      "title@mac": "Cuenta de macOS con la que se ejecuta el proceso."
     }
   },
   "noMatch": "Ningún proceso coincide con “{query}”",
@@ -409,7 +427,12 @@
     "apps": "Aplicaciones",
     "background": "Procesos en segundo plano",
     "windows": "Procesos de Windows",
-    "windows@mac": "Procesos de macOS"
+    "windows@mac": "Procesos de macOS",
+    "entries": {
+      "one": "{count} elemento",
+      "many": "{count} elementos",
+      "other": "{count} elementos"
+    }
   },
   "user": {
     "system": "Sistema",
@@ -491,7 +514,8 @@
     "open": "Ver {device} en Rendimiento",
     "diskActive": "Activo {value} %",
     "netTitle": "R: recibido, S: enviado",
-    "netRates": "R: {received} S: {sent}"
+    "netRates": "R: {received} S: {sent}",
+    "resize": "Ajustar la altura del resumen de procesos"
   },
   "memoryScope": {
     "vital": "La memoria física usada en el sistema es la total menos la disponible. Incluye la memoria en uso y la modificada.",
@@ -537,7 +561,10 @@
     "noMatch": "No hay columnas coincidentes",
     "fixed": "Fija",
     "selectionSummary": "Seleccionadas: {count}",
-    "virtualAliases": "memoria virtual bytes virtuales reserva de direcciones"
+    "virtualAliases": "memoria virtual bytes virtuales reserva de direcciones",
+    "resourceValues": "Valores de recursos",
+    "percentages": "Porcentajes",
+    "values": "Valores"
   },
   "basePriorityBetween": "Prioridad base establecida por Windows, entre {below} y {above}.",
   "basePriorityBetween@mac": "Prioridad base establecida por macOS, entre {below} y {above}.",
@@ -680,5 +707,9 @@
       "many": "{count} procesos cuyos archivos de programa no tienen firma digital",
       "other": "{count} procesos cuyos archivos de programa no tienen firma digital"
     }
+  },
+  "netLoopbackRates": "Bucle invertido: envío {sent}, recepción {received}",
+  "subprocess": {
+    "more": "{title} (+{count})"
   }
 }

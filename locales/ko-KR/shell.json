@@ -68,7 +68,8 @@
     "csvFile": "CSV 파일",
     "csvSaved": "CSV 파일을 내보냈습니다.",
     "csvFailed": "CSV 파일을 저장할 수 없습니다. 대상 폴더에 쓰기 권한이 있는지, 파일이 사용 중인지 확인하세요.",
-    "csvRows": "{count}행"
+    "csvRows": "{count}행",
+    "rules": "프로세스 규칙…"
   },
   "details": {
     "label": "세부 정보 창",
@@ -83,7 +84,19 @@
   "search": {
     "processes": "이름, PID, 경로 또는 서비스 검색",
     "short": "검색",
-    "clear": "검색어 지우기"
+    "clear": "검색어 지우기",
+    "suggest": {
+      "fields": "필터 필드",
+      "values": "{field}: 값 후보",
+      "hint": "공백은 AND, |는 OR · Tab으로 자동 완성",
+      "window": "창 제목",
+      "user": "사용자",
+      "port": "로컬 또는 원격 포트",
+      "address": "로컬 또는 원격 주소",
+      "account": "로그온 계정",
+      "entry": "항목 이름",
+      "frozen": "일시 중지됨(동결)"
+    }
   },
   "viewMode": {
     "apps": {
@@ -112,7 +125,11 @@
     "holdHint@mac": "프로세스 또는 성능 페이지에서 ⌘ 키를 누르고 있는 동안 새로 고침이 일시 중지됩니다.",
     "interval": "{seconds}초마다 새로 고침",
     "version": "v{version}",
-    "versionHint": "Argus {version} · {build}\n클릭하면 이 버전의 변경 사항을 볼 수 있습니다. 마우스 오른쪽 버튼을 클릭하면 버전 번호가 복사됩니다."
+    "versionHint": "Argus {version} · {build}\n클릭하면 이 버전의 변경 사항을 볼 수 있습니다. 마우스 오른쪽 버튼을 클릭하면 버전 번호가 복사됩니다.",
+    "boot": "시스템 시작 시각",
+    "availableMemory": "사용 가능한 메모리",
+    "dedicated": "전용 GPU 메모리",
+    "runtime": "남은 배터리 시간"
   },
   "star": {
     "title": "GitHub에서 Argus에 별을 눌러 주세요",

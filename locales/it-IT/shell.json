@@ -1,0 +1,157 @@
+{
+  "loadingProcesses": "Lettura processi…",
+  "nav": {
+    "expand": "Espandi navigazione",
+    "collapse": "Comprimi navigazione",
+    "resize": "Ridimensiona la navigazione"
+  },
+  "page": {
+    "processes": "Processi",
+    "performance": "Prestazioni",
+    "services": "Servizi",
+    "startup": "Avvio",
+    "network": "Connessioni",
+    "history": "Cronologia",
+    "components": "Componenti",
+    "settings": "Impostazioni",
+    "about": "Informazioni"
+  },
+  "pageTitle": "{page} (Ctrl+{key})",
+  "pageTitle@mac": "{page} (⌘{key})",
+  "elevation": {
+    "admin": "Amministratore",
+    "adminHint": "Argus is running as administrator and can view and end almost every process",
+    "service": "Servizio privilegiato",
+    "serviceHint": "Argus runs as a standard user; the privileged service carries out what needs administrator rights",
+    "standard": "Utente standard",
+    "standardHint": "Some system processes need administrator rights to read or end"
+  },
+  "interval": {
+    "label": "Frequenza di aggiornamento",
+    "option": "Ogni {seconds} s"
+  },
+  "background": {
+    "confirm": {
+      "minimized": {
+        "title": "Refresh more often while minimized?",
+        "title@mac": "Refresh more often while minimized to the Dock?",
+        "body": "While its window is minimized, Argus will sample every process and sensor every {seconds} s. Intervals under 5 seconds noticeably increase CPU use and power draw, especially on battery. History and rules work fine at the default 5 seconds."
+      },
+      "tray": {
+        "title": "Refresh more often in the tray?",
+        "title@mac": "Refresh more often in the menu bar?",
+        "body": "While hidden in the tray, Argus will sample every process and sensor every {seconds} s. Intervals under 5 seconds noticeably increase CPU use and power draw, especially on battery. History and rules work fine at the default 5 seconds.",
+        "body@mac": "While hidden in the menu bar, Argus will sample every process and sensor every {seconds} s. Intervals under 5 seconds noticeably increase CPU use and power draw, especially on battery. History and rules work fine at the default 5 seconds."
+      },
+      "accept": "Use {seconds} s anyway"
+    },
+    "notice": {
+      "minimized": "Mentre la finestra era ridotta a icona, Argus si è aggiornato ogni {to} s invece che ogni {from} s per risparmiare risorse.",
+      "tray": "Mentre Argus era nell'area di notifica, si è aggiornato ogni {to} s invece che ogni {from} s per risparmiare risorse.",
+      "tray@mac": "While Argus was in the menu bar, it refreshed every {to} s instead of every {from} s to save resources.",
+      "adjust": "Regola",
+      "quiet": "Non ricordarmelo"
+    }
+  },
+  "pause": "Sospendi aggiornamenti",
+  "resume": "Riprendi aggiornamenti",
+  "window": {
+    "onTop": "Sempre in primo piano",
+    "onTopOff": "Disattiva sempre in primo piano"
+  },
+  "more": {
+    "label": "Altre azioni",
+    "runTask": "Esegui nuova attività…",
+    "fileLock": "Trova processi che usano un file…",
+    "fileLockDetail": "Oppure trascina i file",
+    "exportCsv": "Esporta pagina corrente come CSV…",
+    "csvFile": "File CSV",
+    "csvSaved": "File CSV esportato.",
+    "csvFailed": "Impossibile salvare il file CSV. Verificare che la cartella sia scrivibile e che il file non sia in uso.",
+    "csvRows": {
+      "one": "{count} riga",
+      "many": "{count} di righe",
+      "other": "{count} righe"
+    },
+    "rules": "Regole dei processi…"
+  },
+  "details": {
+    "label": "Riquadro dettagli",
+    "mode": {
+      "open": "Mostra sempre",
+      "auto": "Mostra quando è selezionato un processo",
+      "closed": "Nascondi"
+    },
+    "current": "Riquadro dettagli: {mode}",
+    "next": "Fare clic per «{mode}»; clic destro per scegliere"
+  },
+  "search": {
+    "processes": "Cerca nome, PID, percorso o servizio",
+    "short": "Cerca",
+    "clear": "Cancella ricerca",
+    "suggest": {
+      "fields": "Campi di ricerca",
+      "values": "Valori per {field}",
+      "hint": "Spazio per E, | per O · Tab per completare",
+      "window": "Titolo della finestra",
+      "user": "Utente",
+      "port": "Porta locale o remota",
+      "address": "Indirizzo locale o remoto",
+      "account": "Account di accesso",
+      "entry": "Nome della voce",
+      "frozen": "Congelato"
+    }
+  },
+  "viewMode": {
+    "apps": {
+      "label": "App"
+    },
+    "tree": {
+      "label": "Albero"
+    },
+    "list": {
+      "label": "Elenco"
+    },
+    "treemap": {
+      "label": "Distribuzione"
+    }
+  },
+  "status": {
+    "threads": "Thread",
+    "handles": "Handle",
+    "cached": "In cache",
+    "pagedPool": "Pool di paging",
+    "uptime": "Tempo di attività",
+    "orderHeld": "Ordinamento in pausa",
+    "orderHeldHint": "Il puntatore è sopra l'elenco dei processi: le righe mantengono la posizione mentre le letture si aggiornano e si riordinano quando il puntatore esce dall'elenco.",
+    "paused": "Aggiornamenti in pausa",
+    "holdHint": "Tenere premuto Ctrl nella pagina Processi o Prestazioni per mettere brevemente in pausa",
+    "holdHint@mac": "Hold ⌘ on the Processes or Performance page to pause briefly",
+    "interval": "Aggiorna ogni {seconds} s",
+    "version": "v{version}",
+    "versionHint": "Argus {version} · {build}\nFare clic per vedere le novità di questa versione; clic destro per copiare il numero di versione",
+    "boot": "Avvio del sistema",
+    "availableMemory": "Memoria disponibile",
+    "dedicated": "Memoria GPU dedicata",
+    "runtime": "Autonomia residua"
+  },
+  "star": {
+    "title": "Aggiungi una stella ad Argus su GitHub",
+    "body": "Argus è gratuito e open source. Una stella su GitHub aiuta più persone a scoprirlo e sostiene lo sviluppo.",
+    "open": "Metti una stella su GitHub",
+    "quiet": "Non ricordarmelo",
+    "off": "Star reminder turned off. It can be turned on again in Settings.",
+    "settings": "Apri Impostazioni"
+  },
+  "portable": {
+    "title": "Questa è la versione portatile",
+    "body": "La versione portatile non ha aggiornamenti integrati, collegamento nel menu Start né voce di disinstallazione in Windows. Se si attivano il servizio privilegiato, l'avvio come amministratore o la sostituzione di Gestione attività, rimuoverli in Impostazioni prima di eliminare l'eseguibile; per l'uso quotidiano si consiglia la versione installata (impostazioni e cronologia vengono conservate).",
+    "website": "Scarica dal sito web",
+    "github": "Scarica da GitHub"
+  },
+  "pickWindow": {
+    "label": "Trova processo della finestra",
+    "hint": "Premere e trascinare su una finestra, poi rilasciare per individuarne il processo",
+    "dragNotice": "Premere e trascinare il mirino su una finestra di destinazione, poi rilasciare per individuarne il processo."
+  }
+}

@@ -85,6 +85,11 @@
       "keep": "继续运行",
       "quit": "仍然退出",
       "dontAsk": "不再询问"
+    },
+    "metric": {
+      "title": "显示指标",
+      "desc": "走势、占比和数字按所选指标的阈值变色。",
+      "runner": "指标越高，奔跑越快。内存占用达到 70% 时变为琥珀色，达到 90% 时变为红色。"
     }
   },
   "metrics": {
@@ -98,7 +103,8 @@
       "disk": "磁盘",
       "network": "网络",
       "board": "主板",
-      "other": "其他"
+      "other": "其他",
+      "npu": "NPU"
     },
     "all": {
       "disk": "磁盘智能显示",
@@ -227,6 +233,12 @@
       "numbered": "风扇{index}",
       "short": "风扇",
       "option": "风扇"
+    },
+    "npu": {
+      "short": "NPU",
+      "option": "利用率",
+      "tag": "利用率",
+      "name": "NPU"
     }
   },
   "desktop": {
@@ -249,7 +261,10 @@
       "title": "样式",
       "list": "列表",
       "curves": "曲线",
-      "gauges": "仪表"
+      "gauges": "仪表",
+      "tiles": "磁贴",
+      "matrix": "矩阵",
+      "classic": "经典"
     },
     "grouping": {
       "title": "分组",
@@ -281,7 +296,36 @@
       "list": "列表面板",
       "curves": "曲线面板",
       "gauges": "仪表面板",
-      "strip": "横条"
+      "strip": "横条",
+      "tiles": "磁贴面板",
+      "matrix": "矩阵面板"
+    },
+    "background": {
+      "title": "背景不透明度",
+      "fixed": "Argus 当前以不透明窗口方式运行，此设置不生效。"
+    },
+    "zoom": {
+      "title": "缩放"
+    },
+    "width": {
+      "title": "宽度",
+      "brief": "精简",
+      "full": "完整",
+      "double": "双列"
+    },
+    "graph": {
+      "title": "图形",
+      "desc": "磁贴中随数值显示的图形。更改后作用于所有设备，单个设备可在“内容”中另行选择。",
+      "curve": "曲线",
+      "bar": "条",
+      "none": "无"
+    },
+    "devices": {
+      "swap": "交换两项读数的位置"
+    },
+    "card": {
+      "title": "悬停时显示读数卡片",
+      "desc": "指针停留在一组读数上时，在旁边显示该设备的概况与占用最高的应用。开启“鼠标穿透”后不显示。"
     }
   },
   "taskbar": {
@@ -482,6 +526,10 @@
       "fromTop": "距任务栏顶端",
       "hint": "拖动监控调整位置，在边缘与读数全部显示的最远处吸附；单击其他位置也会完成。",
       "done": "完成"
+    },
+    "card": {
+      "title": "悬停时显示读数卡片",
+      "desc": "指针停留在读数上时，显示该设备的概况与占用最高的应用；停留在“+N”上时，列出未显示的读数。"
     }
   },
   "planned": {
@@ -522,5 +570,56 @@
     "reset": "恢复默认值",
     "resetAll": "恢复全部默认值",
     "note": "磁盘温度默认取磁盘报告的警告温度，未报告时为 70 °C；电量仅在未接通电源时判断；网络速率默认不设阈值。"
+  },
+  "editor": {
+    "edit": "编辑…",
+    "shows": "{style} · {names}",
+    "showsMore": "{style} · {names}等 {count} 项",
+    "at": "{monitor} › {tab}",
+    "openAt": "在编辑窗口中打开",
+    "tab": {
+      "content": "内容",
+      "look": "外观",
+      "window": "窗口",
+      "place": "位置"
+    },
+    "show": "显示",
+    "nothing": "未显示读数",
+    "remove": "移除",
+    "empty": "未显示任何设备，可从下方添加。",
+    "add": "添加设备",
+    "back": "返回",
+    "device": {
+      "readings": "读数",
+      "names": "名称",
+      "graph": "图形",
+      "device": "设备",
+      "single": "标准",
+      "double": "双倍"
+    },
+    "look": {
+      "size": "尺寸",
+      "colors": "颜色与不透明度",
+      "text": "文字",
+      "layout": "布局"
+    },
+    "place": {
+      "end": "停靠位置",
+      "drag": "在任务栏上拖动",
+      "adjust": "调整位置"
+    },
+    "stage": {
+      "zoomed": "缩放 {zoom}%",
+      "width": "实际大小 · 宽 {width}",
+      "actual": "实际大小",
+      "night": "深色背景",
+      "day": "浅色背景",
+      "white": "白色背景",
+      "taskbar": "任务栏 · {display}"
+    },
+    "title": {
+      "desktop": "编辑桌面监控",
+      "taskbar": "编辑任务栏监控"
+    }
   }
 }

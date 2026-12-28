@@ -85,6 +85,11 @@
       "keep": "Continuar executando",
       "quit": "Sair mesmo assim",
       "dontAsk": "Não perguntar novamente"
+    },
+    "metric": {
+      "title": "Métrica exibida",
+      "desc": "Tendência, Proporção e Número mudam de cor conforme os limites da métrica selecionada.",
+      "runner": "Quanto maior o valor, mais rápida a corrida. A cor muda para âmbar com 70% de uso da memória e para vermelho com 90%."
     }
   },
   "metrics": {
@@ -98,7 +103,8 @@
       "disk": "Disco",
       "network": "Rede",
       "board": "Placa-mãe",
-      "other": "Outros"
+      "other": "Outros",
+      "npu": "NPU"
     },
     "all": {
       "disk": "Exibição inteligente de discos",
@@ -227,6 +233,12 @@
       "numbered": "Vent. {index}",
       "short": "Vent.",
       "option": "Ventoinha"
+    },
+    "npu": {
+      "short": "NPU",
+      "option": "Utilização",
+      "tag": "Uso",
+      "name": "NPU"
     }
   },
   "desktop": {
@@ -242,7 +254,10 @@
       "title": "Estilo",
       "list": "Lista",
       "curves": "Curvas",
-      "gauges": "Medidores"
+      "gauges": "Medidores",
+      "tiles": "Blocos",
+      "matrix": "Matriz",
+      "classic": "Clássico"
     },
     "grouping": {
       "title": "Agrupamento",
@@ -281,7 +296,36 @@
       "list": "Painel em lista",
       "curves": "Painel de curvas",
       "gauges": "Painel de medidores",
-      "strip": "Faixa"
+      "strip": "Faixa",
+      "tiles": "Painel de blocos",
+      "matrix": "Painel em matriz"
+    },
+    "background": {
+      "title": "Opacidade do plano de fundo",
+      "fixed": "O Argus está em execução com janelas opacas; esta opção não tem efeito."
+    },
+    "zoom": {
+      "title": "Zoom"
+    },
+    "width": {
+      "title": "Largura",
+      "brief": "Resumido",
+      "full": "Completo",
+      "double": "Duas colunas"
+    },
+    "graph": {
+      "title": "Gráfico",
+      "desc": "O que os blocos mostram junto aos valores. A alteração vale para todos os dispositivos; escolha outro para um só em Conteúdo.",
+      "curve": "Curva",
+      "bar": "Barra",
+      "none": "Nenhum"
+    },
+    "devices": {
+      "swap": "Trocar as duas leituras"
+    },
+    "card": {
+      "title": "Cartão de leitura ao passar o cursor",
+      "desc": "Enquanto o cursor permanece sobre um grupo de leituras, exibe ao lado um resumo do dispositivo e os aplicativos de maior uso. Não aparece com “Ignorar cliques” ativado."
     }
   },
   "taskbar": {
@@ -498,6 +542,10 @@
       "fromTop": "Da borda superior",
       "hint": "Arraste o monitor para movê-lo; ele se ajusta à borda e ao ponto mais distante que mostra todas as leituras. Clicar em outro lugar também conclui.",
       "done": "Concluir"
+    },
+    "card": {
+      "title": "Cartão de leitura ao passar o cursor",
+      "desc": "Enquanto o cursor permanece sobre uma leitura, exibe um resumo do dispositivo e os aplicativos de maior uso; sobre “+N”, lista as leituras não exibidas."
     }
   },
   "planned": {
@@ -538,5 +586,60 @@
     "reset": "Restaurar padrões",
     "resetAll": "Restaurar todos os padrões",
     "note": "A temperatura do disco segue a temperatura de aviso informada pelo disco, ou 70 °C quando não informada; a carga da bateria só conta no modo bateria; taxas de rede não têm limite salvo se configurado."
+  },
+  "editor": {
+    "edit": "Editar…",
+    "shows": "{style} · {names}",
+    "showsMore": {
+      "one": "{style} · {names} e mais ({count} item)",
+      "many": "{style} · {names} e mais ({count} itens)",
+      "other": "{style} · {names} e mais ({count} itens)"
+    },
+    "at": "{monitor} › {tab}",
+    "openAt": "Abrir no editor",
+    "tab": {
+      "content": "Conteúdo",
+      "look": "Aparência",
+      "window": "Janela",
+      "place": "Posição"
+    },
+    "show": "Exibir",
+    "nothing": "Nenhuma leitura exibida",
+    "remove": "Remover",
+    "empty": "Nenhum dispositivo está sendo exibido. Adicione um abaixo.",
+    "add": "Adicionar um dispositivo",
+    "back": "Voltar",
+    "device": {
+      "readings": "Leituras",
+      "names": "Nomes",
+      "graph": "Gráfico",
+      "device": "Dispositivo",
+      "single": "Padrão",
+      "double": "Dupla"
+    },
+    "look": {
+      "size": "Tamanho",
+      "colors": "Cor e opacidade",
+      "text": "Texto",
+      "layout": "Layout"
+    },
+    "place": {
+      "end": "Lado",
+      "drag": "Arrastar na barra de tarefas",
+      "adjust": "Ajustar posição"
+    },
+    "stage": {
+      "zoomed": "Zoom {zoom}%",
+      "width": "Tamanho real · largura {width}",
+      "actual": "Tamanho real",
+      "night": "Plano de fundo escuro",
+      "day": "Plano de fundo claro",
+      "white": "Plano de fundo branco",
+      "taskbar": "Barra de tarefas · {display}"
+    },
+    "title": {
+      "desktop": "Editar monitor da área de trabalho",
+      "taskbar": "Editar monitor da barra de tarefas"
+    }
   }
 }

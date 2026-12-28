@@ -301,7 +301,8 @@
       "batteryVolts": "Батарейка CMOS",
       "vrmCelsius": "Температура VRM",
       "motherboardCelsius": "Температура материнської плати"
-    }
+    },
+    "showCoreMetrics": "Показувати дані для кожного ядра"
   },
   "memory": {
     "sub": "{used} / {total} {unit} ({percent}%)",

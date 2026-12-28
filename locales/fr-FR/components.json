@@ -85,6 +85,11 @@
       "keep": "Continuer",
       "quit": "Quitter quand même",
       "dontAsk": "Ne plus demander"
+    },
+    "metric": {
+      "title": "Indicateur affiché",
+      "desc": "Tendance, Part et Chiffre changent de couleur selon les seuils de cet indicateur.",
+      "runner": "Plus la valeur est élevée, plus le coureur va vite. Il passe à l’ambre à 70 % de mémoire utilisée et au rouge à 90 %."
     }
   },
   "metrics": {
@@ -98,7 +103,8 @@
       "disk": "Disque",
       "network": "Réseau",
       "board": "Carte mère",
-      "other": "Autres"
+      "other": "Autres",
+      "npu": "NPU"
     },
     "all": {
       "disk": "Disques (intelligent)",
@@ -227,6 +233,12 @@
       "numbered": "Vent. {index}",
       "short": "Vent.",
       "option": "Ventilateur"
+    },
+    "npu": {
+      "short": "NPU",
+      "option": "Utilisation",
+      "tag": "Util.",
+      "name": "NPU"
     }
   },
   "desktop": {
@@ -249,7 +261,10 @@
       "title": "Style",
       "list": "Liste",
       "curves": "Courbes",
-      "gauges": "Jauges"
+      "gauges": "Jauges",
+      "tiles": "Vignettes",
+      "matrix": "Matrice",
+      "classic": "Classique"
     },
     "grouping": {
       "title": "Regroupement",
@@ -281,7 +296,36 @@
       "list": "Panneau en liste",
       "curves": "Panneau de courbes",
       "gauges": "Panneau de jauges",
-      "strip": "Bande"
+      "strip": "Bande",
+      "tiles": "Panneau de vignettes",
+      "matrix": "Panneau matriciel"
+    },
+    "background": {
+      "title": "Opacité de l’arrière-plan",
+      "fixed": "Argus s’exécute avec des fenêtres opaques ; ce réglage est sans effet."
+    },
+    "zoom": {
+      "title": "Zoom"
+    },
+    "width": {
+      "title": "Largeur",
+      "brief": "Réduit",
+      "full": "Complet",
+      "double": "Deux colonnes"
+    },
+    "graph": {
+      "title": "Graphique",
+      "desc": "Ce que les vignettes affichent avec leurs valeurs. Le changement s’applique à tous les appareils ; choisissez-en un autre pour un seul sous Contenu.",
+      "curve": "Courbe",
+      "bar": "Barre",
+      "none": "Aucun"
+    },
+    "devices": {
+      "swap": "Permuter les deux mesures"
+    },
+    "card": {
+      "title": "Fiche de mesure au survol",
+      "desc": "Lorsque le pointeur reste sur un groupe de mesures, affiche à côté un aperçu du périphérique et les applications les plus actives. Ne s’affiche pas si « Laisser passer les clics » est activé."
     }
   },
   "taskbar": {
@@ -498,6 +542,10 @@
       "fromTop": "Depuis le bord supérieur",
       "hint": "Faites glisser le moniteur pour le déplacer ; il s’aimante au bord et au point le plus éloigné qui affiche toutes les valeurs. Un clic ailleurs termine aussi.",
       "done": "Terminé"
+    },
+    "card": {
+      "title": "Fiche de mesure au survol",
+      "desc": "Lorsque le pointeur reste sur une mesure, affiche un aperçu du périphérique et les applications les plus actives ; sur « +N », énumère les mesures non affichées."
     }
   },
   "planned": {
@@ -538,5 +586,60 @@
     "reset": "Rétablir les valeurs par défaut",
     "resetAll": "Tout rétablir",
     "note": "La température du disque suit la température d’alerte signalée par le disque, ou 70 °C à défaut ; la charge de la batterie ne compte que sur batterie ; les débits réseau n’ont pas de seuil sauf s’il est défini."
+  },
+  "editor": {
+    "edit": "Modifier…",
+    "shows": "{style} · {names}",
+    "showsMore": {
+      "one": "{style} · {names}, etc. ({count} élément)",
+      "many": "{style} · {names}, etc. ({count} éléments)",
+      "other": "{style} · {names}, etc. ({count} éléments)"
+    },
+    "at": "{monitor} › {tab}",
+    "openAt": "Ouvrir dans l’éditeur",
+    "tab": {
+      "content": "Contenu",
+      "look": "Apparence",
+      "window": "Fenêtre",
+      "place": "Position"
+    },
+    "show": "Afficher",
+    "nothing": "Aucune mesure affichée",
+    "remove": "Retirer",
+    "empty": "Aucun appareil n’est affiché. Ajoutez-en un ci-dessous.",
+    "add": "Ajouter un appareil",
+    "back": "Retour",
+    "device": {
+      "readings": "Mesures",
+      "names": "Noms",
+      "graph": "Graphique",
+      "device": "Appareil",
+      "single": "Standard",
+      "double": "Double"
+    },
+    "look": {
+      "size": "Taille",
+      "colors": "Couleur et opacité",
+      "text": "Texte",
+      "layout": "Disposition"
+    },
+    "place": {
+      "end": "Côté",
+      "drag": "Glisser sur la barre des tâches",
+      "adjust": "Ajuster la position"
+    },
+    "stage": {
+      "zoomed": "Zoom {zoom} %",
+      "width": "Taille réelle · largeur {width}",
+      "actual": "Taille réelle",
+      "night": "Arrière-plan sombre",
+      "day": "Arrière-plan clair",
+      "white": "Arrière-plan blanc",
+      "taskbar": "Barre des tâches · {display}"
+    },
+    "title": {
+      "desktop": "Modifier le moniteur de bureau",
+      "taskbar": "Modifier le moniteur de barre des tâches"
+    }
   }
 }

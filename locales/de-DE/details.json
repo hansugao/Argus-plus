@@ -190,5 +190,6 @@
     "checking": "Wird geprüft…",
     "adHoc": "Ad-hoc-Signatur",
     "adHocHint": "Die Integrität der ausführbaren Datei wurde bestätigt. Eine Ad-hoc-Signatur hat kein Zertifikat zur Identifizierung des Unterzeichners."
-  }
+  },
+  "inBrackets": " ({text})"
 }

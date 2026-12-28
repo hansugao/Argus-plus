@@ -81,12 +81,14 @@
     },
     "cpu": {
       "label": "CPU",
-      "title": "プロセッサ全体の処理能力に対する割合"
+      "title": "プロセッサ全体の処理能力に対する割合",
+      "alternateTitle": "全論理プロセッサの 1 秒あたりの CPU 使用時間の合計。"
     },
     "mem": {
       "label": "メモリ",
       "title": "プライベート ワーキング セット：このプロセスのみで使用される物理メモリ",
-      "title@mac": "プロセスの物理メモリ使用量には、圧縮ページや共有マッピングが含まれることがあります。"
+      "title@mac": "プロセスの物理メモリ使用量には、圧縮ページや共有マッピングが含まれることがあります。",
+      "alternateTitle": "見出しはシステムのメモリ使用率、各行は物理メモリ総量に対するプライベート ワーキング セットの割合を示します。"
     },
     "diskRead": {
       "label": "ディスク読み取り",
@@ -103,11 +105,13 @@
     },
     "gpu": {
       "label": "GPU",
-      "title": "プロセスが最もビジーな GPU エンジンを使用する時間の割合"
+      "title": "プロセスが最もビジーな GPU エンジンを使用する時間の割合",
+      "alternateTitle": "最もビジーな GPU エンジンの 1 秒あたりの使用時間。"
     },
     "net": {
       "label": "ネットワーク",
-      "title": "1 秒あたりの送受信バイト数"
+      "title": "1 秒あたりの送受信バイト数",
+      "alternateTitle": "物理アダプターを優先し、通信量が最も多いアダプターのリンク速度とプロセスの通信速度から使用率を推定します。"
     },
     "threads": {
       "label": "スレッド",
@@ -391,6 +395,20 @@
     "signature": {
       "label": "デジタル署名",
       "title": "プログラム ファイルの署名者です。署名がない場合や検証できなかった場合はその旨を示します。"
+    },
+    "netLoopback": {
+      "label": "ループバック",
+      "title": "この PC 上のプログラムとの間で 1 秒あたりに送受信されるバイト数。ネットワーク アダプターを経由せず、「ネットワーク」列には含まれません。"
+    },
+    "disk": {
+      "label": "ディスク",
+      "title": "ディスクからの読み取りと書き込みの 1 秒あたりの合計バイト数。ネットワークおよびその他のデバイス I/O を除く",
+      "alternateTitle": "最もビジーなディスクのアクティブ時間を読み書きしたバイト数に応じて配分します。≈ は推定値です。"
+    },
+    "userName": {
+      "label": "ユーザー名",
+      "title": "プロセスを実行している Windows アカウント。",
+      "title@mac": "プロセスを実行している macOS アカウント。"
     }
   },
   "noMatch": "「{query}」に一致するプロセスはありません",
@@ -403,7 +421,8 @@
     "apps": "アプリ",
     "background": "バックグラウンド プロセス",
     "windows": "Windows プロセス",
-    "windows@mac": "macOS プロセス"
+    "windows@mac": "macOS プロセス",
+    "entries": "{count} 項目"
   },
   "user": {
     "system": "システム",
@@ -483,7 +502,8 @@
     "open": "「パフォーマンス」で {device} を表示",
     "diskActive": "アクティブ {value}%",
     "netTitle": "R：受信、S：送信",
-    "netRates": "R:{received} S:{sent}"
+    "netRates": "R:{received} S:{sent}",
+    "resize": "プロセス概要の高さを調整"
   },
   "memoryScope": {
     "vital": "システム全体の使用済み物理メモリは合計から利用可能なメモリを引いた値で、使用中と変更済みのメモリを含みます。",
@@ -529,7 +549,10 @@
     "noMatch": "一致する列がありません",
     "fixed": "固定",
     "selectionSummary": "{count} 列を選択",
-    "virtualAliases": "仮想メモリ 仮想バイト アドレス予約"
+    "virtualAliases": "仮想メモリ 仮想バイト アドレス予約",
+    "resourceValues": "リソースの値",
+    "percentages": "パーセント",
+    "values": "値"
   },
   "basePriorityBetween": "Windows が設定した基本優先度です。{below} と {above} の間にあります。",
   "basePriorityBetween@mac": "macOS が設定した基本優先度です。{below} と {above} の間にあります。",
@@ -646,5 +669,9 @@
     "unsignedCount": {
       "other": "{count} 件のプロセスのプログラム ファイルにデジタル署名がありません"
     }
+  },
+  "netLoopbackRates": "ループバック：{sent}を送信、{received}を受信",
+  "subprocess": {
+    "more": "{title}（+{count}）"
   }
 }

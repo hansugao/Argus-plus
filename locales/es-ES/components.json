@@ -85,6 +85,11 @@
       "keep": "Seguir ejecutando",
       "quit": "Salir de todos modos",
       "dontAsk": "No volver a preguntar"
+    },
+    "metric": {
+      "title": "Métrica mostrada",
+      "desc": "Tendencia, Proporción y Cifra cambian de color según los umbrales de esta métrica.",
+      "runner": "Cuanto mayor sea el valor, más rápido corre el corredor. Se vuelve ámbar al 70 % de uso de memoria y rojo al 90 %."
     }
   },
   "metrics": {
@@ -98,7 +103,8 @@
       "disk": "Disco",
       "network": "Red",
       "board": "Placa base",
-      "other": "Otros"
+      "other": "Otros",
+      "npu": "NPU"
     },
     "all": {
       "disk": "Discos (inteligente)",
@@ -227,6 +233,12 @@
       "numbered": "Vent. {index}",
       "short": "Vent.",
       "option": "Ventilador"
+    },
+    "npu": {
+      "short": "NPU",
+      "option": "Uso",
+      "tag": "Uso",
+      "name": "NPU"
     }
   },
   "desktop": {
@@ -249,7 +261,10 @@
       "title": "Estilo",
       "list": "Lista",
       "curves": "Curvas",
-      "gauges": "Indicadores"
+      "gauges": "Indicadores",
+      "tiles": "Mosaicos",
+      "matrix": "Matriz",
+      "classic": "Clásico"
     },
     "grouping": {
       "title": "Agrupación",
@@ -281,7 +296,36 @@
       "list": "Panel de lista",
       "curves": "Panel de curvas",
       "gauges": "Panel de indicadores",
-      "strip": "Franja"
+      "strip": "Franja",
+      "tiles": "Panel de mosaicos",
+      "matrix": "Panel de matriz"
+    },
+    "background": {
+      "title": "Opacidad del fondo",
+      "fixed": "Argus se ejecuta con ventanas opacas, por lo que esto no tiene efecto."
+    },
+    "zoom": {
+      "title": "Zoom"
+    },
+    "width": {
+      "title": "Ancho",
+      "brief": "Breve",
+      "full": "Completo",
+      "double": "Dos columnas"
+    },
+    "graph": {
+      "title": "Gráfico",
+      "desc": "Lo que los mosaicos muestran junto a sus valores. El cambio afecta a todos los dispositivos; elija otro para uno solo en Contenido.",
+      "curve": "Curva",
+      "bar": "Barra",
+      "none": "Ninguno"
+    },
+    "devices": {
+      "swap": "Intercambiar las dos lecturas"
+    },
+    "card": {
+      "title": "Tarjeta de lecturas al pasar el puntero",
+      "desc": "Mientras el puntero está sobre un grupo de lecturas, muestra al lado un resumen del dispositivo y las aplicaciones más activas. No aparece con «Dejar pasar los clics» activado."
     }
   },
   "taskbar": {
@@ -498,6 +542,10 @@
       "fromTop": "Desde el borde superior",
       "hint": "Arrastre el monitor para moverlo; se ajusta al borde y al punto más lejano que muestra todas las lecturas. Hacer clic en otro lugar también termina.",
       "done": "Listo"
+    },
+    "card": {
+      "title": "Tarjeta de lecturas al pasar el puntero",
+      "desc": "Mientras el puntero está sobre una lectura, muestra un resumen del dispositivo y las aplicaciones más activas; sobre «+N», enumera las lecturas no mostradas."
     }
   },
   "planned": {
@@ -538,5 +586,60 @@
     "reset": "Restablecer valores predeterminados",
     "resetAll": "Restablecer todo",
     "note": "La temperatura del disco sigue la temperatura de advertencia que informa el disco, o 70 °C si no informa ninguna; la carga de la batería solo cuenta con batería; las velocidades de red no tienen umbral salvo que se establezca uno."
+  },
+  "editor": {
+    "edit": "Editar…",
+    "shows": "{style} · {names}",
+    "showsMore": {
+      "one": "{style} · {names} y más ({count} elemento)",
+      "many": "{style} · {names} y más ({count} elementos)",
+      "other": "{style} · {names} y más ({count} elementos)"
+    },
+    "at": "{monitor} › {tab}",
+    "openAt": "Abrir en el editor",
+    "tab": {
+      "content": "Contenido",
+      "look": "Apariencia",
+      "window": "Ventana",
+      "place": "Posición"
+    },
+    "show": "Mostrar",
+    "nothing": "Sin lecturas mostradas",
+    "remove": "Quitar",
+    "empty": "No se muestra ningún dispositivo. Agregue uno abajo.",
+    "add": "Agregar un dispositivo",
+    "back": "Atrás",
+    "device": {
+      "readings": "Lecturas",
+      "names": "Nombres",
+      "graph": "Gráfico",
+      "device": "Dispositivo",
+      "single": "Estándar",
+      "double": "Doble"
+    },
+    "look": {
+      "size": "Tamaño",
+      "colors": "Color y opacidad",
+      "text": "Texto",
+      "layout": "Diseño"
+    },
+    "place": {
+      "end": "Lado",
+      "drag": "Arrastrar en la barra de tareas",
+      "adjust": "Ajustar posición"
+    },
+    "stage": {
+      "zoomed": "Zoom {zoom} %",
+      "width": "Tamaño real · ancho {width}",
+      "actual": "Tamaño real",
+      "night": "Fondo oscuro",
+      "day": "Fondo claro",
+      "white": "Fondo blanco",
+      "taskbar": "Barra de tareas · {display}"
+    },
+    "title": {
+      "desktop": "Editar monitor de escritorio",
+      "taskbar": "Editar monitor en la barra de tareas"
+    }
   }
 }

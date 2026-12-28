@@ -85,12 +85,14 @@
     },
     "cpu": {
       "label": "CPU",
-      "title": "Part de la capacité totale du processeur"
+      "title": "Part de la capacité totale du processeur",
+      "alternateTitle": "Temps CPU par seconde, tous processeurs logiques confondus."
     },
     "mem": {
       "label": "Mémoire",
       "title": "Plage de travail privée : mémoire physique utilisée par ce processus seul",
-      "title@mac": "L’empreinte physique du processus peut inclure des pages compressées et des zones partagées."
+      "title@mac": "L’empreinte physique du processus peut inclure des pages compressées et des zones partagées.",
+      "alternateTitle": "L’en-tête indique l’utilisation de la mémoire du système. Chaque ligne indique le jeu de travail privé en pourcentage de la mémoire physique totale."
     },
     "diskRead": {
       "label": "Lecture disque",
@@ -107,11 +109,13 @@
     },
     "gpu": {
       "label": "GPU",
-      "title": "Part du temps pendant lequel le processus utilise son moteur GPU le plus occupé"
+      "title": "Part du temps pendant lequel le processus utilise son moteur GPU le plus occupé",
+      "alternateTitle": "Temps passé par seconde sur le moteur GPU le plus sollicité."
     },
     "net": {
       "label": "Réseau",
-      "title": "Octets envoyés et reçus par seconde"
+      "title": "Octets envoyés et reçus par seconde",
+      "alternateTitle": "Estimation selon le débit du processus et la vitesse de liaison de la carte réseau la plus sollicitée, en privilégiant les cartes physiques."
     },
     "threads": {
       "label": "Threads",
@@ -395,6 +399,20 @@
     "signature": {
       "label": "Signature numérique",
       "title": "Signataire du fichier du programme, ou mention d’un fichier non signé ou d’une signature non valide."
+    },
+    "netLoopback": {
+      "label": "Bouclage",
+      "title": "Octets échangés par seconde avec des programmes de cet ordinateur. Ce trafic ne passe par aucune carte réseau et n’est pas compris dans la colonne Réseau."
+    },
+    "disk": {
+      "label": "Disque",
+      "title": "Total des octets lus et écrits sur le disque par seconde, hors I/O du réseau et des autres périphériques",
+      "alternateTitle": "Temps d’activité du disque le plus sollicité, réparti selon les octets lus et écrits. ≈ indique une estimation."
+    },
+    "userName": {
+      "label": "Nom d’utilisateur",
+      "title": "Compte Windows sous lequel le processus s’exécute.",
+      "title@mac": "Compte macOS sous lequel le processus s’exécute."
     }
   },
   "noMatch": "Aucun processus ne correspond à « {query} »",
@@ -409,7 +427,12 @@
     "apps": "Applications",
     "background": "Processus en arrière-plan",
     "windows": "Processus Windows",
-    "windows@mac": "Processus macOS"
+    "windows@mac": "Processus macOS",
+    "entries": {
+      "one": "{count} élément",
+      "many": "{count} éléments",
+      "other": "{count} éléments"
+    }
   },
   "user": {
     "system": "Système",
@@ -491,7 +514,8 @@
     "open": "Afficher {device} dans Performances",
     "diskActive": "{value} % actif",
     "netTitle": "R : reçu, S : envoyé",
-    "netRates": "R : {received} S : {sent}"
+    "netRates": "R : {received} S : {sent}",
+    "resize": "Ajuster la hauteur de l’aperçu des processus"
   },
   "memoryScope": {
     "vital": "La mémoire physique utilisée par le système correspond au total moins la mémoire disponible. Elle comprend la mémoire en cours d’utilisation et la mémoire modifiée.",
@@ -537,7 +561,10 @@
     "noMatch": "Aucune colonne correspondante",
     "fixed": "Fixe",
     "selectionSummary": "Sélectionnées : {count}",
-    "virtualAliases": "mémoire virtuelle octets virtuels réservation d’adresses"
+    "virtualAliases": "mémoire virtuelle octets virtuels réservation d’adresses",
+    "resourceValues": "Valeurs des ressources",
+    "percentages": "Pourcentages",
+    "values": "Valeurs"
   },
   "basePriorityBetween": "Priorité de base définie par Windows, entre {below} et {above}.",
   "basePriorityBetween@mac": "Priorité de base définie par macOS, entre {below} et {above}.",
@@ -680,5 +707,9 @@
       "many": "{count} processus dont le fichier du programme n’a pas de signature numérique",
       "other": "{count} processus dont le fichier du programme n’a pas de signature numérique"
     }
+  },
+  "netLoopbackRates": "Bouclage : envoyer {sent}, recevoir {received}",
+  "subprocess": {
+    "more": "{title} (+{count})"
   }
 }

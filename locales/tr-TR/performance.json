@@ -293,7 +293,8 @@
       "batteryVolts": "CMOS pili",
       "vrmCelsius": "VRM sıcaklığı",
       "motherboardCelsius": "Anakart sıcaklığı"
-    }
+    },
+    "showCoreMetrics": "Çekirdek başına ölçümleri göster"
   },
   "memory": {
     "sub": "{used} / {total} {unit} (%{percent})",

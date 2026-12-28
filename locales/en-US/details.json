@@ -190,5 +190,6 @@
     "checking": "Checking…",
     "adHoc": "Ad hoc",
     "adHocHint": "The executable passed its integrity check. An ad hoc signature has no certificate to identify the signer."
-  }
+  },
+  "inBrackets": " ({text})"
 }

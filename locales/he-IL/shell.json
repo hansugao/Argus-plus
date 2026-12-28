@@ -72,7 +72,8 @@
       "one": "{count} שורה",
       "two": "{count} שורות",
       "other": "{count} שורות"
-    }
+    },
+    "rules": "כללי תהליכים…"
   },
   "details": {
     "label": "חלונית הפרטים",
@@ -87,7 +88,19 @@
   "search": {
     "processes": "חפש לפי שם, PID, נתיב או שירות",
     "short": "חיפוש",
-    "clear": "נקה חיפוש"
+    "clear": "נקה חיפוש",
+    "suggest": {
+      "fields": "שדות סינון",
+      "values": "ערכים עבור {field}:",
+      "hint": "רווח עבור וגם, | עבור או · Tab להשלמה",
+      "window": "כותרת חלון",
+      "user": "משתמש",
+      "port": "יציאה מקומית או מרוחקת",
+      "address": "כתובת מקומית או מרוחקת",
+      "account": "חשבון כניסה",
+      "entry": "שם רשומה",
+      "frozen": "מוקפא"
+    }
   },
   "viewMode": {
     "apps": {
@@ -116,7 +129,11 @@
     "holdHint@mac": "החזקת ⌘ בדף התהליכים או הביצועים משהה לזמן קצר",
     "interval": "מתעדכן כל {seconds} שנ׳",
     "version": "v{version}",
-    "versionHint": "Argus {version} · {build}\nלחיצה מציגה את החידושים בגרסה זו; לחיצה ימנית מעתיקה את מספר הגרסה"
+    "versionHint": "Argus {version} · {build}\nלחיצה מציגה את החידושים בגרסה זו; לחיצה ימנית מעתיקה את מספר הגרסה",
+    "boot": "הפעלת המערכת",
+    "availableMemory": "זיכרון זמין",
+    "dedicated": "זיכרון גרפי ייעודי",
+    "runtime": "זמן סוללה נותר"
   },
   "star": {
     "title": "סמן את Argus בכוכב ב-GitHub",

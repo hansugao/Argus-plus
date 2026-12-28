@@ -83,12 +83,14 @@
     },
     "cpu": {
       "label": "CPU",
-      "title": "Share of total processor capacity"
+      "title": "Share of total processor capacity",
+      "alternateTitle": "CPU time per second across all logical processors."
     },
     "mem": {
       "label": "Memory",
       "title": "Private working set: physical memory used by this process alone",
-      "title@mac": "The physical footprint of the process can include compressed pages and shared mappings."
+      "title@mac": "The physical footprint of the process can include compressed pages and shared mappings.",
+      "alternateTitle": "The header shows system memory usage. Each row shows the private working set as a percentage of total physical memory."
     },
     "diskRead": {
       "label": "Disk read",
@@ -105,11 +107,13 @@
     },
     "gpu": {
       "label": "GPU",
-      "title": "Share of time the process uses its busiest GPU engine"
+      "title": "Share of time the process uses its busiest GPU engine",
+      "alternateTitle": "Time per second spent on the busiest GPU engine."
     },
     "net": {
       "label": "Network",
-      "title": "Bytes sent and received per second"
+      "title": "Bytes sent and received per second",
+      "alternateTitle": "Estimated from the process rate and the link speed of the busiest adapter, preferring physical adapters."
     },
     "threads": {
       "label": "Threads",
@@ -393,6 +397,20 @@
     "signature": {
       "label": "Digital signature",
       "title": "Who signed the program file, or that it is unsigned or its signature failed verification."
+    },
+    "netLoopback": {
+      "label": "Loopback",
+      "title": "Bytes exchanged with programs on this computer per second. This traffic passes no network adapter, and the Network column leaves it out."
+    },
+    "disk": {
+      "label": "Disk",
+      "title": "Total bytes read from and written to disk per second, excluding network and other device I/O",
+      "alternateTitle": "Active time on the busiest disk, apportioned by bytes read and written. ≈ marks estimates."
+    },
+    "userName": {
+      "label": "User name",
+      "title": "The Windows account the process runs under.",
+      "title@mac": "The macOS account the process runs under."
     }
   },
   "noMatch": "No processes match “{query}”",
@@ -406,7 +424,11 @@
     "apps": "Apps",
     "background": "Background processes",
     "windows": "Windows processes",
-    "windows@mac": "macOS processes"
+    "windows@mac": "macOS processes",
+    "entries": {
+      "one": "{count} item",
+      "other": "{count} items"
+    }
   },
   "user": {
     "system": "System",
@@ -487,7 +509,8 @@
     "open": "View {device} in Performance",
     "diskActive": "Active {value}%",
     "netTitle": "R: received, S: sent",
-    "netRates": "R: {received} S: {sent}"
+    "netRates": "R: {received} S: {sent}",
+    "resize": "Resize the process overview"
   },
   "memoryScope": {
     "vital": "System-wide physical memory usage is total minus available memory. It includes in-use and modified memory.",
@@ -533,7 +556,10 @@
     "noMatch": "No matching columns",
     "fixed": "Fixed",
     "selectionSummary": "{count} selected",
-    "virtualAliases": "virtual memory virtual bytes address reservation"
+    "virtualAliases": "virtual memory virtual bytes address reservation",
+    "resourceValues": "Resource values",
+    "percentages": "Percentages",
+    "values": "Values"
   },
   "basePriorityBetween": "Base priority set by Windows, between {below} and {above}.",
   "basePriorityBetween@mac": "Base priority set by macOS, between {below} and {above}.",
@@ -667,5 +693,9 @@
       "one": "{count} process whose program file has no digital signature",
       "other": "{count} processes whose program files have no digital signature"
     }
+  },
+  "netLoopbackRates": "Loopback: send {sent}, receive {received}",
+  "subprocess": {
+    "more": "{title} (+{count})"
   }
 }

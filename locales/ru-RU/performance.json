@@ -301,7 +301,8 @@
       "batteryVolts": "Батарейка CMOS",
       "vrmCelsius": "Температура VRM",
       "motherboardCelsius": "Температура материнской платы"
-    }
+    },
+    "showCoreMetrics": "Показывать данные по ядрам"
   },
   "memory": {
     "sub": "{used} / {total} {unit} ({percent} %)",

@@ -85,12 +85,14 @@
     },
     "cpu": {
       "label": "CPU",
-      "title": "Porcentagem da capacidade total do processador"
+      "title": "Porcentagem da capacidade total do processador",
+      "alternateTitle": "Tempo de CPU por segundo somado em todos os processadores lógicos."
     },
     "mem": {
       "label": "Memória",
       "title": "Conjunto de trabalho privado: memória física usada exclusivamente por este processo",
-      "title@mac": "O uso de memória física do processo pode incluir páginas compactadas e mapeamentos compartilhados."
+      "title@mac": "O uso de memória física do processo pode incluir páginas compactadas e mapeamentos compartilhados.",
+      "alternateTitle": "O cabeçalho mostra o uso de memória do sistema. Cada linha mostra o conjunto de trabalho privado como porcentagem da memória física total."
     },
     "diskRead": {
       "label": "Leitura de disco",
@@ -107,11 +109,13 @@
     },
     "gpu": {
       "label": "GPU",
-      "title": "Proporção de tempo em que o processo usa o mecanismo de GPU mais ocupado"
+      "title": "Proporção de tempo em que o processo usa o mecanismo de GPU mais ocupado",
+      "alternateTitle": "Tempo por segundo no mecanismo de GPU mais ocupado."
     },
     "net": {
       "label": "Rede",
-      "title": "Bytes enviados e recebidos por segundo"
+      "title": "Bytes enviados e recebidos por segundo",
+      "alternateTitle": "Estimativa com base na taxa do processo e na velocidade do link do adaptador com mais tráfego, dando preferência aos adaptadores físicos."
     },
     "threads": {
       "label": "Threads",
@@ -395,6 +399,20 @@
     "signature": {
       "label": "Assinatura digital",
       "title": "Quem assinou o arquivo do programa, ou se ele não está assinado ou a assinatura é inválida."
+    },
+    "netLoopback": {
+      "label": "Loopback",
+      "title": "Bytes trocados por segundo com programas deste computador. Esse tráfego não passa por nenhum adaptador de rede e não entra na coluna Rede."
+    },
+    "disk": {
+      "label": "Disco",
+      "title": "Total de bytes lidos e gravados em disco por segundo, excluindo a rede e as operações de I/O de outros dispositivos",
+      "alternateTitle": "Tempo de atividade do disco mais ocupado, dividido conforme os bytes lidos e gravados. ≈ indica uma estimativa."
+    },
+    "userName": {
+      "label": "Nome de usuário",
+      "title": "Conta do Windows que executa o processo.",
+      "title@mac": "Conta do macOS que executa o processo."
     }
   },
   "noMatch": "Nenhum processo corresponde a “{query}”",
@@ -409,7 +427,12 @@
     "apps": "Aplicativos",
     "background": "Processos em segundo plano",
     "windows": "Processos do Windows",
-    "windows@mac": "Processos do macOS"
+    "windows@mac": "Processos do macOS",
+    "entries": {
+      "one": "{count} item",
+      "many": "{count} itens",
+      "other": "{count} itens"
+    }
   },
   "user": {
     "system": "Sistema",
@@ -491,7 +514,8 @@
     "open": "Ver {device} em Desempenho",
     "diskActive": "Ativo {value}%",
     "netTitle": "R: recebido, E: enviado",
-    "netRates": "R: {received} E: {sent}"
+    "netRates": "R: {received} E: {sent}",
+    "resize": "Ajustar a altura do resumo de processos"
   },
   "memoryScope": {
     "vital": "A memória física usada pelo sistema é o total menos a memória disponível, incluindo memória em uso e modificada.",
@@ -537,7 +561,10 @@
     "noMatch": "Nenhuma coluna correspondente",
     "fixed": "Fixa",
     "selectionSummary": "Selecionadas: {count}",
-    "virtualAliases": "memória virtual bytes virtuais reserva de endereços"
+    "virtualAliases": "memória virtual bytes virtuais reserva de endereços",
+    "resourceValues": "Valores de recursos",
+    "percentages": "Porcentagens",
+    "values": "Valores"
   },
   "basePriorityBetween": "Prioridade base definida pelo Windows, entre {below} e {above}.",
   "basePriorityBetween@mac": "Prioridade base definida pelo macOS, entre {below} e {above}.",
@@ -680,5 +707,9 @@
       "many": "{count} processos cujos arquivos de programa não têm assinatura digital",
       "other": "{count} processos cujos arquivos de programa não têm assinatura digital"
     }
+  },
+  "netLoopbackRates": "Loopback: envio {sent}, recebimento {received}",
+  "subprocess": {
+    "more": "{title} (+{count})"
   }
 }

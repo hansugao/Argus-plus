@@ -71,7 +71,8 @@
     "csvRows": {
       "one": "{count} satır",
       "other": "{count} satır"
-    }
+    },
+    "rules": "İşlem kuralları…"
   },
   "details": {
     "label": "Ayrıntılar bölmesi",
@@ -86,7 +87,19 @@
   "search": {
     "processes": "Ad, PID, yol veya hizmet ara",
     "short": "Ara",
-    "clear": "Aramayı temizle"
+    "clear": "Aramayı temizle",
+    "suggest": {
+      "fields": "Filtre alanları",
+      "values": "{field}: için değerler",
+      "hint": "Boşluk VE, | VEYA · Tamamlamak için Tab",
+      "window": "Pencere başlığı",
+      "user": "Kullanıcı",
+      "port": "Yerel veya uzak bağlantı noktası",
+      "address": "Yerel veya uzak adres",
+      "account": "Oturum açma hesabı",
+      "entry": "Girdi adı",
+      "frozen": "Dondurulmuş"
+    }
   },
   "viewMode": {
     "apps": {
@@ -115,7 +128,11 @@
     "holdHint@mac": "Kısa süreliğine duraklatmak için İşlemler veya Performans sayfasında ⌘ tuşunu basılı tutun",
     "interval": "Her {seconds} sn'de güncellenir",
     "version": "v{version}",
-    "versionHint": "Argus {version} · {build}\nBu sürümdeki yenilikleri görmek için tıklayın; sürüm numarasını kopyalamak için sağ tıklayın"
+    "versionHint": "Argus {version} · {build}\nBu sürümdeki yenilikleri görmek için tıklayın; sürüm numarasını kopyalamak için sağ tıklayın",
+    "boot": "Sistem başlangıcı",
+    "availableMemory": "Kullanılabilir bellek",
+    "dedicated": "Ayrılmış GPU belleği",
+    "runtime": "Kalan pil süresi"
   },
   "star": {
     "title": "Argus'a GitHub'da yıldız verin",

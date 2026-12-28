@@ -281,7 +281,8 @@
       "batteryVolts": "CMOS 배터리",
       "vrmCelsius": "전원부 온도",
       "motherboardCelsius": "메인보드 온도"
-    }
+    },
+    "showCoreMetrics": "코어별 지표 표시"
   },
   "memory": {
     "sub": "{used} / {total} {unit} ({percent}%)",

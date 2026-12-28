@@ -297,7 +297,8 @@
       "batteryVolts": "סוללת CMOS",
       "vrmCelsius": "טמפרטורת VRM",
       "motherboardCelsius": "טמפרטורת לוח האם"
-    }
+    },
+    "showCoreMetrics": "הצג מדדים לכל ליבה"
   },
   "memory": {
     "sub": "{used} / {total} {unit} ({percent}%)",

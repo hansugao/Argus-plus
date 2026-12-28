@@ -85,6 +85,11 @@
       "keep": "Keep running",
       "quit": "Exit anyway",
       "dontAsk": "Don't ask again"
+    },
+    "metric": {
+      "title": "Metric to show",
+      "desc": "Trend, Share and Number change color at the thresholds for this metric.",
+      "runner": "Higher values make the runner faster. It turns amber at 70% memory usage and red at 90%."
     }
   },
   "metrics": {
@@ -98,7 +103,8 @@
       "disk": "Disk",
       "network": "Network",
       "board": "Motherboard",
-      "other": "Other"
+      "other": "Other",
+      "npu": "NPU"
     },
     "all": {
       "disk": "Smart disk display",
@@ -227,6 +233,12 @@
       "numbered": "Fan {index}",
       "short": "Fan",
       "option": "Fan"
+    },
+    "npu": {
+      "short": "NPU",
+      "option": "Utilization",
+      "tag": "Load",
+      "name": "NPU"
     }
   },
   "desktop": {
@@ -249,7 +261,10 @@
       "title": "Style",
       "list": "List",
       "curves": "Curves",
-      "gauges": "Gauges"
+      "gauges": "Gauges",
+      "tiles": "Tiles",
+      "matrix": "Matrix",
+      "classic": "Classic"
     },
     "grouping": {
       "title": "Grouping",
@@ -281,7 +296,36 @@
       "list": "List panel",
       "curves": "Curves panel",
       "gauges": "Gauges panel",
-      "strip": "Strip"
+      "strip": "Strip",
+      "tiles": "Tiles panel",
+      "matrix": "Matrix panel"
+    },
+    "background": {
+      "title": "Background opacity",
+      "fixed": "Argus is running with opaque windows, so this has no effect."
+    },
+    "zoom": {
+      "title": "Zoom"
+    },
+    "width": {
+      "title": "Width",
+      "brief": "Brief",
+      "full": "Full",
+      "double": "Two columns"
+    },
+    "graph": {
+      "title": "Graph",
+      "desc": "What tiles show with their values. A change here applies to every device; choose another for a single one under Content.",
+      "curve": "Curve",
+      "bar": "Bar",
+      "none": "None"
+    },
+    "devices": {
+      "swap": "Swap the two readings"
+    },
+    "card": {
+      "title": "Reading card on hover",
+      "desc": "While the pointer rests on a group of readings, shows an overview of its device and the busiest apps beside it. Not shown while “Click-through” is on."
     }
   },
   "taskbar": {
@@ -494,6 +538,10 @@
       "fromTop": "From the taskbar's top",
       "hint": "Drag the monitor to move it; it snaps to the edge and to the farthest point that shows every reading. Clicking elsewhere also finishes.",
       "done": "Done"
+    },
+    "card": {
+      "title": "Reading card on hover",
+      "desc": "While the pointer rests on a reading, shows an overview of its device and the busiest apps; on “+N”, lists the readings not shown."
     }
   },
   "planned": {
@@ -534,5 +582,59 @@
     "reset": "Restore defaults",
     "resetAll": "Restore all defaults",
     "note": "Disk temperature follows the warning temperature the disk reports, or 70 °C without one; battery charge counts only on battery power; network rates have no threshold unless one is set."
+  },
+  "editor": {
+    "edit": "Edit…",
+    "shows": "{style} · {names}",
+    "showsMore": {
+      "one": "{style} · {names} and more ({count} item)",
+      "other": "{style} · {names} and more ({count} items)"
+    },
+    "at": "{monitor} › {tab}",
+    "openAt": "Open in editor",
+    "tab": {
+      "content": "Content",
+      "look": "Appearance",
+      "window": "Window",
+      "place": "Position"
+    },
+    "show": "Show",
+    "nothing": "No readings shown",
+    "remove": "Remove",
+    "empty": "No devices are shown. Add one below.",
+    "add": "Add a device",
+    "back": "Back",
+    "device": {
+      "readings": "Readings",
+      "names": "Names",
+      "graph": "Graph",
+      "device": "Device",
+      "single": "Standard",
+      "double": "Double"
+    },
+    "look": {
+      "size": "Size",
+      "colors": "Color and opacity",
+      "text": "Text",
+      "layout": "Layout"
+    },
+    "place": {
+      "end": "Side",
+      "drag": "Drag on the taskbar",
+      "adjust": "Adjust position"
+    },
+    "stage": {
+      "zoomed": "Zoom {zoom}%",
+      "width": "Actual size · width {width}",
+      "actual": "Actual size",
+      "night": "Dark background",
+      "day": "Light background",
+      "white": "White background",
+      "taskbar": "Taskbar · {display}"
+    },
+    "title": {
+      "desktop": "Edit desktop monitor",
+      "taskbar": "Edit taskbar monitor"
+    }
   }
 }

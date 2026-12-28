@@ -293,7 +293,8 @@
       "batteryVolts": "CMOS battery",
       "vrmCelsius": "VRM temperature",
       "motherboardCelsius": "Motherboard temperature"
-    }
+    },
+    "showCoreMetrics": "Show per-core metrics"
   },
   "memory": {
     "sub": "{used} / {total} {unit} ({percent}%)",
