@@ -302,6 +302,7 @@ enum Readings {
 /// A vital card's text, laid out alike by the page and by the chart layer.
 struct Face {
     fit: CardFit,
+    padding: Pixels,
     gap: Pixels,
     index: usize,
     name: String,
@@ -429,7 +430,7 @@ impl Face {
             .left_0()
             .size_full()
             .pt(px(self.fit.top))
-            .px(px(16.))
+            .px(self.padding)
             .flex()
             .flex_col()
             .gap(self.gap)
@@ -712,7 +713,9 @@ impl Desktop {
         let fit = |id: &str, index: usize| {
             let share = if id == "cpu" { 1.3 } else { 1. } / parts.max(1.);
             let border = if index > 0 { px(1.) } else { px(0.) };
-            let content = (band_width * share - px(2. * 16.) - border).max(px(0.));
+            let width = (band_width * share - border).max(px(0.));
+            let padding = (width * 0.5 - px(54.)).clamp(px(6.), px(16.));
+            let content = (width - padding * 2.).max(px(0.));
             (
                 (content * 0.33)
                     .min(theme::font_dimension("figureSize"))
@@ -723,6 +726,7 @@ impl Desktop {
                     .min(px(sizing.unit_limit))
                     .max(px(9.)),
                 content,
+                padding,
             )
         };
         // The scale's top sits under a headroom that holds its label: the
@@ -761,7 +765,7 @@ impl Desktop {
             } = card;
             // A card opens a device the performance page's list shows.
             let device = self.device_target(id, device);
-            let (figure_size, unit_size, content) = fit(id, index);
+            let (mut figure_size, mut unit_size, content, padding) = fit(id, index);
             // Short of room for the memory's total beside its figure, the
             // card gives the unit alone: the scale's label above the curve
             // gives the total.
@@ -773,6 +777,16 @@ impl Desktop {
             } else {
                 unit
             };
+            // A transfer rate can have a long suffix. Measure with the
+            // tabular digits actually drawn and allow for pixel snapping.
+            let required =
+                self.vital_figure_width(&figure, figure_size, &unit, unit_size, window, cx);
+            if required > content - px(2.) {
+                let ratio =
+                    (f32::from(content - px(5.)) / f32::from(required).max(1.)).clamp(0., 1.);
+                figure_size = (figure_size * ratio).max(px(12.));
+                unit_size = (unit_size * ratio).max(px(9.));
+            }
             let readings = match readings {
                 Readings::Metrics(metrics, small) => {
                     // Smaller text before cut readings, as the card narrows.
@@ -793,6 +807,7 @@ impl Desktop {
             };
             let face = Rc::new(Face {
                 fit: sizing,
+                padding,
                 gap: px(sizing.gap(f32::from(card_height), f32::from(figure_size))),
                 index,
                 name: name.clone(),
@@ -881,6 +896,7 @@ impl Desktop {
         let width = |text: &str, size: Pixels, weight: FontWeight| {
             let mut run = theme::text_run(text, weight, cx);
             run.font.family = theme::display_font();
+            run.font.features = tabular();
             window
                 .text_system()
                 .layout_line(text, size, &[run], None)
