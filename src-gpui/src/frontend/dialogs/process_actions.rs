@@ -652,9 +652,7 @@ impl Desktop {
             return;
         }
         self.overlay.busy.insert("explorer".into());
-        if boolean(&shell, "locker") {
-            self.overlay.explorer_locker = true;
-        }
+        self.overlay.explorer_locker = boolean(&shell, "locker").then_some(self.overlay.lock_query);
         let pending = self.toast_with(ToastKind::Info, shell_label("restarting"), 60000, vec![]);
         self.overlay.explorer_toast = Some(pending);
         // A fixture shows the restart under way but never asks for it; a
@@ -678,7 +676,7 @@ impl Desktop {
         error: Option<&crate::app_command::HostActionError>,
     ) {
         self.overlay.busy.remove("explorer");
-        self.overlay.explorer_locker = false;
+        self.overlay.explorer_locker = None;
         if let Some(id) = self.overlay.explorer_toast.take() {
             self.dismiss_toast(id);
         }
