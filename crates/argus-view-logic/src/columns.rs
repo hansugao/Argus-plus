@@ -11,6 +11,17 @@ use std::collections::{BTreeMap, HashSet};
 
 pub const PREFERENCE: &str = "processColumns";
 
+/// Combine only complete, attributed observations. A missing pair is not
+/// an idle measurement and must not make a group of unknown rows show zero.
+pub fn loopback_rates<'a>(members: impl IntoIterator<Item = &'a ProcessRow>) -> Option<(f64, f64)> {
+    members
+        .into_iter()
+        .filter(|p| p.create_time.0 >= 0)
+        .filter_map(|p| p.net_loopback_sent.zip(p.net_loopback_received))
+        .map(|(sent, received)| (sent as f64, received as f64))
+        .reduce(|(a, b), (c, d)| (a + c, b + d))
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Format {
     Name,
@@ -112,6 +123,7 @@ pub enum ProcessColumn {
     Net,
     NetReceived,
     NetSent,
+    NetLoopback,
     Gpu,
     GpuEngine,
     GpuDedicated,
@@ -216,6 +228,7 @@ impl ProcessColumn {
             "net" => Some(Self::Net),
             "netReceived" => Some(Self::NetReceived),
             "netSent" => Some(Self::NetSent),
+            "netLoopback" => Some(Self::NetLoopback),
             "gpu" => Some(Self::Gpu),
             "gpuEngine" => Some(Self::GpuEngine),
             "gpuDedicated" => Some(Self::GpuDedicated),
@@ -347,7 +360,10 @@ impl ProcessColumn {
             Self::GpuShared => p.gpu_shared.map(|v| v as f64),
             Self::NetSent => (p.create_time.0 >= 0).then_some(p.net_sent as f64),
             Self::NetReceived => (p.create_time.0 >= 0).then_some(p.net_received as f64),
-            Self::Net => (p.create_time.0 >= 0).then_some((p.net_sent + p.net_received) as f64),
+            Self::Net => {
+                (p.create_time.0 >= 0).then_some(p.net_sent as f64 + p.net_received as f64)
+            }
+            Self::NetLoopback => loopback_rates([p]).map(|(sent, received)| sent + received),
             _ if p.counters_pending || self.untold(p) => None,
             Self::Elevated => p.facts.elevated.map(|v| f64::from(u8::from(v))),
             Self::SessionId => Some(f64::from(p.session_id)),
@@ -1062,6 +1078,14 @@ pub const DEFINITIONS: &[Definition] = &[
     column(
         ProcessColumn::NetSent,
         "netSent",
+        "network",
+        Network,
+        110.,
+        true,
+    ),
+    column(
+        ProcessColumn::NetLoopback,
+        "netLoopback",
         "network",
         Network,
         110.,
@@ -1796,6 +1820,36 @@ mod tests {
         prefs.set_selected("userName", true);
         assert!(prefs.shows(ProcessColumn::UserName));
         assert!(!prefs.needs_extra_counters());
+    }
+
+    #[test]
+    fn local_network_pairs_distinguish_unavailable_idle_and_measured_traffic() {
+        use argus_core::ProcessRow;
+        let incomplete = ProcessRow {
+            net_loopback_sent: Some(7),
+            ..ProcessRow::default()
+        };
+        let idle = ProcessRow {
+            net_loopback_sent: Some(0),
+            net_loopback_received: Some(0),
+            ..ProcessRow::default()
+        };
+        let active = ProcessRow {
+            net_loopback_sent: Some(10),
+            net_loopback_received: Some(20),
+            ..ProcessRow::default()
+        };
+        assert_eq!(super::loopback_rates([&incomplete]), None);
+        assert_eq!(super::loopback_rates([&idle, &incomplete]), Some((0., 0.)));
+        assert_eq!(
+            super::loopback_rates([&incomplete, &active, &idle]),
+            Some((10., 20.))
+        );
+        assert_eq!(
+            ProcessColumn::NetLoopback.process_metric(&active),
+            Some(30.)
+        );
+        assert_eq!(ProcessColumn::Net.process_metric(&active), Some(0.));
     }
 
     #[test]

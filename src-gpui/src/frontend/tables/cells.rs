@@ -1139,19 +1139,38 @@ impl NativeTable {
                     None
                 }
             }
-            (Page::Processes, "net") => {
+            // Traffic within this computer is not in the network figure, so
+            // the hint gives it where there is some.
+            (Page::Processes, "net" | "netLoopback") => {
                 let owner = self.owner.upgrade()?;
                 let bits = owner
                     .read(cx)
                     .prefs
                     .get::<String>("netUnit", "bytes".into())
                     == "bits";
+                let loopback = argus_view_logic::columns::loopback_rates(row.members()).map(
+                    |(sent, received)| {
+                        let hint = tr!(
+                            "processes.netLoopbackRates",
+                            sent = charts::net_rate(sent, bits),
+                            received = charts::net_rate(received, bits)
+                        );
+                        (sent + received, hint)
+                    },
+                );
+                if field.key == "netLoopback" {
+                    return loopback.map(|(_, hint)| hint);
+                }
                 let rate = |col| charts::net_rate(row.metric(col).unwrap_or(0.), bits);
-                Some(tr!(
+                let network = tr!(
                     "processes.netRates",
                     sent = rate(columns::ProcessColumn::NetSent),
                     received = rate(columns::ProcessColumn::NetReceived)
-                ))
+                );
+                Some(match loopback {
+                    Some((total, hint)) if total > 0. => format!("{network}\n{hint}"),
+                    _ => network,
+                })
             }
             // The process a running service lives in.
             (Page::Services, "pid") => {

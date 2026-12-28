@@ -575,6 +575,24 @@ impl Desktop {
                 Look::Faint,
             )
         });
+        // Listed at zero too, so that local traffic coming and going does not
+        // move the rows below.
+        if network {
+            let rates = argus_view_logic::columns::loopback_rates(members.iter().copied()).map(
+                |(sent, received)| {
+                    tr!(
+                        "processes.netRates",
+                        sent = self.network_rate(sent),
+                        received = self.network_rate(received)
+                    )
+                },
+            );
+            facts.push(Fact::new(
+                column("netLoopback"),
+                rates.unwrap_or_else(missing),
+                Look::Hinted("details-netLoopback".into(), title("netLoopback")),
+            ));
+        }
         // A group's level is that of its members' estimates added up, as in the table.
         let power = measured(Col::Power).map(columns::power_label);
         let trend = measured(Col::PowerTrend).map(columns::power_label);

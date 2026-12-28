@@ -126,9 +126,13 @@ pub struct ProcessRow {
     /// Resident GPU memory, bytes; absent while the provider cannot report it.
     pub gpu_dedicated: Option<u64>,
     pub gpu_shared: Option<u64>,
-    /// Network bytes per second, when per-process traffic is measured (ETW).
+    /// Network bytes per second excluding local traffic when measured separately.
     pub net_sent: u64,
     pub net_received: u64,
+    /// Bytes per second between programs on this computer. Both directions
+    /// are unknown until a separate loopback reading is available.
+    pub net_loopback_sent: Option<u64>,
+    pub net_loopback_received: Option<u64>,
     /// Estimated power usage from CPU, GPU and disk activity, in busy
     /// logical processors (`power`); None until the counters arrive. On macOS,
     /// watts, and None for other accounts' processes.
@@ -269,6 +273,8 @@ impl Clone for ProcessRow {
             gpu_shared: self.gpu_shared,
             net_sent: self.net_sent,
             net_received: self.net_received,
+            net_loopback_sent: self.net_loopback_sent,
+            net_loopback_received: self.net_loopback_received,
             power: self.power,
             power_trend: self.power_trend,
             threads: self.threads,
@@ -342,6 +348,8 @@ impl Clone for ProcessRow {
             gpu_shared,
             net_sent,
             net_received,
+            net_loopback_sent,
+            net_loopback_received,
             power,
             power_trend,
             threads,
@@ -405,6 +413,8 @@ impl Clone for ProcessRow {
         self.gpu_shared = *gpu_shared;
         self.net_sent = *net_sent;
         self.net_received = *net_received;
+        self.net_loopback_sent = *net_loopback_sent;
+        self.net_loopback_received = *net_loopback_received;
         self.power = *power;
         self.power_trend = *power_trend;
         self.threads = *threads;
@@ -489,6 +499,10 @@ struct ProcessRowWire {
     net_sent: u64,
     #[serde(deserialize_with = "crate::serde_intern::flex_u64")]
     net_received: u64,
+    #[serde(deserialize_with = "crate::serde_intern::flex_opt_u64")]
+    net_loopback_sent: Option<u64>,
+    #[serde(deserialize_with = "crate::serde_intern::flex_opt_u64")]
+    net_loopback_received: Option<u64>,
     power: Option<f32>,
     power_trend: Option<f32>,
     threads: u32,
@@ -636,6 +650,8 @@ impl<'de> Deserialize<'de> for ProcessRow {
             gpu_shared: w.gpu_shared,
             net_sent: w.net_sent,
             net_received: w.net_received,
+            net_loopback_sent: w.net_loopback_sent,
+            net_loopback_received: w.net_loopback_received,
             power: w.power,
             power_trend: w.power_trend,
             threads: w.threads,
@@ -926,6 +942,8 @@ mod tests {
             gpu_shared: Some(8),
             net_sent: 9,
             net_received: 10,
+            net_loopback_sent: Some(17),
+            net_loopback_received: Some(18),
             power: Some(0.5),
             power_trend: Some(0.25),
             threads: 11,
