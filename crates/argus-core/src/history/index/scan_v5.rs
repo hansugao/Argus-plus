@@ -303,7 +303,10 @@ impl Index {
                 return self.record_dictionary(tag, p, total, frame, scratch);
             }
             v5::V5_MARKER if p.len() == 25 => match p[0] {
-                1 => self.boot = i64::from_le_bytes(field(p, 9)?),
+                1 => self.start_session(
+                    i64::from_le_bytes(field(p, 1)?),
+                    i64::from_le_bytes(field(p, 9)?),
+                ),
                 2 | 3 => {
                     if let Some(s) = &mut self.last {
                         s.stop = p[0];

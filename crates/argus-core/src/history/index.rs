@@ -36,6 +36,17 @@ pub(super) struct Stamp {
     pub(super) awake: i64,
     pub(super) stop: u8,
 }
+impl Stamp {
+    /// A rollover opens the day at the sample time, at or after its aligned
+    /// frame start. Only an earlier marker distinguishes a new session.
+    /// Keep that marker on the first edge alone, including after minute merge.
+    pub(super) fn first_edge(mut self, opened_at: Option<i64>) -> Self {
+        if opened_at.is_some_and(|ts| ts < self.ts) {
+            self.stop = 1;
+        }
+        self
+    }
+}
 #[derive(Debug, Clone, Copy, Serialize, PartialEq)]
 pub struct Gap {
     pub from: i64,
@@ -91,12 +102,14 @@ pub(super) fn gap(a: Stamp, b: Stamp) -> Option<Gap> {
         && i128::from(b.ts) - i128::from(a.ts) - i128::from(b.awake - a.awake) > 2000
     {
         "sleep"
-    } else if a.stop == 0 && b.ts.saturating_sub(a.ts) <= MAX_CADENCE_MS {
+    } else if a.stop == 3 {
+        "notRunning"
+    } else {
         // A frame never spans more than five seconds, even on a 10 s or
         // 30 s schedule. The recorder keeps the same boot stamp throughout
         // a run and starts subsequent frames on the slot grid. An explicit
         // stop, sleep or reboot always takes precedence over this inference.
-        let elapsed = b.ts - a.ts;
+        let elapsed = b.ts.saturating_sub(a.ts);
         let aligned = b.ts.rem_euclid(FRAME_MS) == 0;
         let continuous = a.boot == b.boot
             && a.awake >= 0
@@ -108,10 +121,15 @@ pub(super) fn gap(a: Stamp, b: Stamp) -> Option<Gap> {
         if aligned && continuous && sparse {
             return None;
         }
-        // Without a stop marker a short ambiguous gap is not proof of exit.
-        "unknown"
-    } else {
-        "notRunning"
+        // A display can stay off while the recorder is alive and the
+        // awake clock keeps advancing. Both Mac recording formats mark
+        // each new session, so this inference works for either one.
+        let paused = a.stop == 0 && b.stop != 1 && continuous;
+        if elapsed <= MAX_CADENCE_MS || paused {
+            "unknown"
+        } else {
+            "notRunning"
+        }
     };
     Some(Gap {
         from,
@@ -174,6 +192,7 @@ pub(super) struct Index {
     pub(super) gaps: Vec<Gap>,
     pub(super) first: Option<Stamp>,
     pub(super) last: Option<Stamp>,
+    pub(super) start_marker: Option<i64>,
     pub(super) boot: i64,
     pub(super) proc_end: u64,
     pub(super) process_bytes: u64,
@@ -275,6 +294,19 @@ impl Index {
         self.edges.map(|e| e[1]).or(self.last)
     }
 
+    /// The next start may be the only boundary remaining after a crash.
+    fn start_session(&mut self, timestamp: i64, boot: i64) {
+        self.boot = boot;
+        if self.first.is_none() {
+            self.start_marker = Some(timestamp);
+        }
+        if let Some(last) = &mut self.last
+            && last.stop == 0
+        {
+            last.stop = 1;
+        }
+    }
+
     /// Takes `s` as the day's next frame, noting the gap before it.
     pub(super) fn push_stamp(&mut self, s: Stamp) {
         if let Some(prev) = self.last
@@ -282,7 +314,8 @@ impl Index {
         {
             self.gaps.push(g);
         }
-        self.first.get_or_insert(s);
+        self.first
+            .get_or_insert_with(|| s.first_edge(self.start_marker));
         self.last = Some(s);
     }
 

@@ -250,6 +250,7 @@ pub struct HistoryRecorder {
     compression: bool,
     bg_worker: Arc<Mutex<Option<V5RecorderWorker>>>,
     file: Option<DayFile>,
+    opened_at: Option<i64>,
     window: Window,
     pub(super) catalog: Catalog,
     live: Live,
@@ -415,6 +416,7 @@ impl HistoryRecorder {
             compression: true,
             bg_worker,
             file: None,
+            opened_at: None,
             window: Window::default(),
         }
     }
@@ -436,6 +438,7 @@ impl HistoryRecorder {
             self.pace = Pace::default();
         }
         self.boot = None;
+        self.opened_at = None;
         self.live = Live::default();
         self.catalog = Catalog::default();
         self.shared.store(Arc::default());
@@ -445,17 +448,22 @@ impl HistoryRecorder {
 
     /// Record the sample, allowing one further tick for delayed counters at a boundary.
     pub fn record(&mut self, s: &Snapshot) {
+        self.record_with_clock(s, unbiased_ms);
+    }
+
+    fn record_with_clock(&mut self, s: &Snapshot, awake_ms: impl Fn() -> i64) {
         // The on-disk name uses exactly four Gregorian year digits.
         if self.stopped || !(-719_528..2_932_897).contains(&s.timestamp.div_euclid(DAY_MS)) {
             return;
         }
+        // Timestamp the sample before the preceding frame can block on I/O.
+        let awake = awake_ms();
         #[cfg(target_os = "macos")]
         if let Some((baseline, awake)) = self.baseline.take()
             && baseline.timestamp < s.timestamp
         {
             self.record_sample(&baseline, awake);
         }
-        let awake = unbiased_ms();
         #[cfg(target_os = "macos")]
         {
             if let Some((mut late, then, settings)) = self.delayed.take() {
@@ -625,7 +633,10 @@ impl HistoryRecorder {
                 awake: w.awake,
                 stop: 0,
             };
-            self.live.first.get_or_insert(stamp);
+            // A query can reach the new session before its first frame is on disk.
+            self.live
+                .first
+                .get_or_insert_with(|| stamp.first_edge(self.opened_at));
             if let Some(prev) = self.live.previous
                 && let Some(g) = gap(prev, stamp)
             {
@@ -804,6 +815,37 @@ impl HistoryRecorder {
         )?;
         forget(&self.dir);
         file.marker(1, ts, boot, awake)?;
+        self.opened_at = Some(ts);
+        // A same-day reopen after a write failure also starts a new run in the index.
+        if let Some(prev) = &mut self.live.previous
+            && prev.ts.div_euclid(DAY_MS) == day
+        {
+            prev.stop = 1;
+            // Backoff may have let the new frame publish a gap before the
+            // start marker was written. Reopen can happen mid-frame or as
+            // the frame is taken out of self.window for its first write.
+            let (start, awake) = if self.window.samples > 0 {
+                (self.window.start, self.window.awake)
+            } else {
+                (ts, awake)
+            };
+            if let Some(cached) = self.live.gaps.back_mut()
+                && cached.to == start
+            {
+                let first = Stamp {
+                    ts: start,
+                    span: FRAME_MS,
+                    boot,
+                    awake,
+                    stop: 0,
+                };
+                if let Some(revised) = gap(*prev, first)
+                    && revised.from == cached.from
+                {
+                    *cached = revised;
+                }
+            }
+        }
         self.file = Some(file);
         self.live.open_day = Some(day);
         self.shared.store(Arc::new(self.live.clone()));
@@ -879,13 +921,14 @@ impl HistoryRecorder {
                 Ok(true) => {
                     self.note_io_success();
                     self.live.frames.push_back(w.start);
-                    self.live.previous = Some(Stamp {
+                    let stamp = Stamp {
                         ts: w.start,
                         span: w.span(),
                         boot: w.boot,
                         awake: w.awake,
                         stop: 0,
-                    });
+                    };
+                    self.live.previous = Some(stamp);
                 }
                 Err(error) => {
                     self.day_write_failed(&error, w.start.div_euclid(DAY_MS));
@@ -1303,6 +1346,8 @@ mod tests {
             assert!(gap(start, later(delta)).is_none());
         }
         let next = later(30_000);
+        // Retrying a failed write can reopen the file on the same schedule.
+        assert!(gap(Stamp { stop: 1, ..start }, next).is_none());
         for (prev, current, reason) in [
             (Stamp { stop: 2, ..start }, next, "off"),
             (Stamp { stop: 3, ..start }, next, "notRunning"),
@@ -1319,7 +1364,7 @@ mod tests {
             (start, Stamp { boot: 52, ..next }, "unknown"),
             (start, later(20_000), "unknown"),
             (start, later(30_123), "unknown"),
-            (start, later(40_000), "notRunning"),
+            (start, later(40_000), "unknown"),
         ] {
             let missing = gap(prev, current).unwrap();
             assert_eq!(
@@ -1331,24 +1376,24 @@ mod tests {
 
     #[test]
     fn live_series_skips_a_scheduled_gap_without_filling_in_readings() {
-        let dir = temp_dir("sparse-live");
         let base = 20_737 * DAY_MS;
-        let mut rec = HistoryRecorder::new(dir.clone());
-        rec.boot = Some(42);
-        rec.record(&snapshot(base, 10., vec![]));
-        let awake = unbiased_ms();
-        // The injected clock includes an awake 30-second interval.
-        rec.window.awake = awake - 30_000;
-        rec.record(&snapshot(base + 30_000, 20., vec![]));
-        let data = series(&dir, base, base + 31_000, 1000, base, &["cpu".into()]);
-        assert_eq!(data.ts, [base, base + 30_000]);
-        if awake >= 30_000 {
-            assert!(data.gaps.is_empty());
-        } else {
-            assert!(data.gaps.iter().all(|gap| gap.reason == "unknown"));
+        for (first, second) in [(100_000, 130_000), (-1, -1)] {
+            let dir = temp_dir("sparse-live");
+            let mut rec = HistoryRecorder::new(dir.clone());
+            rec.boot = Some(42);
+            rec.record_with_clock(&snapshot(base, 10., vec![]), || first);
+            rec.record_with_clock(&snapshot(base + 30_000, 20., vec![]), || second);
+            let data = series(&dir, base, base + 31_000, 1000, base, &["cpu".into()]);
+            assert_eq!(data.ts, [base, base + 30_000]);
+            if first >= 0 {
+                assert!(data.gaps.is_empty(), "{:?}", data.gaps);
+            } else {
+                assert_eq!(data.gaps.len(), 1);
+                assert_eq!(data.gaps[0].reason, "unknown");
+            }
+            drop(rec);
+            fs::remove_dir_all(dir).unwrap();
         }
-        drop(rec);
-        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
@@ -1358,8 +1403,9 @@ mod tests {
         let mut rec = HistoryRecorder::new(dir.clone());
         rec.boot = Some(12345);
         for delta in [0, 10_000, 40_000, 70_000, 100_000, 110_000] {
-            rec.record(&snapshot(midnight - 60_000 + delta, 1., vec![]));
-            rec.window.awake = 500_000 + delta;
+            rec.record_with_clock(&snapshot(midnight - 60_000 + delta, 1., vec![]), || {
+                500_000 + delta
+            });
         }
         rec.stop(false);
         drop(rec);
@@ -1388,6 +1434,79 @@ mod tests {
     }
 
     #[test]
+    fn reopening_after_backoff_updates_the_live_gap_before_its_frame_expires() {
+        let base = 20_737 * DAY_MS;
+        for next in [91_000, 95_000] {
+            let dir = temp_dir("retry-gap");
+            let mut rec = HistoryRecorder::new(dir.clone());
+            rec.boot = Some(42);
+            let emit = |rec: &mut HistoryRecorder, dt| {
+                rec.record_with_clock(&snapshot(base + dt, 1., vec![]), || 100_000 + dt);
+            };
+            emit(&mut rec, 0);
+            emit(&mut rec, 5_000);
+            rec.day_write_failed(&io::Error::other("injected write failure"), 20_737);
+            rec.retry_after = Some(Instant::now() + Duration::from_secs(60));
+            emit(&mut rec, 90_000);
+            assert_eq!(rec.live.gaps.back().unwrap().reason, "unknown");
+            rec.retry_after = None;
+            // Reopen either in the same frame or on its next flush.
+            emit(&mut rec, next);
+            let read = || series(&dir, base, base + next, 1000, base, &["cpu".into()]).gaps;
+            let live = read();
+            drop(rec);
+            let saved = read();
+            assert_eq!(saved.len(), 1);
+            assert_eq!(saved[0].reason, "notRunning");
+            assert_eq!(live, saved, "next={next}");
+            fs::remove_dir_all(dir).unwrap();
+        }
+    }
+
+    #[test]
+    fn midnight_gap_distinguishes_a_restart_from_a_day_rollover() {
+        for compressed in [false, true] {
+            check_midnight_gap(compressed);
+        }
+    }
+
+    fn check_midnight_gap(compressed: bool) {
+        let midnight = 20_737 * DAY_MS;
+        for (restart, reason) in [(false, "unknown"), (true, "notRunning")] {
+            let dir = temp_dir("midnight-restart");
+            let mut rec = HistoryRecorder::new(dir.clone());
+            rec.set_compression(compressed);
+            rec.boot = Some(12345);
+            rec.record_with_clock(&snapshot(midnight - 60_000, 1., vec![]), || 100_000);
+            if restart {
+                // Crash without a stop marker, then open before the first
+                // snapshot as HistoryRecorder::start does on the same boot.
+                rec.flush_window();
+                rec.file = None;
+                drop(rec);
+                rec = HistoryRecorder::new(dir.clone());
+                rec.set_compression(compressed);
+                rec.boot = Some(12345);
+                rec.open(midnight + 59_000, 12345, 219_000).unwrap();
+            }
+            rec.record_with_clock(&snapshot(midnight + 60_000, 1., vec![]), || 220_000);
+            assert_eq!(rec.live.first.unwrap().stop, u8::from(restart));
+            drop(rec);
+            for merged in [false, true] {
+                if merged {
+                    minute::merge(&dir, 20_737, 0).unwrap();
+                }
+                let missing = gaps(&dir, midnight - 60_000, midnight + 60_000);
+                assert_eq!(
+                    missing[0].reason, reason,
+                    "restart={restart}, merged={merged}"
+                );
+            }
+            fs::remove_dir_all(dir).unwrap();
+        }
+    }
+
+    #[test]
     fn marker_reasons_survive_reopen_and_ranges_inside_empty_days() {
         let dir = temp_dir("gap-markers");
         let base = 20_737 * DAY_MS;
@@ -1395,8 +1514,7 @@ mod tests {
         let mut rec = HistoryRecorder::new(dir.clone());
         let emit = |rec: &mut HistoryRecorder, offset: i64, boot: i64, awake: i64| {
             rec.boot = Some(boot);
-            rec.record(&snapshot(base + offset, 1., vec![]));
-            rec.window.awake = awake;
+            rec.record_with_clock(&snapshot(base + offset, 1., vec![]), || awake);
         };
         emit(&mut rec, 0, 12345, 1000);
         rec.stop(true);
@@ -1412,6 +1530,8 @@ mod tests {
         drop(rec);
         let mut rec = HistoryRecorder::new(dir.clone());
         emit(&mut rec, 180_000, 12345, 152_000);
+        // Display off can pause sampling while the system stays awake.
+        emit(&mut rec, 300_000, 12345, 272_000);
         drop(rec);
         let mut rec = HistoryRecorder::new(dir.clone());
         emit(&mut rec, 3 * DAY_MS, 987654, 100);
@@ -1421,7 +1541,14 @@ mod tests {
                 .iter()
                 .map(|g| g.reason)
                 .collect::<Vec<_>>(),
-            ["off", "sleep", "notRunning", "notRunning", "shutdown"]
+            [
+                "off",
+                "sleep",
+                "notRunning",
+                "notRunning",
+                "unknown",
+                "shutdown",
+            ]
         );
         assert_eq!(
             gaps(&dir, base + DAY_MS, base + 2 * DAY_MS)[0].reason,
