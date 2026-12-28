@@ -49,6 +49,9 @@ pub struct Sampled {
     pub counters_over: Option<Duration>,
     /// The same of the network rates, which come from reports of their own.
     pub traffic_over: Option<Duration>,
+    /// Loopback has a separate reporting clock. Never use it to integrate
+    /// the external rates recorded by history.
+    pub loopback_over: Option<Duration>,
     /// GPU counters are read separately. None for rows timed by the snapshot,
     /// zero if there was no usable observation this time.
     pub gpu_over: Option<Duration>,
@@ -965,6 +968,7 @@ mod tests {
             sampled: Sampled {
                 counters_over: Some(Duration::from_millis(38)),
                 traffic_over: Some(Duration::from_millis(39)),
+                loopback_over: Some(Duration::from_millis(41)),
                 gpu_over: Some(Duration::from_millis(15)),
                 threads_observed: true,
                 program: Some(40),

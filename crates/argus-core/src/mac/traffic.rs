@@ -5,8 +5,14 @@
 //! leaves out what carries most of the traffic on many machines: the daemon
 //! of a VPN or a proxy. `nettop` ships with macOS and has it. It keeps
 //! reporting each process's total every second while shown and up to five
-//! seconds apart in the background, connections since closed included. Traffic on the
-//! loopback interface counts too, as it does on Windows.
+//! seconds apart in the background, connections since closed included.
+//!
+//! Two filtered streams have independent cursors. The network stream includes
+//! every non-loopback type plus "undefined" (among others, traffic through a
+//! tunnel can have no defined interface). The loopback stream only counts
+//! sockets the system attributes to a loopback interface. For example, an
+//! unbound UDP sender can have no interface even when sending to localhost.
+//! Subtracting the rates of two streams would mix different intervals.
 //!
 //! It runs in a terminal of its own, which `/usr/bin/script` opens for it.
 //! Writing to anything else it holds its output back; and without any input
@@ -51,6 +57,35 @@ const SETTLED: u64 = 2;
 
 /// Received and sent bytes.
 type Bytes = (u64, u64);
+
+#[derive(Clone, Copy)]
+enum Scope {
+    Network,
+    Loopback,
+}
+
+impl Scope {
+    fn filters(self) -> &'static [&'static str] {
+        match self {
+            Self::Network => &["-t", "external", "-t", "undefined"],
+            Self::Loopback => &["-t", "loopback"],
+        }
+    }
+
+    fn publish(self, row: &mut ProcessRow, (rx, tx): Bytes, over: Duration, measured: bool) {
+        match self {
+            Self::Network => {
+                (row.net_received, row.net_sent) = (rx, tx);
+                row.sampled.traffic_over = Some(over);
+            }
+            Self::Loopback => {
+                row.net_loopback_received = measured.then_some(rx);
+                row.net_loopback_sent = measured.then_some(tx);
+                row.sampled.loopback_over = measured.then_some(over);
+            }
+        }
+    }
+}
 
 /// One process's traffic since the first report that had it.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -241,19 +276,23 @@ struct Reader {
 }
 
 impl Reader {
-    fn spawn(feed: Arc<Mutex<Feed>>, seconds: u64, wait: Duration) -> Self {
+    fn spawn(feed: Arc<Mutex<Feed>>, scope: Scope, seconds: u64, wait: Duration) -> Self {
         let state = Arc::new(State::default());
         let reader = state.clone();
+        let (thread, name) = match scope {
+            Scope::Network => ("argus-nettop", "process traffic"),
+            Scope::Loopback => ("argus-loopback", "loopback traffic"),
+        };
         let _ = std::thread::Builder::new()
-            .name("argus-nettop".into())
+            .name(thread.into())
             .spawn(move || {
                 let_hang_up();
                 let mut publishing = lock(&feed).seconds == seconds;
-                keep_running("process traffic", &reader.stopped, || {
+                keep_running(name, &reader.stopped, || {
                     if !wait.is_zero() && reader.stopped.within(wait) {
                         return Ok(());
                     }
-                    let ended = run(&reader, &feed, seconds, &mut publishing);
+                    let ended = run(&reader, &feed, scope, seconds, &mut publishing);
                     let mut feed = lock(&feed);
                     // An unexpected exit resets only the current source.
                     if !reader.stopped.asked() && feed.seconds == seconds {
@@ -266,29 +305,57 @@ impl Reader {
     }
 }
 
-/// A `nettop` that keeps reporting, and the rates from one sample to the next.
 pub(super) struct Traffic {
+    network: Stream,
+    loopback: Stream,
+}
+
+impl Traffic {
+    pub(super) fn start() -> Self {
+        Self {
+            network: Stream::start(Scope::Network),
+            loopback: Stream::start(Scope::Loopback),
+        }
+    }
+
+    pub(super) fn set_interval(&mut self, seconds: u64) {
+        self.network.set_interval(seconds);
+        self.loopback.set_interval(seconds);
+    }
+
+    pub(super) fn fill(&mut self, rows: &mut [ProcessRow]) -> bool {
+        // Failure of the separate loopback reader must not interrupt
+        // network history. Its own missing fields stay absent.
+        self.loopback.fill(rows);
+        self.network.fill(rows)
+    }
+}
+
+/// A `nettop` that keeps reporting, and the rates from one sample to the next.
+struct Stream {
+    scope: Scope,
     feed: Arc<Mutex<Feed>>,
     active: Reader,
     pending: Option<Reader>,
     known: HashMap<u32, Known>,
 }
 
-impl Traffic {
-    pub(super) fn start() -> Self {
+impl Stream {
+    fn start(scope: Scope) -> Self {
         let feed = Arc::new(Mutex::new(Feed {
             seconds: 1,
             reports: Reports::default(),
         }));
         Self {
-            active: Reader::spawn(feed.clone(), 1, Duration::ZERO),
+            scope,
+            active: Reader::spawn(feed.clone(), scope, 1, Duration::ZERO),
             pending: None,
             feed,
             known: HashMap::new(),
         }
     }
 
-    pub(super) fn set_interval(&mut self, seconds: u64) {
+    fn set_interval(&mut self, seconds: u64) {
         let feed = lock(&self.feed);
         if self.active.seconds != feed.seconds
             && let Some(next) = self.pending.take()
@@ -300,6 +367,7 @@ impl Traffic {
         } else if self.pending.is_none() {
             self.pending = Some(Reader::spawn(
                 self.feed.clone(),
+                self.scope,
                 seconds,
                 align(feed.reports.at, Instant::now()),
             ));
@@ -307,14 +375,14 @@ impl Traffic {
     }
 
     /// Fills in the processes' rates; false while there are none to tell.
-    pub(super) fn fill(&mut self, rows: &mut [ProcessRow]) -> bool {
+    fn fill(&mut self, rows: &mut [ProcessRow]) -> bool {
         let mut feed = lock(&self.feed);
         let reports = &mut feed.reports;
         if reports.count < SETTLED {
             self.known.clear();
             return false;
         }
-        fill(reports, &mut self.known, rows);
+        fill(reports, &mut self.known, rows, self.scope);
         reports.handover_pending = false;
         true
     }
@@ -330,7 +398,7 @@ impl Drop for Reader {
     }
 }
 
-fn fill(reports: &Reports, known: &mut HashMap<u32, Known>, rows: &mut [ProcessRow]) {
+fn fill(reports: &Reports, known: &mut HashMap<u32, Known>, rows: &mut [ProcessRow], scope: Scope) {
     // Keep the cursor through a missed process sample, until nettop itself
     // retires the PID. Otherwise its next appearance replays all its bytes.
     known.retain(|pid, _| reports.totals.contains_key(pid));
@@ -358,8 +426,7 @@ fn fill(reports: &Reports, known: &mut HashMap<u32, Known>, rows: &mut [ProcessR
             Some(last) if last.birth_ms != birth_ms => (total.bytes, total.at),
             Some(last) if last.total.report == total.report => {
                 if last.total.bytes == total.bytes {
-                    (row.net_received, row.net_sent) = last.rates;
-                    row.sampled.traffic_over = Some(Duration::ZERO);
+                    scope.publish(row, last.rates, Duration::ZERO, last.from < total.at);
                     continue;
                 }
                 // An exec can leave more than one line for this PID.
@@ -371,8 +438,7 @@ fn fill(reports: &Reports, known: &mut HashMap<u32, Known>, rows: &mut [ProcessR
             None => ((0, 0), total.since),
         };
         let (rates, over) = rate(bytes, total.bytes, from, total.at);
-        (row.net_received, row.net_sent) = rates;
-        row.sampled.traffic_over = Some(over);
+        scope.publish(row, rates, over, !over.is_zero());
         known.insert(
             row.pid,
             Known {
@@ -402,11 +468,12 @@ fn rate(before: Bytes, after: Bytes, from: Instant, to: Instant) -> (Bytes, Dura
 const WHILE_SCRIPT_RUNS: &str = r#"kill -0 "$PPID" 2>/dev/null && exec "$@""#;
 
 /// `nettop` in a terminal, its reports to be read from the output.
-fn start(seconds: u64) -> std::io::Result<Child> {
+fn start(scope: Scope, seconds: u64) -> std::io::Result<Child> {
     tool("/usr/bin/script")
         .args(["-q", "/dev/null", "/bin/sh", "-c", WHILE_SCRIPT_RUNS, "sh"])
         .arg("/usr/bin/nettop")
         .args(["-P", "-x", "-n", "-L", "0", "-s", &seconds.to_string()])
+        .args(scope.filters())
         .args(["-J", "bytes_in,bytes_out"])
         // Held open: the end of its input is passed on to `nettop`.
         .stdin(Stdio::piped())
@@ -417,10 +484,11 @@ fn start(seconds: u64) -> std::io::Result<Child> {
 fn run(
     state: &State,
     feed: &Mutex<Feed>,
+    scope: Scope,
     seconds: u64,
     publishing: &mut bool,
 ) -> std::io::Result<()> {
-    let mut child = start(seconds)?;
+    let mut child = start(scope, seconds)?;
     let mut handover = Handover::default();
     let Some(output) = child.stdout.take() else {
         return Ok(());
@@ -481,6 +549,73 @@ mod tests {
     use std::time::Duration;
 
     const HEADING: &str = ",bytes_in,bytes_out,";
+
+    #[test]
+    fn mixed_traffic_keeps_its_own_intervals_and_history_uses_only_network() {
+        let epoch = Instant::now();
+        let at = |ms| epoch + Duration::from_millis(ms);
+        let (mut net, mut local) = (Reports::default(), Reports::default());
+        let (mut previous, mut looped) = (HashMap::new(), HashMap::new());
+        let mut read = |net: &Reports, local: &Reports, birth: i64| {
+            let mut row = ProcessRow {
+                pid: 49,
+                create_time: birth.into(),
+                ..Default::default()
+            };
+            fill(
+                net,
+                &mut previous,
+                std::slice::from_mut(&mut row),
+                Scope::Network,
+            );
+            fill(
+                local,
+                &mut looped,
+                std::slice::from_mut(&mut row),
+                Scope::Loopback,
+            );
+            (
+                (row.net_received, row.net_sent, row.sampled.traffic_over),
+                (
+                    row.net_loopback_received,
+                    row.net_loopback_sent,
+                    row.sampled.loopback_over,
+                ),
+            )
+        };
+        let gap = (None, None, None);
+        let second = Some(Duration::from_secs(1));
+        let repeated = Some(Duration::ZERO);
+        feed(&mut net, at(0), &["app.49,50,100,"]);
+        feed(&mut net, at(1000), &["app.49,70,110,"]);
+        // A reader not yet started or on its first unmeasured baseline.
+        assert_eq!(read(&net, &local, 1), ((20, 10, second), gap));
+        feed(&mut local, at(1020), &["app.49,25,13,"]);
+        assert_eq!(read(&net, &local, 1), ((20, 10, repeated), gap));
+        // Different cadences during handover. No subtraction or replay.
+        feed(&mut net, at(2000), &["app.49,80,129,"]);
+        feed(&mut local, at(6020), &["app.49,10025,5013,"]);
+        let five = Some(Duration::from_secs(5));
+        assert_eq!(
+            read(&net, &local, 1),
+            ((10, 19, second), (Some(2000), Some(1000), five))
+        );
+        assert_eq!(
+            read(&net, &local, 1),
+            ((10, 19, repeated), (Some(2000), Some(1000), repeated))
+        );
+        // A measured zero differs from a failed reader or a reused PID.
+        feed(&mut local, at(11020), &["app.49,10025,5013,"]);
+        assert_eq!(read(&net, &local, 1).1, (Some(0), Some(0), five));
+        let birth = local.at_ms + 1;
+        assert_eq!(read(&net, &local, birth).1, gap);
+        assert_eq!(read(&net, &local, birth).1, gap);
+        local.take(HEADING, at(12020));
+        local.at_ms = birth + 999;
+        local.take("new.49,80,40,", at(12020));
+        assert_eq!(read(&net, &local, birth).1, (Some(80), Some(40), second));
+        assert_eq!(read(&net, &Reports::default(), birth).1, gap);
+    }
 
     #[test]
     fn a_closed_connections_last_bytes_wait_for_the_next_slow_sample() {
@@ -569,7 +704,7 @@ mod tests {
                 ..ProcessRow::default()
             })
             .collect();
-        fill(reports, known, &mut rows);
+        fill(reports, known, &mut rows, Scope::Network);
         rows.iter()
             .map(|row| (row.net_received, row.net_sent))
             .collect()
@@ -597,7 +732,12 @@ mod tests {
     fn none_is_left_running_however_early_its_terminal_goes() {
         let before = abandoned();
         for tenths in 0..60 {
-            let mut child = start(1).unwrap();
+            let scope = if tenths % 2 == 0 {
+                Scope::Network
+            } else {
+                Scope::Loopback
+            };
+            let mut child = start(scope, 1).unwrap();
             std::thread::sleep(Duration::from_micros(tenths * 100));
             child.kill().unwrap();
             child.wait().unwrap();
@@ -648,7 +788,12 @@ mod tests {
                 create_time: born.into(),
                 ..Default::default()
             };
-            fill(reports, &mut known, std::slice::from_mut(&mut row));
+            fill(
+                reports,
+                &mut known,
+                std::slice::from_mut(&mut row),
+                Scope::Network,
+            );
             (row.net_received, row.sampled.traffic_over)
         };
         assert_eq!(read(&reports, 1000), (500, Some(Duration::from_secs(2))));
@@ -714,7 +859,12 @@ mod tests {
                     create_time: 1.into(),
                     ..Default::default()
                 };
-                fill(reports, &mut known, std::slice::from_mut(&mut row));
+                fill(
+                    reports,
+                    &mut known,
+                    std::slice::from_mut(&mut row),
+                    Scope::Network,
+                );
                 let over = row.sampled.traffic_over.unwrap_or_default().as_secs();
                 (row.net_received * over, row.net_sent * over)
             };
@@ -773,7 +923,7 @@ mod tests {
                 create_time: 5.into(),
                 ..ProcessRow::default()
             });
-            fill(reports, &mut known, &mut rows);
+            fill(reports, &mut known, &mut rows, Scope::Network);
             rows.map(|row| row.sampled.traffic_over.map(|over| over.as_secs()))
         };
         feed(&mut reports, at(0), &["a.1,0,0,"]);

@@ -291,7 +291,8 @@ fn the_processes_gpu_shares_stay_within_the_adapters() {
 }
 
 /// Sends a known amount over the loopback interface, by connections that
-/// close right away, and adds up what the samples say of this process.
+/// close right away. Nothing from these connections may reach the network
+/// rates used for history.
 #[test]
 fn a_processs_traffic_is_what_it_sent_and_received() {
     let _guard = beside_others();
@@ -306,22 +307,39 @@ fn a_processs_traffic_is_what_it_sent_and_received() {
             .processes
             .iter()
             .find(|process| process.pid == std::process::id())
-            .map(|process| (process.net_received as f64, process.net_sent as f64));
+            .map(|process| {
+                let over = process
+                    .sampled
+                    .loopback_over
+                    .unwrap_or_default()
+                    .as_secs_f64();
+                (
+                    process.net_loopback_received.unwrap_or_default() as f64 * over,
+                    process.net_loopback_sent.unwrap_or_default() as f64 * over,
+                    process.net_received + process.net_sent,
+                )
+            });
         (snapshot.process_network, own.unwrap())
     };
     let ready = (0..10).any(|_| sample().0);
     assert!(ready, "nettop did not report");
+    // The two tools start independently. Let the loopback one finish
+    // its initial baseline too before opening the first test connection.
+    sample();
 
     let (sender, receiver) = loopback(CONNECTIONS, EACH);
-    let (mut received, mut sent) = (0., 0.);
+    let (mut received, mut sent, mut external) = (0., 0., 0);
     for _ in 0..7 {
         let (_, rates) = sample();
-        received += rates.0 * interval.as_secs_f64();
-        sent += rates.1 * interval.as_secs_f64();
+        received += rates.0;
+        sent += rates.1;
+        external += rates.2;
     }
     receiver.join().unwrap();
     sender.join().unwrap();
     let expected = (CONNECTIONS * EACH) as f64;
+    println!("loopback: rx={received:.0} tx={sent:.0} expected={expected} network={external}");
+    assert_eq!(external, 0);
     for (way, bytes) in [("received", received), ("sent", sent)] {
         let share = bytes / expected;
         assert!((0.85..1.2).contains(&share), "{way} {bytes} of {expected}");
@@ -373,10 +391,11 @@ fn short_connections_survive_background_and_foreground_handover() {
             .iter()
             .find(|p| p.pid == std::process::id())
             .unwrap();
-        let over = own.sampled.traffic_over.unwrap_or_default().as_secs_f64();
+        let over = own.sampled.loopback_over.unwrap_or_default().as_secs_f64();
         longest = f64::max(longest, over);
-        received += own.net_received as f64 * over;
-        sent += own.net_sent as f64 * over;
+        received += own.net_loopback_received.unwrap_or_default() as f64 * over;
+        sent += own.net_loopback_sent.unwrap_or_default() as f64 * over;
+        assert_eq!((own.net_received, own.net_sent), (0, 0));
     }
     receiver.join().unwrap();
     sender.join().unwrap();
