@@ -225,6 +225,8 @@ pub(in crate::frontend) enum FrontendAction {
     Pin(Option<String>),
     /// Navigates to Settings and selects a section.
     SettingsSection(String),
+    /// Navigates to a card of a Settings section (both by key), pointing it out.
+    LocateSetting(&'static str, &'static str),
     /// Hides or unhides a performance device in the rail.
     SetDeviceHidden(Value),
     /// Shows or leaves out a performance device's name in the rail.
@@ -671,6 +673,7 @@ impl Desktop {
                 filters,
                 pointer_in_table: false,
                 held_order: false,
+                startup_order: Default::default(),
                 reveal: None,
                 horizontal: 0.,
                 header_bounds: Rc::new(RefCell::new(HashMap::new())),
@@ -737,6 +740,7 @@ impl Desktop {
                     cx.notify();
                 }
                 InputEvent::Focus => {
+                    this.leave_startup_keyboard(cx);
                     this.process.search_suggest.reset();
                     let value = this.process.search.read(cx).value().to_string();
                     let cursor = this.process.search.read(cx).cursor();

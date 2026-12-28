@@ -323,6 +323,8 @@ pub struct RequestMeta {
     /// The startup entry a `set_startup_enabled` or `delete_startup_item`
     /// request names is a scheduled task, as its ID said when it was sent.
     pub scheduled_task: bool,
+    /// Identity retained until a startup change is confirmed by a fresh list.
+    pub startup_id: Option<String>,
     /// Turns on running in the background after the window closes, asked
     /// as the window closed: the window goes once the change is made.
     pub keep_running: bool,
@@ -352,6 +354,7 @@ impl RequestMeta {
         Self {
             target_name: name,
             scheduled_task: argus_core::startup::is_task_id(id),
+            startup_id: Some(id.to_owned()),
             ..Default::default()
         }
     }
@@ -385,6 +388,7 @@ impl RequestMeta {
             connection: end("localAddress", "localPort").zip(end("remoteAddress", "remotePort")),
             // Read from a startup request's ID (`startup`), not its arguments.
             scheduled_task: false,
+            startup_id: None,
             keep_running: false,
             generation: args.get("generation").and_then(Value::as_u64),
             inspector_opening: args.get("inspectorOpening").and_then(Value::as_u64),

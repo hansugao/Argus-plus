@@ -251,6 +251,7 @@ pub(in crate::frontend) struct TableChromeState {
     pub filters: HashMap<&'static str, String>,
     pub pointer_in_table: bool,
     pub held_order: bool,
+    pub startup_order: tables::StartupOrder,
     /// The row to bring into view, how, and whether by gliding there, once
     /// the table shows the selection (`Desktop::bring_into_view`).
     pub reveal: Option<(String, ScrollStrategy, bool)>,
@@ -311,7 +312,8 @@ pub(in crate::frontend) struct NavigationChromeState {
     pub gesture_origin: Cell<Option<Point<Pixels>>>,
     pub system_motion: Option<bool>,
     pub ticks: u64,
-    pub located: Option<(String, Instant)>,
+    /// The card pointed out from elsewhere (`locate_setting`).
+    pub located: Option<pages::section_rail::Located>,
     /// Whether the settings card of the marks beside names shows its switches.
     pub name_marks_open: bool,
     pub focus_rule: Option<(String, Instant)>,

@@ -322,6 +322,16 @@ impl Desktop {
         let Some(pending) = self.pending.remove(&id) else {
             return;
         };
+        // A poll already in flight at write completion cannot confirm the change.
+        // Admission coalesced the post-write poll, so replace that older read now.
+        if pending.cache == Some(Answer::Startup)
+            && !self.table_chrome.startup_order.accept_read(id)
+        {
+            if self.nav.page == Page::Startup {
+                self.poll_page(window, cx);
+            }
+            return;
+        }
         if pending.cache == Some(Answer::Inspector) {
             // A stacked confirmation covers the Inspector without closing it.
             // Its opening remains the owner of the in-flight read.
@@ -387,7 +397,9 @@ impl Desktop {
                 if !self.set_startup(list) {
                     return;
                 }
-                self.rebuild_rows(self.holds_order(), cx);
+                if self.nav.page == Page::Startup {
+                    self.rebuild_rows(true, cx);
+                }
             }
             Ok(AppReply::Connections(list)) => {
                 // The rows are built off the UI thread from the shared list
@@ -448,6 +460,13 @@ impl Desktop {
                         .apply_monitor_patches(&mut self.held.settings.settings);
                     self.send_queued_monitor_changes(window, cx);
                     self.sync_monitors(Some(window), cx);
+                }
+                if cmd_name == "set_startup_enabled"
+                    && let Some(key) = &pending.meta.startup_id
+                {
+                    self.table_chrome
+                        .startup_order
+                        .written(key, self.next_request);
                 }
                 self.command_completed(&pending.command, &pending.meta, &reply, window, cx);
                 if self.nav.page == Page::Network {
@@ -1352,6 +1371,11 @@ impl Desktop {
                 self.process.details_hold = None;
                 self.process.treemap_hovered.take();
                 if self.nav.page != page {
+                    if self.nav.page == Page::Startup {
+                        self.table_chrome.startup_order.reset();
+                        self.table_chrome.held_order = false;
+                    }
+                    self.nav.located = None;
                     self.nav.page_epoch = self.nav.page_epoch.wrapping_add(1);
                     self.nav.page_direction =
                         (page.index() as f32 - self.nav.page.index() as f32).signum();
@@ -1614,6 +1638,11 @@ impl Desktop {
                     cx,
                 ),
                 other => {
+                    if let UiCommand::SetStartupEnabled { id, enabled, .. } = &other
+                        && !self.begin_startup_toggle(id, *enabled, window, cx)
+                    {
+                        return;
+                    }
                     let (cmd, meta) = other.into_request();
                     self.request(cmd, None, meta, window, cx);
                 }
@@ -1662,6 +1691,9 @@ impl Desktop {
             FrontendAction::Pin(id) => self.toggle_pin(id.as_deref().unwrap_or_default(), cx),
             FrontendAction::SettingsSection(section) => {
                 self.set_settings_section(&section, window, cx);
+            }
+            FrontendAction::LocateSetting(section, item) => {
+                self.locate_setting(section, item, window, cx);
             }
             FrontendAction::SetDeviceHidden(value) => self.set_device_hidden(&value),
             FrontendAction::SetDeviceNameHidden(value) => self.set_device_name_hidden(&value),
@@ -1739,6 +1771,9 @@ impl Desktop {
             }
             if self.overlay.popup.is_some() || self.overlay.modal.is_some() {
                 self.act(FrontendAction::CloseOverlay, window, cx);
+            } else if self.nav.page == Page::Startup && self.table_chrome.held_order {
+                self.finish_startup_input(cx);
+                cx.stop_propagation();
             } else if let Some(page) = self.section_search_page()
                 && (section_searching || !self.section_search_query(page, cx).is_empty())
             {
@@ -1876,6 +1911,11 @@ impl Desktop {
             let glide = matches!(key, "home" | "end" | "pageup" | "pagedown");
             if let Some(row) = navigation_row(&self.process.rows, map_rows, key, selected, page) {
                 let key = row.key.clone();
+                if self.nav.page == Page::Startup
+                    && let Some(table) = &self.table_chrome.table
+                {
+                    table.read(cx).focus_handle(cx).focus(window, cx);
+                }
                 // Keyboard moves select; they never toggle the selection off.
                 // With Shift they take the rows from the anchor on the process
                 // list, with Ctrl too besides those picked. In the
@@ -1940,10 +1980,22 @@ impl Desktop {
         if matches!(key, "enter" | "space")
             && let Some(index) = selected
         {
+            // Focused switches and header buttons handle their own activation.
+            // Never also toggle the selected row underneath a focused control.
+            if self.nav.page == Page::Startup
+                && (event.is_held
+                    || m.modified()
+                    || !(self.nav.focus.is_focused(window)
+                        || self.table_chrome.table.as_ref().is_some_and(|table| {
+                            table.read(cx).focus_handle(cx).is_focused(window)
+                        })))
+            {
+                return;
+            }
             let row = self.process.rows[index].clone();
             if row.section.is_some() {
                 self.act(FrontendAction::Fold(row.key), window, cx);
-            } else if key == "enter" {
+            } else if key == "enter" || self.nav.page == Page::Startup {
                 self.activate_row(&row, window, cx);
             }
             cx.stop_propagation();
@@ -2184,6 +2236,9 @@ impl Desktop {
         use argus_view_logic::page::SearchTarget;
         match self.nav.page.search_target(self.history_has_search()) {
             SearchTarget::TitleBar => {
+                // The page itself may own the keyboard, outside the table's
+                // focus path. End its hold when handing off to search.
+                self.leave_startup_keyboard(cx);
                 Self::focus_search_input(&self.process.search.clone(), window, cx);
                 cx.notify();
             }

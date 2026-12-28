@@ -1448,6 +1448,7 @@ impl Desktop {
         });
         let (previous_id, previous_index, mut direction, mut started) = arrival.read(cx).clone();
         let current_id = selected.as_ref().map(|d| d.id.clone()).unwrap_or_default();
+        let cpu_details = current_id == "cpu" && self.perf.cpu_page == DevicePage::Details;
         if previous_id != current_id {
             if !previous_id.is_empty() {
                 direction = (selected_index as f32 - previous_index as f32).signum();
@@ -1564,6 +1565,8 @@ impl Desktop {
             .rounded(px(8.))
             .bg(p.layer)
             .overflow_y_scroll()
+            // A sideways gesture at the end of a sensor table stays on that axis.
+            .when(cpu_details, |card| card.restrict_scroll_to_axis())
             .flex()
             .flex_col()
             // The gutter is kept (`scrollbar-gutter: stable`).
