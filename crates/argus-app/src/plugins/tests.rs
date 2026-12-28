@@ -102,6 +102,46 @@ fn a_plugin_is_kept_updated_and_removed() {
 }
 
 #[test]
+fn only_keeping_a_trial_replaces_the_plugin_selected_at_startup() {
+    let place = Place::new("trial-replacement");
+    let id = "contoso.nl";
+    let read = |version, text| Arc::new(read_file(&place.file(id, version, text), &Host).unwrap());
+    let original = read("1.0.0", "Pagina");
+    assert!(
+        place
+            .store()
+            .add_for_trial(original, Some("contoso.other"))
+            .unwrap()
+            .is_none()
+    );
+    let file = place.kept().join(kept_name(id));
+    let before = fs::read(&file).unwrap();
+    let update = read("1.1.0", "Blad");
+    let preview = || {
+        place
+            .store()
+            .add_for_trial(update.clone(), Some(id))
+            .unwrap()
+            .unwrap()
+    };
+
+    let cancelled = preview();
+    assert_eq!(fs::read(&file).unwrap(), before);
+    drop(cancelled);
+    assert_eq!(
+        place.store().load(id, &Host).unwrap().manifest.version,
+        "1.0.0"
+    );
+    let accepted = preview();
+    assert_eq!(fs::read(&file).unwrap(), before);
+    accepted.keep().unwrap();
+    assert_eq!(
+        place.store().load(id, &Host).unwrap().manifest.version,
+        "1.1.0"
+    );
+}
+
+#[test]
 fn a_damaged_file_is_listed_and_can_be_removed() {
     let place = Place::new("damaged");
     let store = place.store();

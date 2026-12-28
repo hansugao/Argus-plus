@@ -221,6 +221,19 @@ pub struct PluginStore {
     own: String,
 }
 
+/// The settings already name this plugin. Keep its last approved bytes on
+/// disk throughout the trial, even if Argus quits before the user answers.
+pub struct PendingReplacement {
+    store: PluginStore,
+    candidate: Arc<Candidate>,
+}
+
+impl PendingReplacement {
+    pub fn keep(self) -> Result<(), PluginFailure> {
+        self.store.add(&self.candidate)
+    }
+}
+
 impl PluginStore {
     /// For Argus's local data folder.
     pub fn new(local_data: &Path) -> Option<Self> {
@@ -304,8 +317,25 @@ impl PluginStore {
         Ok(argus_plugin::sync(&bytes, host, catalog, false)?)
     }
 
+    /// Adding a different plugin installs it without selecting it. Replacing
+    /// the one selected at startup would also select the unconfirmed texts.
+    pub fn add_for_trial(
+        self,
+        candidate: Arc<Candidate>,
+        selected: Option<&str>,
+    ) -> Result<Option<PendingReplacement>, PluginFailure> {
+        if selected == Some(candidate.plugin.manifest.id.as_str()) {
+            return Ok(Some(PendingReplacement {
+                store: self,
+                candidate,
+            }));
+        }
+        self.add(&candidate)?;
+        Ok(None)
+    }
+
     /// Keeps a plugin, in place of an earlier version of it.
-    pub fn add(&self, candidate: &Candidate) -> Result<(), PluginFailure> {
+    fn add(&self, candidate: &Candidate) -> Result<(), PluginFailure> {
         static NEXT: AtomicU32 = AtomicU32::new(0);
         let name = kept_name(&candidate.plugin.manifest.id);
         let folder = self.folder(true)?.ok_or(PluginFailure::Missing)?;

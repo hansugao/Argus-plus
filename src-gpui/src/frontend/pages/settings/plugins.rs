@@ -10,7 +10,9 @@ use crate::app_command::{AppCommand, RequestMeta};
 use crate::frontend::file_picker::file_name_part;
 use crate::frontend::widgets::{ButtonExt, ToastKind};
 use crate::language_plugins::{self, Problem};
-use argus_app::plugins::{self, Candidate, EXTENSION, Installed, Plugin, PluginFailure, Summary};
+use argus_app::plugins::{
+    self, Candidate, EXTENSION, Installed, PendingReplacement, Plugin, PluginFailure, Summary,
+};
 use argus_view_logic::plugins::BuiltIn;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -42,6 +44,7 @@ struct Trial {
     /// The dialog that asks.
     modal: u64,
     previous: Option<Arc<Plugin>>,
+    replacement: Option<PendingReplacement>,
     _clock: Task<()>,
 }
 
@@ -659,11 +662,14 @@ impl Desktop {
             return;
         };
         let plugin = candidate.plugin.clone();
+        let selected = self.host.settings().get().language_plugin;
         self.plugin_work(
-            move || store.add(&candidate),
-            move |this, (), window, cx| {
-                this.read_plugins(window, cx);
-                this.try_plugin(plugin, window, cx);
+            move || store.add_for_trial(candidate, selected.as_deref()),
+            move |this, replacement, window, cx| {
+                if replacement.is_none() {
+                    this.read_plugins(window, cx);
+                }
+                this.try_plugin(plugin, replacement, window, cx);
             },
             window,
             cx,
@@ -682,7 +688,7 @@ impl Desktop {
                 let used = plugin.clone();
                 this.ask_plugin(
                     &plugin,
-                    move |this, window, cx| this.try_plugin(used.clone(), window, cx),
+                    move |this, window, cx| this.try_plugin(used.clone(), None, window, cx),
                     window,
                     cx,
                 );
@@ -718,21 +724,23 @@ impl Desktop {
 
     /// Shows the plugin's texts and asks whether to keep them. Without an
     /// answer, the language before comes back; so it does when Argus ends.
-    fn try_plugin(&mut self, plugin: Arc<Plugin>, window: &mut Window, cx: &mut Context<Self>) {
+    fn try_plugin(
+        &mut self,
+        plugin: Arc<Plugin>,
+        replacement: Option<PendingReplacement>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.unfollow_plugin(cx);
         let previous = language_plugins::shown();
-        let id = plugin.manifest.id.clone();
-        language_plugins::show(&self.host, Some(plugin));
+        language_plugins::show(&self.host, Some(plugin.clone()));
         let began = cx.background_executor().now();
         self.ask(
             label("settings.plugins.keepTitle"),
             keep_body(TRIAL),
             label("settings.plugins.keep"),
             false,
-            move |this, window, cx| {
-                this.overlay.plugins.trial = None;
-                this.save_plugin_choice(Some(id.clone()), window, cx);
-            },
+            move |this, window, cx| this.keep_trial(plugin.clone(), window, cx),
             window,
             cx,
         );
@@ -758,9 +766,37 @@ impl Desktop {
         self.overlay.plugins.trial = Some(Trial {
             modal,
             previous,
+            replacement,
             _clock: clock,
         });
         cx.notify();
+    }
+
+    fn keep_trial(&mut self, plugin: Arc<Plugin>, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(trial) = self.overlay.plugins.trial.take() else {
+            return;
+        };
+        let Some(replacement) = trial.replacement else {
+            self.save_plugin_choice(Some(plugin.manifest.id.clone()), window, cx);
+            return;
+        };
+        // The settings already select this id. Only its file needs to change.
+        cx.spawn_in(window, async move |this, cx| {
+            let written = smol::unblock(move || replacement.keep()).await;
+            let _ = this.update_in(cx, |this, window, cx| {
+                if let Err(failure) = written {
+                    // A later language choice takes precedence over a slow write.
+                    if language_plugins::shown().is_some_and(|shown| Arc::ptr_eq(&shown, &plugin)) {
+                        this.show_again(trial.previous);
+                    }
+                    log::warn!("language plugin: {}", failure.code());
+                    this.notify_toast(ToastKind::Error, failed(&failure));
+                }
+                this.read_plugins(window, cx);
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     /// Whether the trial still waits for an answer; without one in time, or
