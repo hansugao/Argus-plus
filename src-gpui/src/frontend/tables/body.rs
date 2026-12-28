@@ -680,7 +680,7 @@ impl Element for Cells {
             // cut short with an ellipsis rather than at the list's edge.
             let width = frame.name.min(bounds.size.width);
             let name = (!delegate.fields.is_empty())
-                .then(|| delegate.name_root(row, size(width, bounds.size.height), cx));
+                .then(|| delegate.name_root(row, size(width, bounds.size.height), window, cx));
             let columns = delegate.fields.len();
             let mut cells = Vec::with_capacity(lane.last.saturating_sub(lane.first));
             for scrolled in lane.first..lane.last {

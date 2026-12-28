@@ -23,7 +23,10 @@ mod type_grouping;
 mod user_groups;
 pub use app_keys::{AppKeys, app_key, lead_order};
 pub use core_grid::{CoreArrangement, CoreCaption, CoreGrid, core_grid_columns};
-pub use process_rows::{process_rows, scoped_key, split_scope, summarize_services, window_key};
+pub use process_rows::{
+    AppCounts, ProcessListing, process_listing, process_rows, scoped_key, split_scope,
+    summarize_services, window_key,
+};
 pub use process_tree::tree_parents;
 pub use sensor_layout::{PresentedCpuSensors, PresentedLimit, PresentedMetric, SensorFieldMask};
 pub use timeline::{CPU_TEMPERATURE_SERIES, SeriesKey, Timeline, battery_power, cpu_temperature};
@@ -338,6 +341,7 @@ pub enum GroupKind {
     Section {
         kind: SectionKind,
         entry_count: usize,
+        by_app: bool,
     },
 }
 
@@ -580,7 +584,11 @@ impl Row {
         let mut row = Self::process_group(
             snapshot,
             indices,
-            GroupKind::Section { kind, entry_count },
+            GroupKind::Section {
+                kind,
+                entry_count,
+                by_app: false,
+            },
             format!("s:{section}"),
             title,
             String::new(),
@@ -696,6 +704,26 @@ impl Row {
             RowKind::Startup(_) => None,
             RowKind::Connection(c) => Some(c.pid),
             RowKind::ConnectionGroup { pid, .. } => *pid,
+        }
+    }
+
+    /// Only app categories distinguish top-level entries from processes.
+    pub fn app_section_counts(&self) -> Option<AppCounts> {
+        match &self.kind {
+            RowKind::ProcessGroup {
+                group:
+                    GroupKind::Section {
+                        entry_count,
+                        by_app: true,
+                        ..
+                    },
+                indices,
+                ..
+            } => Some(AppCounts {
+                entries: *entry_count,
+                processes: indices.len(),
+            }),
+            _ => None,
         }
     }
 
