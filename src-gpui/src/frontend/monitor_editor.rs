@@ -117,8 +117,6 @@ pub(in crate::frontend) struct Editor {
     stretching: Option<stage::Stretching>,
     /// The size the strip took when it was last laid out.
     strip: Rc<Cell<Option<(f32, f32)>>>,
-    /// The taskbar's monitor as drawn on the stage.
-    bar: monitors::BarImage,
     /// Where a title-bar drag began.
     grabbed: caption::Grab,
     /// What glides as the window draws: the main window steps its own.
@@ -341,10 +339,7 @@ impl Desktop {
         let width = f32::from(window.viewport_size().width);
         let beside = monitor == Monitor::Desktop
             && self.held.settings.desktop_monitor.layout == DeskLayout::Panel;
-        let stage = match monitor {
-            Monitor::Desktop => self.desk_stage(window, cx),
-            Monitor::Taskbar => self.bar_stage(window),
-        };
+        let stage = self.desk_stage(window, cx);
         let settings = self.editor_settings(!beside && width >= TWO_COLUMNS, window, cx);
         // Wider, the window gives the stage more room, never the settings.
         let body = if beside {

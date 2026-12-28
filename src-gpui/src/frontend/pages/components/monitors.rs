@@ -1,5 +1,5 @@
-//! The desktop's and the taskbar's monitor on the components page: a card
-//! each, which shows the monitor as it is, what is on it, its switch and the
+//! The desktop monitor's card on the components page shows the monitor
+//! as it is, what is on it, its switch and the
 //! way to its editor (`monitor_editor`). A search on the page also finds the
 //! settings that are in the editor and opens it where they are.
 use super::super::section_rail::SectionCard;
@@ -7,15 +7,11 @@ use super::*;
 use crate::frontend::layout::anchor_probe;
 use crate::frontend::monitor_editor::{self, Tab};
 use crate::frontend::monitors::{Monitor, MonitorPatch};
-use crate::settings::{
-    DeskLayout, DeskStyle, DesktopMonitorPatch, TaskbarMonitorPatch, TaskbarStyle,
-};
+use crate::settings::{DeskLayout, DeskStyle, DesktopMonitorPatch};
 
-/// The card's picture: its width, and its height for the desktop's monitor
-/// and for the taskbar's.
+/// The size of the monitor preview inside its card.
 const PICTURE: f32 = 368.;
 const DESK_PICTURE: f32 = 172.;
-const BAR_PICTURE: f32 = 128.;
 /// The least of its text beside the picture.
 const TEXT: f32 = 260.;
 /// The corners inside the card's border.
@@ -117,108 +113,6 @@ const DESKTOP: [Moved; 10] = [
     ),
 ];
 
-const TASKBAR: [Moved; 14] = [
-    moved(
-        Tab::Content,
-        "SortIcon",
-        "components.metrics.title",
-        &["components.editor.device.names"],
-    ),
-    moved(
-        Tab::Content,
-        "NumberFormatIcon",
-        "components.taskbar.format.title",
-        &[
-            "components.taskbar.format.brief.title",
-            "components.taskbar.format.megabytes.title",
-            "components.taskbar.format.decimals.title",
-            "components.taskbar.format.percent.title",
-            "components.taskbar.format.average.title",
-        ],
-    ),
-    moved(
-        Tab::Content,
-        "PointerIcon",
-        "components.taskbar.card.title",
-        &["components.taskbar.card.desc"],
-    ),
-    moved(
-        Tab::Look,
-        "AppsIcon",
-        "components.taskbar.style.title",
-        &[
-            "components.taskbar.style.labels",
-            "components.taskbar.style.graphs",
-            "components.taskbar.style.curves",
-            "components.taskbar.style.capsules",
-            "components.taskbar.style.figures",
-        ],
-    ),
-    moved(
-        Tab::Look,
-        "ColumnsIcon",
-        "components.taskbar.rows.title",
-        &[],
-    ),
-    moved(
-        Tab::Look,
-        "FitWidthIcon",
-        "components.taskbar.compactLayout",
-        &[],
-    ),
-    moved(
-        Tab::Look,
-        "FontFamilyIcon",
-        "components.taskbar.font.title",
-        &[],
-    ),
-    moved(
-        Tab::Look,
-        "FontSizeIcon",
-        "components.taskbar.size.title",
-        &[],
-    ),
-    moved(
-        Tab::Look,
-        "FontSizeIcon",
-        "components.taskbar.fontWeight.title",
-        &[],
-    ),
-    moved(
-        Tab::Look,
-        "ThemeIcon",
-        "components.taskbar.labelColor.title",
-        &[],
-    ),
-    moved(
-        Tab::Look,
-        "ThemeIcon",
-        "components.taskbar.color.title",
-        &["components.taskbar.color.desc"],
-    ),
-    moved(
-        Tab::Look,
-        "EyeIcon",
-        "components.taskbar.opacity.title",
-        &[],
-    ),
-    moved(
-        Tab::Place,
-        "DisplayIcon",
-        "components.taskbar.display.title",
-        &["components.taskbar.display.desc"],
-    ),
-    moved(
-        Tab::Place,
-        "FitWidthIcon",
-        "components.taskbar.place.title",
-        &[
-            "components.taskbar.offset.title",
-            "components.taskbar.place.desc",
-        ],
-    ),
-];
-
 impl Desktop {
     /// Whether the editor offers the setting `title` in the style chosen.
     fn offers(&self, title: &str) -> bool {
@@ -230,9 +124,6 @@ impl Desktop {
                 panel && matches!(desktop.style, DeskStyle::List | DeskStyle::Curves)
             }
             "components.desktop.width.title" => panel && desktop.style.blocks(),
-            "components.taskbar.rows.title" => {
-                self.held.settings.taskbar_monitor.style == TaskbarStyle::Labels
-            }
             _ => true,
         }
     }
@@ -253,16 +144,12 @@ impl Desktop {
         {
             return cards;
         }
-        let (key, settings): (_, &[Moved]) = match monitor {
-            Monitor::Desktop => ("desktop", &DESKTOP),
-            Monitor::Taskbar => ("taskbar", &TASKBAR),
-        };
-        for (index, setting) in settings.iter().enumerate() {
+        for (index, setting) in DESKTOP.iter().enumerate() {
             if !self.offers(setting.title) {
                 continue;
             }
             let tab = setting.tab;
-            let id = format!("{key}-moved-{index}");
+            let id = format!("desktop-moved-{index}");
             let title = label(setting.title);
             let place = tr!(
                 "components.editor.at",
@@ -303,35 +190,21 @@ impl Desktop {
     /// the fullest text first and then ever shorter ones; what it does while
     /// it is off.
     fn monitor_summary(&self, monitor: Monitor) -> Vec<String> {
-        let settings = &self.held.settings;
-        let (on, desc, style) = match monitor {
-            Monitor::Desktop => {
-                let desktop = &settings.desktop_monitor;
-                let style = if desktop.layout == DeskLayout::Strip {
-                    "strip".to_owned()
-                } else {
-                    String::from(desktop.style)
-                };
-                (
-                    desktop.enabled,
-                    "components.desktop.desc",
-                    format!("components.desktop.menu.{style}"),
-                )
-            }
-            Monitor::Taskbar => {
-                let taskbar = &settings.taskbar_monitor;
-                (
-                    taskbar.enabled,
-                    "components.taskbar.desc",
-                    format!("components.taskbar.style.{}", String::from(taskbar.style)),
-                )
-            }
-        };
-        if !on {
-            return vec![label(desc)];
+        let desktop = &self.held.settings.desktop_monitor;
+        if !desktop.enabled {
+            return vec![label("components.desktop.desc")];
         }
+        let style = if desktop.layout == DeskLayout::Strip {
+            "strip".to_owned()
+        } else {
+            String::from(desktop.style)
+        };
         let (names, count) = self.monitor_shows(monitor);
-        summaries(&label(&style), &names, count)
+        summaries(
+            &label(&format!("components.desktop.menu.{style}")),
+            &names,
+            count,
+        )
     }
 
     fn monitor_card(
@@ -343,34 +216,19 @@ impl Desktop {
         let p = self.nav.palette;
         let name = monitor_editor::monitor_name(monitor);
         let summary = self.monitor_summary(monitor);
-        let (key, on, height) = match monitor {
-            Monitor::Desktop => (
-                "desktop",
-                self.held.settings.desktop_monitor.enabled,
-                DESK_PICTURE,
-            ),
-            Monitor::Taskbar => (
-                "taskbar",
-                self.held.settings.taskbar_monitor.enabled,
-                BAR_PICTURE,
-            ),
-        };
+        let key = "desktop";
+        let on = self.held.settings.desktop_monitor.enabled;
+        let height = DESK_PICTURE;
         let shown = self.switch(
             format!("{key}Monitor"),
             name.clone(),
             on,
             false,
             move |this, on, window, cx| {
-                let patch = match monitor {
-                    Monitor::Desktop => MonitorPatch::Desktop(DesktopMonitorPatch {
-                        enabled: Some(on),
-                        ..Default::default()
-                    }),
-                    Monitor::Taskbar => MonitorPatch::Taskbar(TaskbarMonitorPatch {
-                        enabled: Some(on),
-                        ..Default::default()
-                    }),
-                };
+                let patch = MonitorPatch::Desktop(DesktopMonitorPatch {
+                    enabled: Some(on),
+                    ..Default::default()
+                });
                 this.change_monitor(patch, window, cx);
             },
             window,
@@ -398,10 +256,7 @@ impl Desktop {
             .on_click(cx.listener(move |this, _, window, cx| {
                 this.open_editor(monitor, None, window, cx);
             }));
-        let picture = match monitor {
-            Monitor::Desktop => self.desk_card_picture(window, cx),
-            Monitor::Taskbar => self.bar_card_picture(window),
-        };
+        let picture = self.desk_card_picture(window, cx);
         let text = div()
             .flex_1()
             .min_w(px(TEXT))
@@ -590,33 +445,6 @@ impl Desktop {
             .child(settled)
             .into_any_element()
     }
-
-    /// The taskbar's monitor on a taskbar at the bottom of a desktop.
-    fn bar_card_picture(&mut self, window: &mut Window) -> AnyElement {
-        let picture = self.page_bar_picture(window);
-        let on = self.held.settings.taskbar_monitor.enabled;
-        let picture = picture.map(|picture| {
-            div()
-                .flex_none()
-                .when(!on, |place| place.opacity(OFF))
-                .child(picture)
-                .into_any_element()
-        });
-        div()
-            .absolute()
-            .inset_0()
-            .flex()
-            .flex_col()
-            .child(
-                div()
-                    .relative()
-                    .flex_1()
-                    .overflow_hidden()
-                    .child(monitor_editor::backdrop(self.stage_backdrop(), px(0.))),
-            )
-            .child(self.taskbar_band(picture, 0).rounded_br(px(CORNER)))
-            .into_any_element()
-    }
 }
 
 /// A monitor's `style` and the `names` of what it shows, `count` devices:
@@ -672,14 +500,14 @@ fn first_fitting(texts: Vec<String>, size: Pixels) -> impl IntoElement {
 
 #[cfg(test)]
 mod tests {
-    use super::{DESKTOP, TASKBAR, summaries};
+    use super::{DESKTOP, summaries};
     use crate::frontend::theme::label;
 
     /// A key that has no text would show as itself.
     #[test]
     fn a_search_shows_every_setting_of_the_editor_under_a_title() {
         crate::catalog::register();
-        for setting in DESKTOP.iter().chain(&TASKBAR) {
+        for setting in &DESKTOP {
             for key in std::iter::once(&setting.title).chain(setting.terms) {
                 assert_ne!(label(key), *key);
             }

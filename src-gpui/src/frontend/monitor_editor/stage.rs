@@ -1,6 +1,6 @@
 //! The stage of the monitors' editor: the monitor as it is set, at the size
 //! it has, over a stand-in for the desktop. A panel stands in a column beside
-//! the settings, a strip or the taskbar in a band over them; neither the
+//! the settings, a strip in a band over them; neither the
 //! column nor the band changes with what they show, and a monitor larger than
 //! its place scrolls in it.
 //!
@@ -9,22 +9,17 @@
 use super::*;
 use crate::frontend::layout::anchor_probe;
 use crate::frontend::mirror::logical_x;
-use crate::settings::{DeskStyle, TILES_WIDTH, TaskbarPlace};
+use crate::settings::{DeskStyle, TILES_WIDTH};
 use gpui_kit::gpui::{BorderStyle, linear_color_stop, linear_gradient, quad};
 
-/// How high the band is over the settings, for a strip and for the taskbar;
-/// of the latter the taskbar takes the lower part.
+/// How high the band is over the settings for a strip.
 const STRIP_BAND: f32 = 152.;
-const BAR_BAND: f32 = 108.;
-pub(in crate::frontend) const TASKBAR: f32 = 48.;
 /// The room around the monitor.
 const ROOM: f32 = 28.;
 /// Below it, for what the stage says and its backdrops.
 const FOOT: f32 = 56.;
 /// How far a drag of the tiles' edge goes at a time.
 const STEP: f32 = 4.;
-/// The most of an offset the stage shows: it is narrower than a taskbar.
-const MOST_OFFSET: f32 = 160.;
 
 /// What is behind the monitor on the stage: a dark, a pale and a white
 /// desktop, on which a background that lets through can be judged.
@@ -362,131 +357,6 @@ impl Desktop {
         let by = logical_x(at.x - stretching.from);
         let width = stretched(stretching.width, by);
         self.set_slide(look::Slide::Width, width, window, cx);
-    }
-
-    /// The taskbar's monitor on the stage, on a taskbar of its display.
-    pub(super) fn bar_stage(&mut self, window: &mut Window) -> AnyElement {
-        let monitor = &self.held.settings.taskbar_monitor;
-        let choices = super::super::pages::components::display_choices(&monitor.display, false);
-        let display = choices
-            .into_iter()
-            .find(|(key, _)| *key == monitor.display)
-            .map(|(_, name)| name)
-            .unwrap_or_default();
-        let mut image = std::mem::take(&mut self.editor.bar);
-        let shown = self.bar_picture(&mut image, window);
-        self.editor.bar = image;
-        div()
-            .relative()
-            .h(px(BAR_BAND))
-            .overflow_hidden()
-            .child(
-                div()
-                    .absolute()
-                    .top_0()
-                    .left_0()
-                    .right_0()
-                    .h(px(BAR_BAND - TASKBAR))
-                    .overflow_hidden()
-                    .child(backdrop(self.stage_backdrop(), px(0.))),
-            )
-            .child(
-                div()
-                    .absolute()
-                    .left_0()
-                    .right_0()
-                    .bottom_0()
-                    .child(self.taskbar_band(shown, 5)),
-            )
-            .child(div().absolute().left(px(12.)).top(px(12.)).child(pill(tr!(
-                "components.editor.stage.taskbar",
-                display = display
-            ))))
-            .child(anchor_probe("editor-stage", self.nav.anchors.clone()))
-            .into_any_element()
-    }
-
-    /// A taskbar with `picture` of the monitor where it lies: beside the
-    /// tray or at the start, as far off as its offset keeps it. The buttons
-    /// of `apps` programs, the tray and the clock stand for themselves.
-    pub(in crate::frontend) fn taskbar_band(
-        &self,
-        picture: Option<AnyElement>,
-        apps: usize,
-    ) -> Div {
-        let light = crate::shell::taskbar_light();
-        let monitor = &self.held.settings.taskbar_monitor;
-        let reach = crate::shell::taskbar_reach();
-        let side = reach.map_or(monitor.place, |reach| reach.side);
-        let offset = f32::from(monitor.offsets.of(side)).min(MOST_OFFSET);
-        let stand_in = if light {
-            hsla(0., 0., 0., 0.16)
-        } else {
-            hsla(0., 0., 1., 0.17)
-        };
-        let block = |width: f32, height: f32| {
-            div()
-                .flex_none()
-                .w(px(width))
-                .h(px(height))
-                .rounded(px(2.))
-                .bg(stand_in)
-        };
-        let apps = (apps > 0).then(|| {
-            div()
-                .flex()
-                .flex_none()
-                .gap(px(14.))
-                .children((0..apps).map(|_| block(24., 24.).rounded(px(5.))))
-        });
-        let tray = div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(px(12.))
-            .child(block(9., 9.))
-            .child(block(9., 9.))
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .items_end()
-                    .gap(px(6.))
-                    .child(block(28., 6.))
-                    .child(block(48., 6.)),
-            );
-        // Wider than the room it is given, the monitor is cut at its end on
-        // purpose: the taskbar has more of it.
-        let picture = picture.map(|picture| {
-            div()
-                .min_w_0()
-                .overflow_hidden()
-                .child(crate::frontend::crop::partly_shown(
-                    picture,
-                    point(true, false),
-                ))
-        });
-        let band = div()
-            .h(px(TASKBAR))
-            .w_full()
-            .px(px(14.))
-            .flex()
-            .items_center()
-            .gap(px(14.))
-            .overflow_hidden()
-            .bg(monitors::taskbar_ground(light));
-        match side {
-            TaskbarPlace::Tray => band
-                .children(apps)
-                .child(div().flex_1().min_w_0())
-                .children(picture.map(|picture| picture.mr(px(offset))))
-                .child(tray),
-            TaskbarPlace::Start => band
-                .children(picture.map(|picture| picture.ml(px(offset))))
-                .children(apps)
-                .child(div().flex_1().min_w_0())
-                .child(tray),
-        }
     }
 }
 

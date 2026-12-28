@@ -206,15 +206,34 @@ impl Tiles<'_> {
     }
 
     /// The readings after a block's first in one or more lines.
-    fn foot(&self, values: &[&Value]) -> Option<Div> {
+    fn foot(&self, values: &[&Value], inner: f32) -> Option<Div> {
         (!values.is_empty()).then(|| {
             div()
                 .flex()
                 .flex_wrap()
                 .gap_x(px(7.))
                 .children(values.iter().map(|value| {
+                    let width = rest_width(value, REST, self.window, self.cx);
+                    // A translated sensor message can take a line of its
+                    // own even when the numeric reading would fit its label.
+                    if value.quiet && width > inner - 2. {
+                        return div().w_full().flex().flex_col().children(
+                            [&value.mark, &value.text]
+                                .into_iter()
+                                .filter(|s| !s.is_empty())
+                                .map(|s| {
+                                    let text = self.i.write(
+                                        s.clone(),
+                                        REST.unit,
+                                        FontWeight::NORMAL,
+                                        self.i.faint(),
+                                    );
+                                    self.i.cut(text).h(theme::font(16.))
+                                }),
+                        );
+                    }
                     rest(value, REST, &self.i)
-                        .min_w(px(rest_width(value, REST, self.window, self.cx)))
+                        .min_w(px(width))
                         .h(theme::font(16.))
                         .items_center()
                 }))
@@ -360,7 +379,7 @@ impl Tiles<'_> {
                     .min_w_0()
                     .child(head)
                     .child(values)
-                    .children(self.foot(&under)),
+                    .children(self.foot(&under, inner)),
             )
             .children(columns);
         let title_height = f32::from(theme::font(17.));
@@ -549,7 +568,7 @@ impl Tiles<'_> {
         };
         let foot = match columns {
             Some(columns) => Some(columns),
-            None => self.foot(&under),
+            None => self.foot(&under, inner),
         };
         div()
             .relative()
