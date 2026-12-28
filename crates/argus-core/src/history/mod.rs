@@ -85,10 +85,12 @@ mod writer;
 pub use catalog::{HistoryChannel, channels};
 pub use files::clear;
 pub use gpu_shares::GpuAdapterUse;
-pub use index::{Gap, sweep_index_cache};
+pub use index::{Gap, release_indexes_before, sweep_index_cache};
 pub use reading::{FrameProcess, HistoryFrame, ProgramCount, frame, range};
 pub use recorder::{HistoryRecorder, recent_memory};
-pub use series::{Column, HistorySeries, SERIES_BUCKETS_MS, series, series_for_points};
+pub use series::{
+    Column, HistorySeries, SERIES_BUCKETS_MS, plot_series, series, series_for_points,
+};
 pub use table::{HistoryTable, TableProcess, TableSort, table, table_sorted, tables_of_pid};
 pub use usage::{Breakdown, HistoryEstimate, HistoryUsage, usage, usage_with};
 #[cfg(feature = "seal-breakdown")]

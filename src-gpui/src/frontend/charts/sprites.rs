@@ -288,10 +288,14 @@ thread_local! {
         const { RefCell::new(std::collections::VecDeque::new()) };
 }
 
-pub(super) fn release_sparks(window: &mut Window) {
+pub(in crate::frontend) fn release_sparklines(window: &mut Window) {
     for (_, image) in SPARKS.with_borrow_mut(std::mem::take) {
         let _ = window.drop_image(image);
     }
+}
+
+pub(super) fn release_sparks(window: &mut Window) {
+    release_sparklines(window);
     for (_, image) in DOTS.with_borrow_mut(std::mem::take) {
         let _ = window.drop_image(image);
     }

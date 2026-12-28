@@ -10,6 +10,8 @@ use argus_core::features::FEATURES;
 use argus_core::history::{FrameProcess, GpuAdapterUse, HistoryFrame, HistoryTable, TableProcess};
 use argus_view_logic::name_marks;
 use widgets::Tone;
+mod trends;
+use trends::TrendLines;
 
 /// Points in each process's trend.
 pub(super) const TREND_POINTS: usize = 32;
@@ -370,7 +372,6 @@ struct Group<'a> {
     name_lower: String,
     instances: Vec<ProcRef<'a>>,
     values: Vec<Option<f64>>,
-    trend: Option<Rc<Vec<Option<f64>>>>,
 }
 
 #[derive(Clone)]
@@ -399,7 +400,6 @@ enum PreparedRow {
         single_pid: String,
         pids: Rc<[String]>,
         target: Option<Value>,
-        trend: Option<Rc<Vec<Option<f64>>>>,
         cells: Vec<PreparedCell>,
     },
     Instance {
@@ -407,7 +407,7 @@ enum PreparedRow {
         pid: String,
         pid_label: SharedString,
         target: Option<Value>,
-        trend: Option<Rc<Vec<Option<f64>>>>,
+        identity: (u32, Option<i64>),
         cells: Vec<PreparedCell>,
     },
     Rest {
@@ -464,7 +464,6 @@ struct TableCacheKey {
     live: bool,
     snapshot: Option<Arc<argus_core::Snapshot>>,
     answer: Option<Listed>,
-    trends: Option<Rc<HistoryTable>>,
     frame: Option<i64>,
     seconds_bits: u64,
     bits: bool,
@@ -493,16 +492,10 @@ impl PartialEq for TableCacheKey {
             (None, None) => true,
             _ => false,
         };
-        let same_trends = match (&self.trends, &other.trends) {
-            (Some(a), Some(b)) => Rc::ptr_eq(a, b),
-            (None, None) => true,
-            _ => false,
-        };
         self.mode == other.mode
             && self.live == other.live
             && same_arc
             && same_answer
-            && same_trends
             && self.frame == other.frame
             && self.seconds_bits == other.seconds_bits
             && self.bits == other.bits
@@ -522,6 +515,7 @@ impl PartialEq for TableCacheKey {
 pub(super) struct CachedHistoryTable {
     key: TableCacheKey,
     data: Rc<PreparedTable>,
+    lines: Option<Rc<TrendLines>>,
 }
 
 fn build_row_menu(
@@ -591,6 +585,24 @@ impl Desktop {
         } else {
             self.history_redraw(window, cx);
         }
+    }
+
+    /// A live moment table reads the process snapshot and its own trend
+    /// answer. A new chart range alone changes neither. A sample or a new
+    /// trend must still repaint the rows, even during a range switch.
+    pub(super) fn history_live_rows_current(&self) -> bool {
+        let Some(cached) = &self.perf.history.table_cache else {
+            return false;
+        };
+        let key = &cached.key;
+        key.live
+            && matches!((&key.snapshot, &self.snapshot), (Some(old), Some(now)) if Arc::ptr_eq(old, now))
+            && (!self.history_trend_shown()
+                || match (&cached.lines, &self.perf.history.trends) {
+                    (Some(old), Some((_, now))) => old.matches(now),
+                    (None, None) => true,
+                    _ => false,
+                })
     }
 
     /// The title over the table: whose processes these are.
@@ -693,6 +705,7 @@ impl Desktop {
                     .history
                     .trends
                     .as_ref()
+                    .map(|(_, table)| table)
                     .or(if self.options.fixture.is_some() {
                         self.perf.history.table.as_ref()
                     } else {
@@ -731,7 +744,6 @@ impl Desktop {
             live,
             snapshot: self.snapshot.clone(),
             answer: answer.clone(),
-            trends: moment_trends.clone(),
             frame,
             seconds_bits: seconds.to_bits(),
             bits,
@@ -773,49 +785,6 @@ impl Desktop {
                         .collect(),
                     Some(Listed::Moment(None)) | None => Vec::new(),
                 }
-            };
-            // Trends: a range's own; in moment mode, each process over the window.
-            let trend_source: &[TableProcess] = match mode {
-                TableMode::Range => answer
-                    .as_ref()
-                    .and_then(Listed::table)
-                    .map_or(&[][..], |table| &table.processes),
-                TableMode::Moment => moment_trends
-                    .as_deref()
-                    .map_or(&[][..], |trends| &trends.processes),
-            };
-            type InstanceKey = (String, u32, Option<i64>);
-            type SharedTrend = Rc<Vec<Option<f64>>>;
-            let mut trend_by_name: HashMap<String, Vec<Option<f64>>> = HashMap::new();
-            let mut trend_by_instance: HashMap<InstanceKey, SharedTrend> = HashMap::new();
-            for process in trend_source {
-                let trend: SharedTrend = Rc::new(
-                    process
-                        .trend
-                        .iter()
-                        .map(|value| value.and_then(finite))
-                        .collect(),
-                );
-                let name = process.name.to_lowercase();
-                let sum = trend_by_name.entry(name.clone()).or_default();
-                if sum.len() < trend.len() {
-                    sum.resize(trend.len(), None);
-                }
-                for (i, v) in trend.iter().enumerate() {
-                    if let Some(v) = v {
-                        sum[i] = Some(sum[i].unwrap_or(0.) + v);
-                    }
-                }
-                trend_by_instance.insert((name, process.pid, process.create_time), trend);
-            }
-            let trend_by_name: HashMap<String, Rc<Vec<Option<f64>>>> = trend_by_name
-                .into_iter()
-                .map(|(k, v)| (k, Rc::new(v)))
-                .collect();
-            let instance_trend = |process: ProcRef<'_>, name_lower: &str| {
-                trend_by_instance
-                    .get(&(name_lower.to_owned(), process.pid(), process.create_time()))
-                    .cloned()
             };
             // Per-process network needs the privileged service under a standard user.
             let net_missing = FEATURES.privileged_service
@@ -872,13 +841,11 @@ impl Desktop {
                         name_lower: lower,
                         instances: vec![process],
                         values: Vec::new(),
-                        trend: None,
                     });
                 }
             }
             for group in &mut groups {
                 group.values = aggregate(&group.instances);
-                group.trend = trend_by_name.get(&group.name_lower).cloned();
             }
             let sort_index = shown.iter().position(|c| c.key == sort_key);
             if live && groups.len() > LIVE_GROUPS {
@@ -1066,7 +1033,6 @@ impl Desktop {
                             single_pid,
                             pids,
                             target,
-                            trend: group.trend.clone(),
                             cells: make_cells(&group.values, true),
                         });
                         if expanded {
@@ -1092,7 +1058,7 @@ impl Desktop {
                                     pid,
                                     pid_label,
                                     target: process.target(frame, &live_by_key),
-                                    trend: instance_trend(process, &group.name_lower),
+                                    identity: (process.pid(), process.create_time()),
                                     cells: make_cells(&single_values, true),
                                 });
                             }
@@ -1107,13 +1073,33 @@ impl Desktop {
                     }
                 }
             }
-            let data = Rc::new(PreparedTable { net_missing, rows });
-            self.perf.history.table_cache = Some(CachedHistoryTable {
-                key: cache_key,
-                data: data.clone(),
-            });
-            data
+            Rc::new(PreparedTable { net_missing, rows })
         };
+        // Only the trend column changes when a live snapshot is shown over
+        // another time range. Keep sorting and formatted rows independent.
+        let lines = if has_trend {
+            let source = match &answer {
+                Some(Listed::Range(table)) => Some(table.clone()),
+                _ => moment_trends,
+            };
+            source.map(|table| {
+                self.perf
+                    .history
+                    .table_cache
+                    .as_ref()
+                    .and_then(|cache| cache.lines.as_ref())
+                    .filter(|lines| lines.matches(&table))
+                    .cloned()
+                    .unwrap_or_else(|| Rc::new(TrendLines::new(table)))
+            })
+        } else {
+            None
+        };
+        self.perf.history.table_cache = Some(CachedHistoryTable {
+            key: cache_key,
+            data: prepared.clone(),
+            lines: lines.clone(),
+        });
         let net_missing = prepared.net_missing;
         let net_shown = shown.iter().any(|c| c.key == "net");
         let column_name = |key: &str| label(&format!("history.column.{mode_key}.{key}"));
@@ -1362,7 +1348,6 @@ impl Desktop {
                                 marks,
                                 pids,
                                 target,
-                                trend,
                                 cells,
                                 ..
                             } => {
@@ -1500,7 +1485,8 @@ impl Desktop {
                                             .children(mark_elements(marks, name, p)),
                                     );
                                 if has_trend {
-                                    line = line.child(sparkline(trend.clone(), trend_color));
+                                    let trend = lines.as_ref().and_then(|lines| lines.group(name));
+                                    line = line.child(sparkline(trend, trend_color));
                                 }
                                 for (c, width) in cells.iter().zip(widths.iter()) {
                                     line = line.child(render_cell(c, *width));
@@ -1541,7 +1527,7 @@ impl Desktop {
                                 pid,
                                 pid_label,
                                 target,
-                                trend,
+                                identity,
                                 cells,
                             } => {
                                 let mut line = row
@@ -1563,7 +1549,10 @@ impl Desktop {
                                             .child(pid_label.clone()),
                                     );
                                 if has_trend {
-                                    line = line.child(sparkline(trend.clone(), trend_color));
+                                    let trend = lines
+                                        .as_ref()
+                                        .and_then(|lines| lines.instance(group_name, *identity));
+                                    line = line.child(sparkline(trend, trend_color));
                                 }
                                 for (c, width) in cells.iter().zip(widths.iter()) {
                                     line = line.child(render_cell(c, *width));
@@ -2203,7 +2192,7 @@ impl Desktop {
 
 /// A process's trend: a small area, scaled to its own highest value, drawn
 /// as an image at the window's density (`charts::sparkline_image`).
-fn sparkline(trend: Option<Rc<Vec<Option<f64>>>>, color: Hsla) -> AnyElement {
+fn sparkline(trend: Option<Vec<Option<f64>>>, color: Hsla) -> AnyElement {
     let cell = div()
         .w(px(TREND_WIDTH))
         .flex_shrink_0()

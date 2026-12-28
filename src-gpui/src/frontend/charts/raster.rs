@@ -390,7 +390,8 @@ pub(super) fn paint(plot: &TimePlot, bounds: Bounds<Pixels>, window: &mut Window
     cache.update(cx, |cache, cx| {
         // Nothing of these series yet (a first display, another device): wait
         // for the raster rather than show the chart without its curve.
-        if !cache.shows(plot.content())
+        if !plot.prewarming
+            && !cache.shows(plot.content())
             && let Some(Pending {
                 started,
                 slot,
@@ -580,6 +581,7 @@ mod tests {
             readout: Default::default(),
             captions: None,
             redraw_alone: false,
+            prewarming: false,
             raster_span: None,
             corner: 0.,
         }
