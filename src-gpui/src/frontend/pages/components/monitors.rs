@@ -45,7 +45,7 @@ const fn moved(
 const DESKTOP: [Moved; 10] = [
     moved(
         Tab::Content,
-        "SortIcon",
+        "SwapIcon",
         "components.metrics.title",
         &["components.editor.device.names"],
     ),
@@ -65,7 +65,7 @@ const DESKTOP: [Moved; 10] = [
     ),
     moved(
         Tab::Look,
-        "ChartIcon",
+        "PulseIcon",
         "components.desktop.graph.title",
         &["components.desktop.graph.desc"],
     ),
