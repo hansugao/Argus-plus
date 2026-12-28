@@ -5,28 +5,28 @@
 //! `resources/changelog.json`, which `scripts/release.mjs` writes, in every
 //! language of the changelog.
 
-use argus_core::i18n::Locale;
+use argus_core::{i18n::Locale, packed_text};
 use std::sync::OnceLock;
 
 /// The changelog compiled into the app in `locale`: one file per language,
 /// translated entry for entry from the Simplified Chinese one.
 pub(super) fn source(locale: Locale) -> &'static str {
     match locale {
-        Locale::ZhCn => include_str!("../../../changelog/zh-CN.md"),
-        Locale::ZhTw => include_str!("../../../changelog/zh-TW.md"),
-        Locale::EnUs => include_str!("../../../changelog/en-US.md"),
-        Locale::EsEs => include_str!("../../../changelog/es-ES.md"),
-        Locale::DeDe => include_str!("../../../changelog/de-DE.md"),
-        Locale::JaJp => include_str!("../../../changelog/ja-JP.md"),
-        Locale::KoKr => include_str!("../../../changelog/ko-KR.md"),
-        Locale::FrFr => include_str!("../../../changelog/fr-FR.md"),
-        Locale::RuRu => include_str!("../../../changelog/ru-RU.md"),
-        Locale::TrTr => include_str!("../../../changelog/tr-TR.md"),
-        Locale::PtBr => include_str!("../../../changelog/pt-BR.md"),
-        Locale::ItIt => include_str!("../../../changelog/it-IT.md"),
-        Locale::HeIl => include_str!("../../../changelog/he-IL.md"),
-        Locale::UkUa => include_str!("../../../changelog/uk-UA.md"),
-        Locale::ArSa => include_str!("../../../changelog/ar-SA.md"),
+        Locale::ZhCn => packed_text!("zh-CN.md"),
+        Locale::ZhTw => packed_text!("zh-TW.md"),
+        Locale::EnUs => packed_text!("en-US.md"),
+        Locale::EsEs => packed_text!("es-ES.md"),
+        Locale::DeDe => packed_text!("de-DE.md"),
+        Locale::JaJp => packed_text!("ja-JP.md"),
+        Locale::KoKr => packed_text!("ko-KR.md"),
+        Locale::FrFr => packed_text!("fr-FR.md"),
+        Locale::RuRu => packed_text!("ru-RU.md"),
+        Locale::TrTr => packed_text!("tr-TR.md"),
+        Locale::PtBr => packed_text!("pt-BR.md"),
+        Locale::ItIt => packed_text!("it-IT.md"),
+        Locale::HeIl => packed_text!("he-IL.md"),
+        Locale::UkUa => packed_text!("uk-UA.md"),
+        Locale::ArSa => packed_text!("ar-SA.md"),
     }
 }
 
@@ -59,8 +59,7 @@ fn headings() -> &'static [(Kind, Vec<String>)] {
     static HEADINGS: OnceLock<Vec<(Kind, Vec<String>)>> = OnceLock::new();
     HEADINGS.get_or_init(|| {
         let conf: serde_json::Value =
-            serde_json::from_str(include_str!("../../../resources/changelog.json"))
-                .expect("changelog headings");
+            serde_json::from_str(packed_text!("changelog.json")).expect("changelog headings");
         KINDS
             .iter()
             .map(|(key, kind)| {
@@ -216,6 +215,16 @@ pub(super) fn parse(notes: &str) -> Note {
 #[cfg(test)]
 mod tests {
     use super::{Item, Kind, Locale, Note, headings, parse, source};
+
+    #[test]
+    fn packed_changelogs_match_the_sources_in_every_language() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../changelog");
+        for locale in Locale::ALL {
+            let tag = locale.tag();
+            let bytes = std::fs::read(dir.join(format!("{tag}.md"))).unwrap();
+            assert!(source(locale).as_bytes() == bytes, "{tag}");
+        }
+    }
 
     #[test]
     fn groups_changes_under_their_headings() {

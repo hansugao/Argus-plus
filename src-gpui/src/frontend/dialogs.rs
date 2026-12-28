@@ -1,10 +1,20 @@
 use super::*;
 
+fn license() -> &'static str {
+    argus_core::packed_text!("LICENSE")
+}
+
 /// What the licenses of the libraries in this build ask to be shown.
-#[cfg(target_os = "macos")]
-const NOTICES: &str = include_str!("../../../THIRD-PARTY-NOTICES-macOS.txt");
-#[cfg(not(target_os = "macos"))]
-const NOTICES: &str = include_str!("../../../THIRD-PARTY-NOTICES.txt");
+fn notices() -> &'static str {
+    #[cfg(target_os = "macos")]
+    {
+        argus_core::packed_text!("THIRD-PARTY-NOTICES-macOS.txt")
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        argus_core::packed_text!("THIRD-PARTY-NOTICES.txt")
+    }
+}
 
 mod close_quit;
 mod file_lock;
@@ -424,10 +434,14 @@ impl Desktop {
             "update" => (String::new(), String::new(), None),
             "license" => (
                 "GNU Affero General Public License".into(),
-                include_str!("../../../LICENSE").into(),
+                license().into(),
                 None,
             ),
-            "notices" => (label("settings.about.notices.dialog"), NOTICES.into(), None),
+            "notices" => (
+                label("settings.about.notices.dialog"),
+                notices().into(),
+                None,
+            ),
             "shortcuts" => (label("settings.shortcuts.title"), String::new(), None),
             "fonts" => (
                 label(match args["role"].as_str() {
@@ -1079,5 +1093,27 @@ impl Desktop {
         elements.extend(self.select_overlay(window, cx));
         elements.extend(self.toast_layer(window, cx));
         elements
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn packed_licenses_match_the_files_for_this_platform() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let third_party = if cfg!(target_os = "macos") {
+            "THIRD-PARTY-NOTICES-macOS.txt"
+        } else {
+            "THIRD-PARTY-NOTICES.txt"
+        };
+        for (name, text) in [
+            ("LICENSE", super::license()),
+            (third_party, super::notices()),
+        ] {
+            assert!(
+                text.as_bytes() == std::fs::read(root.join(name)).unwrap(),
+                "{name}"
+            );
+        }
     }
 }

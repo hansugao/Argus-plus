@@ -587,7 +587,6 @@ macro_rules! tr {
 }
 
 #[cfg(test)]
-#[allow(dead_code)]
 #[path = "../../../build-support/packed-text.rs"]
 mod packing;
 

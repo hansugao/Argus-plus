@@ -109,7 +109,7 @@ pub(super) fn changelog() -> Vec<Release> {
 fn mac_releases() -> &'static [ReleaseEntry] {
     static ENTRIES: std::sync::OnceLock<Vec<ReleaseEntry>> = std::sync::OnceLock::new();
     ENTRIES.get_or_init(|| {
-        serde_json::from_str(include_str!("../../../resources/macos-releases.json"))
+        serde_json::from_str(argus_core::packed_text!("macos-releases.json"))
             .expect("Mac release notes")
     })
 }
@@ -464,6 +464,11 @@ mod tests {
     #[test]
     #[cfg(target_os = "macos")]
     fn mac_updates_use_their_own_localized_notes() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../resources/macos-releases.json");
+        let source: Vec<ReleaseEntry> =
+            serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        assert!(super::mac_releases() == source);
         for release in super::mac_releases() {
             for locale in argus_core::i18n::Locale::ALL {
                 if locale != argus_core::i18n::Locale::ZhCn {
