@@ -670,6 +670,11 @@ impl Desktop {
                             cx,
                         ),
                     ))
+                    .child(self.onboarding_row(
+                        label("components.tray.metric.title"),
+                        Some(label("components.tray.metric.desc")),
+                        self.tray_metric_select("onboarding", cx),
+                    ))
                     .child(match problem {
                         Some(problem) => self.onboarding_note(problem, true),
                         None if settings.hotkey_enabled && !keys.is_empty() => div()

@@ -217,15 +217,10 @@ impl Desktop {
         cx.notify();
     }
 
-    /// The same choices are offered in onboarding and on the components page.
-    pub(in crate::frontend) fn tray_selects(
-        &self,
-        prefix: &str,
-        cx: &mut Context<Self>,
-    ) -> (AnyElement, AnyElement) {
+    fn tray_icon_select(&self, cx: &mut Context<Self>) -> AnyElement {
         let settings = &self.held.settings;
-        let icon = self.select(
-            format!("{prefix}-trayIcon"),
+        self.select(
+            "setting-trayIcon",
             label("components.tray.icon.title"),
             TRAY_LOOKS
                 .iter()
@@ -248,7 +243,16 @@ impl Desktop {
                 );
             },
             cx,
-        );
+        )
+    }
+
+    /// Offer identical menu bar readings in onboarding and Components.
+    pub(in crate::frontend) fn tray_metric_select(
+        &self,
+        prefix: &str,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let settings = &self.held.settings;
         let metrics = TrayMetric::ALL
             .into_iter()
             .filter(|m| m.metric().has_source())
@@ -261,7 +265,7 @@ impl Desktop {
                         .is_some_and(|s| !s.hardware.npus.is_empty())
             })
             .collect::<Vec<_>>();
-        let metric = self.select_superseded(
+        self.select(
             format!("{prefix}-trayMetric"),
             label("components.tray.metric.title"),
             metrics.iter().copied().map(tray_metric_name).collect(),
@@ -282,8 +286,7 @@ impl Desktop {
                 );
             },
             cx,
-        );
-        (icon, metric)
+        )
     }
 
     /// Whether the tray icon shows, its look, reading, hover card, what a right
@@ -326,7 +329,8 @@ impl Desktop {
             window,
             cx,
         );
-        let (icon, metric) = self.tray_selects("setting", cx);
+        let icon = self.tray_icon_select(cx);
+        let metric = self.tray_metric_select("setting", cx);
         let menu = self.segments(
             "setting-trayMenu",
             [("panel", TrayMenu::Panel), ("menu", TrayMenu::Menu)]
