@@ -854,7 +854,7 @@ pub(super) fn catalogue(channels: &[Channel], p: &Palette) -> Vec<Reading> {
                 &adapter.map_or_else(|| number.clone(), |adapter| format!("{number} · {adapter}")),
                 text.trim_start_matches("history.device."),
             );
-            reading.total = total.map(&key);
+            reading.total = total.map(key);
             if part == "util" {
                 reading = reading.process("gpu");
                 reading.adapter = (gpus.len() > 1).then(|| (*id).to_owned());

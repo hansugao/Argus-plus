@@ -760,7 +760,7 @@ fn histogram_watts(residencies: &[(String, i64)]) -> Option<f32> {
             sum += watts * residency;
         }
     }
-    (total > 0.).then(|| (sum / total) as f32)
+    (total > 0.).then_some((sum / total) as f32)
 }
 
 /// The clusters' total, each of which has to have a reading. Some chips list
