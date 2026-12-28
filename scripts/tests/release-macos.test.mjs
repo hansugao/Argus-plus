@@ -72,7 +72,9 @@ test("updates use the same localized notes as the installed Mac version", () => 
     versions.add(entry.version);
     const encoded = signedNotes(entry.version, entry.date, "fallback", releases);
     assert.deepEqual(JSON.parse(encoded).releases, [entry]);
-    assert.ok(entry.notes.trim() && Object.keys(entry.translations).length === 13);
+    assert.ok(entry.notes.trim());
+    const tags = JSON.parse(read("resources/changelog.json")).languages.map(({ locale }) => locale);
+    assert.deepEqual(Object.keys(entry.translations).sort(), tags.filter(tag => tag !== "zh-CN").sort());
   }
   assert.throws(() => signedNotes("1.2.3", "", "", [{ version: "1.2.3", notes: "字".repeat(200000) }]), /512 KiB/);
 });
