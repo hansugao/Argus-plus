@@ -256,6 +256,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "argus-plugin-cli"
+version = "0.9.2"
+dependencies = [
+ "argus-app",
+ "argus-plugin",
+ "argus-view-logic",
+]
+
+[[package]]
 name = "argus-service"
 version = "0.9.2"
 dependencies = [

@@ -133,6 +133,7 @@ export const RUST_PACKAGE_PATHS = {
   "src-gpui": "argus",
   "tools/window-probe": "argus-window-probe",
   "tools/update-signer": "argus-update-signer",
+  "tools/plugin-cli": "argus-plugin-cli",
   "crates/argus-update-signature": "argus-update-signature",
 };
 
