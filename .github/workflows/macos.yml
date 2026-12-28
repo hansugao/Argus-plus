@@ -36,13 +36,15 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       # Not --workspace: the other packages and the examples are for Windows.
       - name: Clippy
-        run: cargo clippy -p argus -p argus-app -p argus-core -p argus-view-logic -p argus-service-mac --lib --bins --locked -- -D warnings
+        run: cargo clippy -p argus -p argus-app -p argus-core -p argus-view-logic -p argus-service-mac -p argus-gpui -p argus-plugin -p argus-plugin-cli --lib --bins --locked -- -D warnings
       # tests/mac_readings.rs is left out: it compares readings with a real
       # Mac's sensors and tools, which a virtual machine does not have.
       # The tests of bounded_worker expect answers within 20 ms, which this
       # runner is too slow for.
       - name: Tests
-        run: cargo test -p argus -p argus-app -p argus-core -p argus-view-logic -p argus-service-mac --lib --locked -- --skip bounded_worker
+        run: cargo test -p argus -p argus-app -p argus-core -p argus-view-logic -p argus-service-mac -p argus-plugin --lib --locked -- --skip bounded_worker
+      - name: Language plugin tests
+        run: cargo test -p argus-plugin -p argus-plugin-cli --tests --locked
       # The interface as a whole, in a window that is not shown, and what the
       # program leaves when it quits (tests/quit_macos.rs). Left out are
       # the two tests that turn a glide around while it is under way: it ends
