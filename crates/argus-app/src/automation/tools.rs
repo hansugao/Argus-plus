@@ -52,7 +52,7 @@ const TOOLS: &[Tool] = &[
     Tool {
         name: "get_overview",
         description: if MAC {
-            "Current state of this Mac as Argus measures it: CPU, memory, disks, network adapters, GPU, batteries, process counts, suspected process leaks, and the time range of recorded history. Call it first: it also gives the computer's current local time, which the history tools take times in."
+            "Current state of this Mac as Argus measures it: CPU, memory, disks, network adapters, GPU, Neural Engine (NPU) when available, batteries, process counts, suspected process leaks, and the time range of recorded history. Call it first: it also gives the computer's current local time, which the history tools take times in."
         } else {
             "Current state of this Windows computer as Argus measures it: CPU, memory, disks, network adapters, GPUs, batteries, process counts, suspected handle or process leaks, and the time range of recorded history. Call it first: it also gives the computer's current local time, which the history tools take times in."
         },

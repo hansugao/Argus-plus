@@ -198,6 +198,30 @@ fn keys(value: &Value, out: &mut Vec<String>) {
 }
 
 #[test]
+fn neural_engine_usage_is_optional_and_system_wide() {
+    let mut fake = machine();
+    assert_eq!(ask(&fake, Query::Overview).unwrap()["npus"], json!([]));
+    for util in [None, Some(0.), Some(37.5)] {
+        let sample = Arc::get_mut(fake.snapshot.as_mut().unwrap()).unwrap();
+        sample.hardware.npus = vec![argus_core::hardware::NpuStats {
+            util,
+            ..Default::default()
+        }];
+        let answer = ask(&fake, Query::Overview).unwrap();
+        assert_eq!(
+            answer["npus"][0].get("utilizationPercent"),
+            Some(&json!(util))
+        );
+    }
+    assert!(
+        ask(&fake, Query::Process { pid: 100 })
+            .unwrap()
+            .get("npuPercent")
+            .is_none()
+    );
+}
+
+#[test]
 fn overview_preserves_unmeasured_gpu_memory_and_real_fan_zeroes() {
     use argus_core::hardware::{CpuFanReading, CpuSensors, GpuStats};
     let mut fake = machine();

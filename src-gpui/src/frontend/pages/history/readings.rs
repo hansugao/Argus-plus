@@ -54,17 +54,19 @@ pub(super) enum Group {
     Disk,
     Network,
     Gpu,
+    Npu,
     Battery,
     System,
 }
 
 impl Group {
-    pub(super) const ALL: [Group; 7] = [
+    pub(super) const ALL: [Group; 8] = [
         Group::Cpu,
         Group::Memory,
         Group::Disk,
         Group::Network,
         Group::Gpu,
+        Group::Npu,
         Group::Battery,
         Group::System,
     ];
@@ -75,6 +77,7 @@ impl Group {
             Group::Disk => "history.group.disk",
             Group::Network => "history.group.network",
             Group::Gpu => "history.group.gpu",
+            Group::Npu => "common.resource.npu",
             Group::Battery => "history.group.battery",
             Group::System => "history.group.system",
         })
@@ -863,6 +866,21 @@ pub(super) fn catalogue(channels: &[Channel], p: &Palette) -> Vec<Reading> {
         }
     }
 
+    // The Neural Engine has one system channel, no process ranking.
+    if has("npu") {
+        let mut npu = Reading::new(
+            "npu",
+            resource("npu"),
+            long("npu"),
+            Group::Npu,
+            p.npu,
+            Unit::Percent,
+            Axis::Percent,
+        );
+        npu.recorded = true;
+        out.push(npu);
+    }
+
     // Battery.
     let battery_recorded = has("battery");
     let mut battery = Reading::new(
@@ -1099,6 +1117,9 @@ pub(super) fn tab_ids(readings: &[Reading]) -> Vec<String> {
     } else {
         ids.push("gpu".into());
     }
+    if readings.iter().any(|r| r.id == "npu" && r.recorded) {
+        ids.push("npu".into());
+    }
     if readings.iter().any(|r| r.id == "battery" && r.recorded) {
         ids.push("battery".into());
     }
@@ -1152,6 +1173,24 @@ mod tests {
         Channel, FEATURES, Palette, SensorsDown, catalogue, device_of, sensors_down,
         voltage_axis_range,
     };
+
+    #[test]
+    fn the_neural_engine_has_a_tab_only_when_recorded_and_never_ranks_processes() {
+        let channel = Channel {
+            key: "npu".into(),
+            ..Default::default()
+        };
+        for channels in [&[][..], std::slice::from_ref(&channel)] {
+            let readings = catalogue(channels, &Palette::default());
+            assert_eq!(
+                super::tab_ids(&readings).iter().any(|id| id == "npu"),
+                !channels.is_empty()
+            );
+            if let Some(npu) = readings.iter().find(|r| r.id == "npu") {
+                assert_eq!(npu.process, None);
+            }
+        }
+    }
 
     #[test]
     fn ranking_requires_matching_process_counters() {

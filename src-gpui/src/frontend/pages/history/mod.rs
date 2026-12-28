@@ -880,6 +880,13 @@ impl Desktop {
         self.perf.history.catalogue_key = (self.nav.palette.dark, argus_core::i18n::locale() as u8);
     }
 
+    fn history_has_npu(&self) -> bool {
+        self.snapshot
+            .as_ref()
+            .is_some_and(|s| !s.hardware.npus.is_empty())
+            || self.perf.history.channels.iter().any(|c| c.key == "npu")
+    }
+
     fn history_reading(&self, id: &str) -> Option<&Reading> {
         self.perf.history.readings.iter().find(|r| r.id == id)
     }

@@ -332,6 +332,9 @@ fn overview(sources: &dyn Sources) -> Result<Value, Refused> {
         "disks": disks,
         "networkAdapters": adapters,
         "gpus": gpus,
+        "npus": hardware.npus.iter().enumerate().map(|(index, n)| json!({
+            "index": index, "name": n.name, "utilizationPercent": round_opt(n.util)
+        })).collect::<Vec<_>>(),
         "batteries": batteries,
         "processes": {
             "count": system.process_count,
@@ -747,6 +750,7 @@ fn resource(kind: ResourceKind) -> (&'static str, &'static str) {
         ResourceKind::Temp => ("cpuTemperature", "°C"),
         ResourceKind::Mem => ("memory", "%"),
         ResourceKind::Gpu => ("gpu", "%"),
+        ResourceKind::Npu => ("npu", "%"),
         ResourceKind::Net => ("network", "KiB/s"),
         ResourceKind::Disk => ("disk", "KiB/s"),
     }

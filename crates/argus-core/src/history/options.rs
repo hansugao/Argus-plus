@@ -31,6 +31,7 @@ pub struct RecordGroups {
     pub disks: bool,
     pub nics: bool,
     pub gpus: bool,
+    pub npus: bool,
     pub battery_detail: bool,
     pub process_disk: bool,
     pub process_network: bool,
@@ -47,6 +48,7 @@ impl Default for RecordGroups {
             disks: true,
             nics: true,
             gpus: true,
+            npus: true,
             battery_detail: true,
             process_disk: true,
             process_network: true,
@@ -88,6 +90,7 @@ impl RecordGroups {
                 self.disks && (self.sensors || !key.ends_with(".temp"))
             }
             _ if key.starts_with("nic.") => self.nics,
+            "npu" => self.npus,
             _ if key.starts_with("gpu.") => {
                 self.gpus && (self.sensors || !(key.ends_with(".temp") || key.ends_with(".fan")))
             }
@@ -136,6 +139,7 @@ impl Recording {
                 + 40 * u64::from(g.disks)
                 + 16 * u64::from(g.nics)
                 + 52 * u64::from(g.gpus)
+                + 4 * u64::from(g.npus)
                 + 8 * u64::from(g.battery_detail);
             let process = 13
                 + 5 * u64::from(g.process_disk)
@@ -157,6 +161,7 @@ impl Recording {
             + 3 * u64::from(g.disks)
             + 2 * u64::from(g.nics)
             + 3 * u64::from(g.gpus)
+            + u64::from(g.npus)
             + u64::from(g.battery_detail);
         let process = 1 + u64::from(g.process_disk || g.process_network || g.process_gpu);
         system

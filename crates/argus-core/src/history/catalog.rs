@@ -353,6 +353,17 @@ pub(super) fn readings(catalog: &mut Catalog, s: &Snapshot, groups: RecordGroups
             set(&key_buf, unit, "gpu", &g.info.name, Some(id), v);
         }
     }
+    // The Mac sampler reports one Neural Engine for the entire chip.
+    // Leave the channel out on machines that cannot measure it.
+    if !hw.npus.is_empty() {
+        let utilization = hw
+            .npus
+            .iter()
+            .filter_map(|n| n.util.filter(|v| v.is_finite()))
+            .map(|v| f64::from(v.clamp(0., 100.)))
+            .reduce(f64::max);
+        set("npu", "percent", "npu", "", None, utilization);
+    }
     let bs = &hw.batteries;
     for (key, unit, v) in [
         (
@@ -492,6 +503,61 @@ mod tests {
     use super::*;
     use crate::features::FEATURES;
     use crate::history::tests::{battery, snapshot, temp_dir};
+
+    #[test]
+    fn neural_engine_usage_distinguishes_idle_missing_and_disabled() {
+        let base = 20_737 * DAY_MS;
+        let mut sample = snapshot(base, 5., Vec::new());
+        let mut catalog = Catalog::default();
+        let groups = RecordGroups::default();
+        readings(&mut catalog, &sample, groups);
+        assert!(!catalog.by_key.contains_key("npu"));
+        sample
+            .hardware
+            .npus
+            .push(crate::hardware::NpuStats::default());
+        readings(
+            &mut catalog,
+            &sample,
+            RecordGroups {
+                npus: false,
+                ..groups
+            },
+        );
+        assert!(!catalog.by_key.contains_key("npu"));
+        for compressed in [false, true] {
+            let dir = temp_dir("neural-engine");
+            let mut rec = HistoryRecorder::new(dir.clone());
+            rec.set_compression(compressed);
+            let load_start = base + MINUTE_MS;
+            let end = load_start + 16 * MINUTE_MS;
+            for t in (base..end).step_by(FRAME_MS as usize) {
+                sample.timestamp = t;
+                sample.hardware.npus[0].util = if t == base {
+                    None
+                } else if t < load_start {
+                    Some(0.)
+                } else {
+                    Some(80.)
+                };
+                rec.record(&sample);
+            }
+            drop(rec);
+            let raw = series(&dir, base, base + FRAME_MS, FRAME_MS, base, &["npu".into()]);
+            assert_eq!(raw.series["npu"].mean, [None, Some(0.)]);
+            for merged in [false, true] {
+                if merged {
+                    minute::merge(&dir, 20_737, 20).unwrap();
+                }
+                let events = events(&dir, base, end).unwrap();
+                assert!(events.events.iter().any(|e| matches!(e,
+                    HistoryEvent::Resource { kind: ResourceKind::Npu, peak, top: None, .. }
+                    if (*peak - 80.).abs() < 0.1
+                )));
+            }
+            fs::remove_dir_all(dir).unwrap();
+        }
+    }
 
     #[test]
     fn records_battery_level_and_rate() {

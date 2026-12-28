@@ -38,7 +38,7 @@ type Recorded = fn(&RecordGroups) -> bool;
 /// What can be left out, in the order shown: whether it is read through the
 /// privileged service when Argus runs with standard rights (on Windows, the
 /// only system with one), and whether it is recorded.
-const GROUPS: [(&str, bool, Recorded); 11] = [
+const GROUPS: [(&str, bool, Recorded); 12] = [
     ("cpuExtra", false, |record| record.cpu_extra),
     ("sensors", true, |record| record.sensors),
     ("memoryDetail", false, |record| record.memory_detail),
@@ -46,6 +46,7 @@ const GROUPS: [(&str, bool, Recorded); 11] = [
     ("disks", false, |record| record.disks),
     ("nics", false, |record| record.nics),
     ("gpus", false, |record| record.gpus),
+    ("npus", false, |record| record.npus),
     ("batteryDetail", false, |record| record.battery_detail),
     ("processDisk", false, |record| record.process_disk),
     ("processNetwork", true, |record| record.process_network),
@@ -261,12 +262,14 @@ impl Desktop {
                                 .child(label(&format!("settings.data.history.record.{key}")))
                                 .children(badge),
                         )
-                        .child(
-                            div()
-                                .text_size(theme::font(12.))
-                                .text_color(p.muted)
-                                .child(label(&format!("settings.data.history.record.{key}Desc"))),
-                        ),
+                        .child(div().text_size(theme::font(12.)).text_color(p.muted).child(
+                            if key == "npus" {
+                                // The Neural Engine reading is system-wide only.
+                                label("history.reading.long.npu")
+                            } else {
+                                label(&format!("settings.data.history.record.{key}Desc"))
+                            },
+                        )),
                 )
                 .when(!fixed, |d| {
                     d.on_click(cx.listener(move |this, _, window, cx| {
@@ -288,6 +291,9 @@ impl Desktop {
                 Some(self.history_badge(None, label("settings.data.history.record.alwaysBadge"))),
             ));
         for (key, service, recorded) in GROUPS {
+            if key == "npus" && !self.history_has_npu() {
+                continue;
+            }
             let on = recorded(&settings.history_record);
             let badge = (service && FEATURES.privileged_service).then(|| {
                 if ready {

@@ -400,6 +400,7 @@ struct RecordPatch {
     disks: Option<bool>,
     nics: Option<bool>,
     gpus: Option<bool>,
+    npus: Option<bool>,
     battery_detail: Option<bool>,
     process_disk: Option<bool>,
     process_network: Option<bool>,
@@ -446,6 +447,9 @@ impl HistoryOptionsPatch {
             }
             if let Some(on) = p.gpus {
                 s.history_record.gpus = on;
+            }
+            if let Some(on) = p.npus {
+                s.history_record.npus = on;
             }
             if let Some(on) = p.battery_detail {
                 s.history_record.battery_detail = on;

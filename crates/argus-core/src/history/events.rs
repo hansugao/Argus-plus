@@ -10,6 +10,7 @@ pub enum ResourceKind {
     Temp,
     Mem,
     Gpu,
+    Npu,
     Net,
     Disk,
 }
@@ -110,7 +111,7 @@ pub struct HistoryEvents {
 
 const MB: f64 = (1 << 20) as f64;
 struct Rules {
-    resources: [(ResourceKind, f64, i64); 6],
+    resources: [(ResourceKind, f64, i64); 7],
     gap_minutes: i64,
     merge_minutes: i64,
 }
@@ -122,6 +123,7 @@ const RULES: Rules = Rules {
         (ResourceKind::Gpu, 75., 15),
         (ResourceKind::Net, 15. * MB, 3),
         (ResourceKind::Disk, 80. * MB, 3),
+        (ResourceKind::Npu, 75., 15),
     ],
     gap_minutes: 10,
     merge_minutes: 3,
@@ -153,15 +155,15 @@ impl Peak {
 
 struct EventMinute {
     slot: i64,
-    above: [bool; 6],
-    peaks: [Peak; 6],
+    above: [bool; 7],
+    peaks: [Peak; 7],
     pressure: Option<MemoryPressure>,
 }
 #[derive(Default)]
 struct Accumulator {
-    means: [Mean; 6],
+    means: [Mean; 7],
     total_memory: Mean,
-    peaks: [Peak; 6],
+    peaks: [Peak; 7],
     pressure: Mean,
     pressure_peak: Peak,
 }
@@ -202,14 +204,14 @@ fn percent(used: f64, total: f64) -> f64 {
 /// Rows are paired before deriving disk throughput and memory pressure. Sealed
 /// days store marginal bands, so independent read/write maxima cannot be added.
 struct Observation {
-    values: [f64; 6],
-    peaks: [f64; 6],
+    values: [f64; 7],
+    peaks: [f64; 7],
     total_memory: f64,
     pressure: f64,
     pressure_peak: f64,
 }
 impl Observation {
-    fn read(row: &Reading<'_>, keys: &[usize; 11]) -> Self {
+    fn read(row: &Reading<'_>, keys: &[usize; 12]) -> Self {
         let [
             cpu,
             cpu_peak,
@@ -222,6 +224,7 @@ impl Observation {
             write,
             disk,
             pressure,
+            npu,
         ] = *keys;
         let value = |i| row.get(i);
         let high = |i: usize| match row {
@@ -262,6 +265,7 @@ impl Observation {
                 value(gpu),
                 value(net),
                 disk_rate,
+                value(npu),
             ],
             peaks: [
                 finite(high(cpu_peak))
@@ -272,6 +276,7 @@ impl Observation {
                 high(gpu),
                 high(net),
                 finite(disk_peak).unwrap_or(disk_rate),
+                high(npu),
             ],
             total_memory,
             pressure: value(pressure),
@@ -323,6 +328,7 @@ fn scan_day(path: &Path, idx: &Arc<Index>, from: i64, to: i64) -> Option<Arc<[Ev
         "diskWrite",
         "disk",
         "memPressure",
+        "npu",
     ]
     .map(|key| idx.catalog.by_key.get(key).copied().unwrap_or(usize::MAX));
     let mut minutes = Vec::new();
@@ -562,6 +568,8 @@ fn top(dir: &Path, days: &[i64], kind: ResourceKind, from: i64, to: i64) -> Opti
     let metric = match kind {
         ResourceKind::Cpu | ResourceKind::Temp => "cpu",
         ResourceKind::Gpu => "gpu",
+        // The system reports no per-process Neural Engine usage.
+        ResourceKind::Npu => return None,
         ResourceKind::Mem => "mem",
         ResourceKind::Net => "net",
         ResourceKind::Disk => "disk",
@@ -616,7 +624,7 @@ pub fn events(dir: &Path, from: i64, to: i64) -> Option<HistoryEvents> {
         .unwrap_or_else(|e| e.into_inner());
     let days = days(dir);
     let mut found = Latest::default();
-    let mut detectors: [Detector; 6] = Default::default();
+    let mut detectors: [Detector; 7] = Default::default();
     visit_minutes(dir, overlapping(&days, from, to), from, to, |m| {
         for (k, d) in detectors.iter_mut().enumerate() {
             d.add(
