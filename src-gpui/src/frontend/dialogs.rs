@@ -1039,6 +1039,7 @@ impl Desktop {
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
         let mut elements = vec![];
+        elements.extend(self.search_suggest_overlay(window, cx));
         elements.extend(self.menu_overlay(window, cx));
         elements.extend(self.select_overlay(window, cx));
         elements.extend(self.toast_layer(window, cx));
