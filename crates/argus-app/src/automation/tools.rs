@@ -62,7 +62,7 @@ const TOOLS: &[Tool] = &[
     Tool {
         name: "list_processes",
         description: if MAC {
-            "Running processes from Argus's latest sample, sorted by the use of one resource, highest first. CPU is percent of the whole machine, all cores together; memory is the physical footprint, as Activity Monitor shows it. byName adds up the processes of each program name."
+            "Running processes from Argus's latest sample, sorted by the use of one resource, highest first. CPU is percent of the whole machine, all cores together; memory is the physical footprint, as Activity Monitor shows it. byName adds up the processes of each program name. null means not measured, as for a process that has just started."
         } else {
             "Running processes from Argus's latest sample, sorted by the use of one resource, highest first. CPU is percent of the whole machine; memory is the private working set. byName adds up the processes of each program (for example every chrome.exe)."
         },
@@ -88,7 +88,7 @@ const TOOLS: &[Tool] = &[
     Tool {
         name: "get_process",
         description: if MAC {
-            "Details of one running process by its PID: path, publisher, version and digital signature, parent and children, CPU, memory, disk, network and GPU use, threads, and whether it runs as root (elevated), is suspended or is in the background state (efficiencyMode)."
+            "Details of one running process by its PID: path, publisher, version and digital signature, parent and children, CPU, memory, disk, network and GPU use, threads, and whether it runs as root (elevated), is suspended or is in the background state (efficiencyMode). null means not known or not measured, as for a process that has just started."
         } else {
             "Details of one running process by its PID: path, publisher, version and digital signature, parent and children, titles of its taskbar windows, CPU, memory, disk, network and GPU use, threads, handles, and whether it is elevated, suspended or in efficiency mode."
         },

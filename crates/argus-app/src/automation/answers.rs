@@ -352,25 +352,33 @@ fn disk_rates(p: &ProcessRow) -> (Option<u64>, Option<u64>) {
     (p.disk_read, p.disk_write)
 }
 
-/// Whether what the system counts of the process has been read. macOS lists a
-/// process as soon as it is there and a zero until then is no reading; the
-/// Windows build answers as upstream does.
-fn counted(p: &ProcessRow) -> bool {
-    !(MAC && p.counters_pending)
+/// Network bytes per second, received and sent. They are attributed by process
+/// ID and creation time, so they do not wait for the process's counters, but
+/// there are none before its creation time is known.
+fn network_rates(p: &ProcessRow, network: bool) -> Option<(u64, u64)> {
+    (network && p.create_time.is_known()).then_some((p.net_received, p.net_sent))
 }
 
-fn sort_value(p: &ProcessRow, sort: ProcessSort, network: bool) -> f64 {
+/// What `sort` ranks a process by, or `None` when it is not measured.
+fn sort_value(p: &ProcessRow, sort: ProcessSort, network: bool) -> Option<f64> {
     match sort {
-        ProcessSort::Cpu => f64::from(p.cpu),
-        ProcessSort::Memory => p.private_ws as f64,
-        ProcessSort::Disk => {
-            let (read, write) = disk_rates(p);
-            (read.unwrap_or(0) + write.unwrap_or(0)) as f64
-        }
-        ProcessSort::Network if network => (p.net_received + p.net_sent) as f64,
-        ProcessSort::Network => 0.,
-        ProcessSort::Gpu => f64::from(p.gpu),
+        ProcessSort::Cpu => (!p.counters_pending).then(|| f64::from(p.cpu)),
+        ProcessSort::Memory => (!p.counters_pending).then_some(p.private_ws as f64),
+        ProcessSort::Disk => match disk_rates(p) {
+            (None, None) => None,
+            (read, write) => Some((read.unwrap_or(0) + write.unwrap_or(0)) as f64),
+        },
+        ProcessSort::Network => network_rates(p, network).map(|(r, s)| (r + s) as f64),
+        ProcessSort::Gpu => (!p.counters_pending).then(|| f64::from(p.gpu)),
     }
+}
+
+/// Highest first, and whatever is not measured after everything that is, a
+/// measured 0 included.
+fn highest_first(a: Option<f64>, b: Option<f64>) -> std::cmp::Ordering {
+    b.is_some()
+        .cmp(&a.is_some())
+        .then_with(|| b.unwrap_or_default().total_cmp(&a.unwrap_or_default()))
 }
 
 fn matches(p: &ProcessRow, name: Option<&str>) -> bool {
@@ -400,13 +408,13 @@ fn process_row(p: &ProcessRow, network: bool, time: &Times<'_>) -> Value {
         "name": p.name,
         "description": p.description,
         "startedAt": (p.create_time.0 > 0).then(|| time.at(p.create_time.0)),
-        "cpuPercent": counted(p).then(|| round1(f64::from(p.cpu))),
-        "memoryMiB": counted(p).then(|| mib(p.private_ws)),
+        "cpuPercent": (!p.counters_pending).then(|| round1(f64::from(p.cpu))),
+        "memoryMiB": (!p.counters_pending).then(|| mib(p.private_ws)),
         "diskReadKiBps": read.map(|v| kibps(v as f64)),
         "diskWriteKiBps": write.map(|v| kibps(v as f64)),
-        "networkKiBps": network.then(|| kibps((p.net_received + p.net_sent) as f64)),
-        "gpuPercent": round1(f64::from(p.gpu)),
-        "gpuMemoryMiB": p.gpu_dedicated.map(mib),
+        "networkKiBps": network_rates(p, network).map(|(r, s)| kibps((r + s) as f64)),
+        "gpuPercent": (!p.counters_pending).then(|| round1(f64::from(p.gpu))),
+        "gpuMemoryMiB": p.gpu_dedicated.filter(|_| !p.counters_pending).map(mib),
     });
     if !flags.is_empty() {
         row["flags"] = json!(flags);
@@ -455,32 +463,31 @@ fn processes(
     });
     if by_name {
         let mut groups = programs_by_name(rows);
-        let total = |members: &[&ProcessRow], f: &dyn Fn(&ProcessRow) -> f64| {
-            members.iter().map(|p| f(p)).sum::<f64>()
+        // Of the members that are measured, or `None` when none is.
+        let total = |members: &[&ProcessRow], f: &dyn Fn(&ProcessRow) -> Option<f64>| {
+            members.iter().filter_map(|p| f(p)).reduce(|a, b| a + b)
         };
         groups.sort_by(|a, b| {
             let key = |m: &[&ProcessRow]| total(m, &|p| sort_value(p, sort, network));
-            key(&b.1).total_cmp(&key(&a.1))
+            highest_first(key(&a.1), key(&b.1))
         });
         let programs: Vec<_> = groups
             .iter()
             .take(limit)
             .map(|(name, members)| {
                 let sum_opt = |f: &dyn Fn(&ProcessRow) -> Option<u64>| {
-                    let known: Vec<u64> = members.iter().filter_map(|p| f(p)).collect();
-                    (!known.is_empty()).then(|| known.iter().sum::<u64>())
+                    members.iter().filter_map(|p| f(p)).reduce(u64::saturating_add)
                 };
-                let counted = members.iter().any(|p| counted(p));
                 json!({
                     "name": name,
                     "processes": members.len(),
-                    "cpuPercent": counted.then(|| round1(total(members, &|p| f64::from(p.cpu)))),
-                    "memoryMiB": counted.then(|| mib(members.iter().map(|p| p.private_ws).sum())),
+                    "cpuPercent": total(members, &|p| sort_value(p, ProcessSort::Cpu, network)).map(round1),
+                    "memoryMiB": sum_opt(&|p| (!p.counters_pending).then_some(p.private_ws)).map(mib),
                     "diskReadKiBps": sum_opt(&|p| p.disk_read).map(|v| kibps(v as f64)),
                     "diskWriteKiBps": sum_opt(&|p| p.disk_write).map(|v| kibps(v as f64)),
-                    "networkKiBps": network.then(|| kibps(total(members, &|p| (p.net_received + p.net_sent) as f64))),
-                    "gpuPercent": round1(total(members, &|p| f64::from(p.gpu))),
-                    "gpuMemoryMiB": sum_opt(&|p| p.gpu_dedicated).map(mib),
+                    "networkKiBps": total(members, &|p| sort_value(p, ProcessSort::Network, network)).map(kibps),
+                    "gpuPercent": total(members, &|p| sort_value(p, ProcessSort::Gpu, network)).map(round1),
+                    "gpuMemoryMiB": sum_opt(&|p| p.gpu_dedicated.filter(|_| !p.counters_pending)).map(mib),
                 })
             })
             .collect();
@@ -488,7 +495,8 @@ fn processes(
         out["shown"] = json!(programs.len());
         out["programs"] = json!(programs);
     } else {
-        rows.sort_by(|a, b| sort_value(b, sort, network).total_cmp(&sort_value(a, sort, network)));
+        let key = |p: &ProcessRow| sort_value(p, sort, network);
+        rows.sort_by(|a, b| highest_first(key(a), key(b)));
         let shown: Vec<_> = rows
             .iter()
             .take(limit)
@@ -540,9 +548,11 @@ fn process(sources: &dyn Sources, pid: u32) -> Result<Value, Refused> {
         .map(|w| &*w.title)
         .collect();
     let (read, write) = disk_rates(p);
-    let counted = counted(p);
+    // A Mac process reports its identity, state and priority in the roster
+    // even before the first read of its CPU counters.
+    let identified = !p.counters_pending || p.coverage != Coverage::Full;
     // Of another account's process, macOS tells neither.
-    let told = counted && p.coverage != Coverage::MacOther;
+    let told = !p.counters_pending && p.coverage != Coverage::MacOther;
     let leak = snapshot
         .leaks
         .iter()
@@ -559,36 +569,35 @@ fn process(sources: &dyn Sources, pid: u32) -> Result<Value, Refused> {
         "startedAt": (p.create_time.0 > 0).then(|| time.at(p.create_time.0)),
         "parent": parent,
         "children": {"count": children.len(), "names": child_names},
-        "session": if p.session_id == 0 { "services" } else { "user" },
+        "session": identified.then_some(if p.session_id == 0 { "services" } else { "user" }),
         "architecture": p.facts.architecture,
         "elevated": p.facts.elevated,
         "signature": p.signature.as_deref().map(|s| s.state),
         "signer": p.signature.as_deref().filter(|s| s.state.verified()).and_then(|s| s.signer.as_deref()),
         "ownsWindow": p.app_window,
-        // macOS tells the titles of windows to programs that may record the
-        // screen, which Argus does not ask for.
+        // macOS tells the titles of windows only with screen recording access.
         "windows": FEATURES.app_windows.then_some(windows),
-        if MAC { "macOSComponent" } else { "windowsComponent" }: p.windows_process,
-        "suspended": p.suspended,
+        if MAC { "macOSComponent" } else { "windowsComponent" }: (p.windows_process || identified).then_some(p.windows_process),
+        "suspended": identified.then_some(p.suspended),
         "efficiencyMode": told.then_some(p.efficiency),
-        "basePriority": p.base_priority,
-        "cpuPercent": counted.then(|| round1(f64::from(p.cpu))),
-        "cpuTimeSeconds": counted.then(|| round1(p.cpu_time as f64 / 1000.)),
-        "privateMemoryMiB": counted.then(|| mib(p.private_ws)),
-        "workingSetMiB": counted.then(|| mib(p.working_set)),
-        "commitMiB": counted.then(|| mib(p.commit)),
+        "basePriority": identified.then_some(p.base_priority),
+        "cpuPercent": (!p.counters_pending).then(|| round1(f64::from(p.cpu))),
+        "cpuTimeSeconds": (!p.counters_pending).then(|| round1(p.cpu_time as f64 / 1000.)),
+        "privateMemoryMiB": (!p.counters_pending).then(|| mib(p.private_ws)),
+        "workingSetMiB": (!p.counters_pending).then(|| mib(p.working_set)),
+        "commitMiB": (!p.counters_pending).then(|| mib(p.commit)),
         "ioReadKiBps": told.then(|| kibps(p.io_read as f64)),
         "ioWriteKiBps": told.then(|| kibps(p.io_write as f64)),
         "diskReadKiBps": read.map(|v| kibps(v as f64)),
         "diskWriteKiBps": write.map(|v| kibps(v as f64)),
-        "networkReceiveKiBps": network.then(|| kibps(p.net_received as f64)),
-        "networkSendKiBps": network.then(|| kibps(p.net_sent as f64)),
-        "gpuPercent": round1(f64::from(p.gpu)),
+        "networkReceiveKiBps": network_rates(p, network).map(|(received, _)| kibps(received as f64)),
+        "networkSendKiBps": network_rates(p, network).map(|(_, sent)| kibps(sent as f64)),
+        "gpuPercent": (!p.counters_pending).then(|| round1(f64::from(p.gpu))),
         "gpuEngine": p.gpu_engine,
-        "gpuDedicatedMiB": p.gpu_dedicated.map(mib),
-        "gpuSharedMiB": p.gpu_shared.map(mib),
+        "gpuDedicatedMiB": p.gpu_dedicated.filter(|_| !p.counters_pending).map(mib),
+        "gpuSharedMiB": p.gpu_shared.filter(|_| !p.counters_pending).map(mib),
         "threads": p.thread_count(),
-        "handles": FEATURES.handle_count.then_some(p.handles),
+        "handles": (FEATURES.handle_count && !p.counters_pending).then_some(p.handles),
         "suspectedLeak": leak,
     }))
 }
