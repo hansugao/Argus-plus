@@ -99,6 +99,76 @@ async function checkHistory() {
   assert.equal((await key("end")).follow, true);
 }
 
+async function checkOverview() {
+  await inspect({ page: "processes", query: "", details: "closed", language: "en-US", dismiss: true,
+    motion: "off", uiMotion: "off", navPosition: "top", preference: { vitalsMode: "show" } });
+  await audit("overview");
+  const before = (await inspect({ passive: true })).vitals;
+  assert.ok(before.targetVisible && before.height > 66);
+  const drag = async (at, delta) => {
+    await inspect({ pointer: { at, event: "down" } });
+    // A hidden window installs capture listeners on the next offscreen frame.
+    await audit(at + "-pressed");
+    await inspect({ pointer: { event: "move", ...delta } });
+    await audit(at + "-moving");
+    return inspect({ pointer: { event: "up", ...delta } });
+  };
+  await drag("vitals-splitter", { dy: -22 });
+  await audit("overview-shorter");
+  const smaller = (await inspect({ pointerOutside: true })).vitals;
+  assert.ok(smaller.target < before.target && smaller.target > 0 && smaller.settled, JSON.stringify({ before, smaller }));
+  await drag("vitals-splitter", { dy: -180 });
+  await audit("overview-hidden");
+  assert.equal((await inspect({ passive: true })).vitals.targetVisible, false);
+  await inspect({ clickAnchor: "status-uptime" });
+  send({ inspectMenu: "status-uptime" });
+  const menu = (await waitFor("ui-menu", "status-uptime")).state;
+  assert.ok(menu.open);
+  const status = JSON.parse(readFileSync(resolve(root, "locales/en-US/shell.json"), "utf8")).status;
+  assert.equal(menu.items[0], status.boot);
+  assert.ok(menu.items.includes(status.threads) && !menu.items.includes(status.handles));
+  await inspect({ keys: ["escape"] });
+  await inspect({ navPosition: "side", navExpanded: true, preference: { vitalsMode: "auto" } });
+  await audit("side-navigation");
+  await drag("nav-splitter", { dx: -200 });
+  await audit("side-navigation-collapsed");
+  await inspect({ navPosition: "top", pointerOutside: true });
+}
+
+async function checkLanguagePlugin() {
+  const file = resolve(root, "tools/window-probe/fixtures/language-plugin.argusplugin");
+  await inspect({ page: "settings", settingsSection: "language", language: "en-US",
+    formValues: { settingsSearch: "" }, pointerOutside: true });
+  await audit("plugins-settings");
+  const until = async (stage, ready, limit = 4000) => {
+    const end = Date.now() + limit;
+    do {
+      const layout = await inspect({ passive: true });
+      if (ready(layout)) return layout;
+      await new Promise(resolve => setTimeout(resolve, 100));
+    } while (Date.now() < end);
+    assert.fail("plugin " + stage);
+  };
+  await inspect({ languagePlugin: { add: file } });
+  await until("confirmation", l => l.dialog?.kind === "confirm");
+  await audit("plugin-ask");
+  await inspect({ keys: ["enter"] });
+  const trial = (await until("trial", l => l.languagePlugins?.trial && l.languagePlugins.listed?.length)).languagePlugins;
+  assert.equal(trial.shown.id, "contoso.sample");
+  assert.equal(trial.listed[0].refused, 1);
+  assert.equal(trial.listed[0].stale, 1);
+  await audit("plugin-preview");
+  if (args.includes("--layout")) {
+    // Unattended previews must restore the previous language.
+    await new Promise(resolve => setTimeout(resolve, 15100));
+  } else {
+    await inspect({ keys: ["escape"] });
+  }
+  await until("restore", l => !l.dialog && !l.languagePlugins.trial && !l.languagePlugins.shown);
+  await inspect({ languagePlugin: { follow: file } });
+  await until("live preview", l => l.languagePlugins?.following === "shown");
+}
+
 async function checkMouseExit() {
   await inspect({
     view: "list", query: "", details: "closed", pointerOutside: true,
@@ -349,7 +419,9 @@ try {
   await inspect(closeQuit);
   await audit("close-quit-exit");
   assert.equal((await inspect({ clickAnchor: "close-quit-exit" })).skippedRequest?.command, "quit");
+  await checkOverview();
   if (args.includes("--layout")) await checkLayouts();
+  await checkLanguagePlugin();
   send({ exit: true });
   const limit = setTimeout(() => child.kill(), 15000);
   try {
