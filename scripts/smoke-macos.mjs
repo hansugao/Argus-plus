@@ -46,7 +46,7 @@ async function inspect(control) {
   return waitFor("ui-layout", label);
 }
 
-async function audit(label) {
+async function audit(label, extraWindows = 0) {
   // The first frame lays out the new view. Inspect the next one with its
   // measured bounds, like the window probe does after a visible view settles.
   for (const pass of ["measure", "check"]) {
@@ -57,6 +57,14 @@ async function audit(label) {
     const main = frame.windows.find(w => w.main);
     assert.ok(main?.texts > 0, id);
     if (pass === "check") {
+      if (extraWindows) {
+        const others = frame.windows.filter(w => !w.main);
+        assert.equal(others.length, extraWindows, id);
+        for (const other of others) {
+          assert.ok(other.texts > 0, id);
+          assert.deepEqual(other.findings.filter(f => f.kind !== "truncated"), [], id + " " + other.title);
+        }
+      }
       const problems = main.findings.filter(f => f.kind !== "truncated" ||
         f.key?.startsWith("processes.featured.") || f.key?.startsWith("components.tray.closeQuit.") ||
         f.key === "settings.about.links.website.title");
@@ -320,6 +328,44 @@ async function checkLayouts() {
   }
 }
 
+async function checkDesktopMonitor() {
+  // Keep all three AppKit windows hidden. Give the monitor two drawing
+  // passes for its layout to settle before checking the point dimensions.
+  const step = control => inspect({ pointerOutside: true, ...control });
+  await step({ dismiss: true, language: "en-US", fontSize: 13, page: "components", motion: "off", uiMotion: "off" });
+  const metrics = ["cpu", "cpuTemperature", "cpuClock", "memory", "memoryUsed", "gpu", "disk", "network", "npu"];
+  await step({ desktopMonitor: { enabled: true, style: "tiles", graph: "bar", metrics } });
+  const opened = await step({ desktopMonitorMenu: "settings" });
+  assert.ok(opened.editor.open && opened.editor.tab === "content");
+  await audit("monitor-content", 2);
+  const before = await step({ passive: true });
+  assert.equal(before.monitors.desktop.visible, false);
+  assert.equal(before.monitors.desktop.spots, 6);
+  const click = clickAnchor => step({ in: "editor", clickAnchor });
+  assert.equal((await click("device-gpu")).editor.device, "gpu");
+  await step({ in: "editor", keys: ["escape"] });
+  assert.equal((await click("editor-tab-look")).editor.tab, "look");
+  await audit("monitor-look", 2);
+  assert.deepEqual((await step({ passive: true })).editor.stage, before.editor.stage);
+  assert.equal((await click("editor-tab-place")).editor.tab, "place");
+  await audit("monitor-window", 2);
+  await click("editor-desktopCard");
+  await step({ desktopMonitor: { zoom: 130, tilesWidth: 336, background: 50, graph: "none", retitle: { cpu: "Contoso" } } });
+  await audit("monitor-zoom", 2);
+  const tiles = (await step({ passive: true })).monitors.desktop;
+  assert.equal(tiles.card, false);
+  assert.equal(tiles.blocks[0].title, "Contoso");
+  assert.equal(tiles.points[0], Math.round(tiles.size[0] * 1.3));
+  await step({ desktopMonitorMenu: "look:matrix" });
+  await audit("monitor-matrix", 2);
+  await step({ desktopMonitorStretch: { edge: "left", width: 4000, done: true } });
+  await audit("monitor-double", 2);
+  const matrix = (await step({ passive: true })).monitors.desktop;
+  assert.equal(matrix.style, "matrix");
+  assert.equal(matrix.columns, "double");
+  assert.equal((await step({ desktopMonitor: { enabled: false } })).monitors.desktop, null);
+}
+
 try {
   await checkHistory();
   const processes = ["Contoso", "Contoso Helper", "Worker", "Finder"].map((name, i) => ({
@@ -450,6 +496,7 @@ try {
   assert.equal((await inspect({ clickAnchor: "close-quit-exit" })).skippedRequest?.command, "quit");
   await checkOverview();
   if (args.includes("--layout")) await checkLayouts();
+  await checkDesktopMonitor();
   await checkLanguagePlugin();
   send({ exit: true });
   const limit = setTimeout(() => child.kill(), 15000);
