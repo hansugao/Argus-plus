@@ -349,6 +349,43 @@ struct Named {
     browser_role: Option<crate::WebViewRole>,
 }
 
+/// Login sessions combine all system services under one heading. For the
+/// user column and search keep each actual account, keyed by the effective
+/// uid from this sample (a process can switch accounts without changing PID).
+/// Directory Services can wait for the network: keep a single batch in flight.
+#[derive(Default)]
+struct Accounts {
+    names: HashMap<u32, Arc<str>>,
+    pending: Option<std::thread::JoinHandle<HashMap<u32, Arc<str>>>>,
+}
+
+impl Accounts {
+    fn refresh(&mut self, active: &HashSet<u32>) {
+        if let Some(job) = self.pending.take_if(|job| job.is_finished())
+            && let Ok(found) = job.join()
+        {
+            self.names.extend(found);
+        }
+        self.names.retain(|uid, _| active.contains(uid));
+        if self.pending.is_none() && self.names.len() < active.len() {
+            let missing: Vec<_> = active
+                .iter()
+                .copied()
+                .filter(|uid| !self.names.contains_key(uid))
+                .collect();
+            self.pending = std::thread::Builder::new()
+                .name("argus-user-names".into())
+                .spawn(move || {
+                    missing
+                        .into_iter()
+                        .map(|uid| (uid, super::user_name(uid)))
+                        .collect()
+                })
+                .ok();
+        }
+    }
+}
+
 pub struct MacProcesses {
     meta: Arc<MetaStore>,
     pub(super) signatures: Option<Arc<crate::SignatureStore>>,
@@ -356,6 +393,7 @@ pub struct MacProcesses {
     timebase: Timebase,
     known: HashMap<u32, Known>,
     named: HashMap<u32, Named>,
+    users: Accounts,
     /// The accounts with processes running, for the system source's sessions.
     accounts: Arc<Mutex<HashSet<u32>>>,
     /// When the last sample began, by the clock the rates are over and by the
@@ -383,6 +421,7 @@ impl MacProcesses {
             timebase: Timebase::new(),
             known: HashMap::new(),
             named: HashMap::new(),
+            users: Accounts::default(),
             accounts,
             began: None,
             extra: ExtraCounters::Off,
@@ -484,6 +523,7 @@ impl MacProcesses {
             app_id: application.map(|application| application.id.clone()),
             listed_app: application.is_some_and(|application| application.main),
             name,
+            user_name: self.users.names.get(&process.uid).cloned(),
             path,
             description: meta.and_then(|meta| meta.description.clone()),
             company: meta.and_then(|meta| meta.company.clone()),
@@ -777,6 +817,8 @@ impl ProcessSource for MacProcesses {
         let last = self.began.replace((started, now_ms()));
         self.scan_windows(started);
         let processes = process_lineage();
+        let mut uids: HashSet<_> = processes.iter().map(|process| process.uid).collect();
+        self.users.refresh(&uids);
         self.count_from_birth(&processes, last);
         let mut readings: Vec<_> = processes
             .iter()
@@ -833,11 +875,8 @@ impl ProcessSource for MacProcesses {
         }
         self.shared.fill(&mut rows, &self.extra, self.background);
         self.traffic_known = self.traffic.fill(&mut rows);
-        *lock(&self.accounts) = processes
-            .iter()
-            .map(|process| process.uid)
-            .filter(|uid| session_id(*uid) != 0)
-            .collect();
+        uids.retain(|uid| session_id(*uid) != 0);
+        *lock(&self.accounts) = uids;
         rows
     }
 
@@ -943,6 +982,26 @@ mod tests {
         for uid in [0, 88, NOBODY, u32::MAX] {
             assert_eq!(session_id(uid), 0);
         }
+    }
+
+    #[test]
+    fn process_accounts_are_not_inferred_from_pid_or_system_session() {
+        let mut processes = MacProcesses::new(MetaStore::inactive(), Default::default());
+        let mut process = process_identity(std::process::id()).unwrap();
+        let names = [(0, "root".into()), (88, "worker".into())];
+        processes.users.names.extend(names);
+        process.uid = 0;
+        assert_eq!(
+            processes.identity(&process).user_name.as_deref(),
+            Some("root")
+        );
+        process.uid = 88;
+        assert_eq!(
+            processes.identity(&process).user_name.as_deref(),
+            Some("worker")
+        );
+        processes.users.refresh(&HashSet::from([0]));
+        assert!(processes.identity(&process).user_name.is_none());
     }
 
     #[test]

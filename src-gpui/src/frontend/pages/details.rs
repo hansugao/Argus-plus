@@ -318,7 +318,7 @@ impl Desktop {
         // pane has the selected one checked itself (`details_track`).
         crate::commands::set_signature_checks(
             self.host.app(),
-            shown.shows_signatures()
+            shown.shows(columns::ProcessColumn::Signature)
                 || argus_view_logic::name_marks::Shown::load(&self.prefs).signature,
         );
         let on_processes = self.nav.page == Page::Processes;

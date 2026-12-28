@@ -675,6 +675,7 @@ impl ProcessTracker {
                 ppid: p.inherited_from_unique_process_id.0 as usize as u32,
                 create_time: key.1.to_birth_ms(),
                 name: entry.name.clone(),
+                user_name: None,
                 path: entry.path.clone(),
                 description: match entry.package.as_deref() {
                     Some(p)

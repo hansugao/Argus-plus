@@ -48,6 +48,7 @@ pub enum ProcessColumn {
     Version,
     Signature,
     Architecture,
+    UserName,
     Elevated,
     CommandLine,
     SessionId,
@@ -151,6 +152,7 @@ impl ProcessColumn {
             "version" => Some(Self::Version),
             "signature" => Some(Self::Signature),
             "architecture" => Some(Self::Architecture),
+            "userName" => Some(Self::UserName),
             "elevated" => Some(Self::Elevated),
             "commandLine" => Some(Self::CommandLine),
             "sessionId" => Some(Self::SessionId),
@@ -331,6 +333,7 @@ impl ProcessColumn {
             | Self::Version
             | Self::Signature
             | Self::Architecture
+            | Self::UserName
             | Self::CommandLine
             | Self::MemoryPriority
             | Self::IoPriority
@@ -524,6 +527,7 @@ impl ProcessColumn {
             Self::Version => p.version.as_deref(),
             Self::Signature => p.signature.as_deref().and_then(signatures::column_value),
             Self::Architecture => p.facts.architecture,
+            Self::UserName => p.user_name.as_deref(),
             Self::CommandLine => p.facts.command_line.as_deref(),
             Self::GpuEngine => p.gpu_engine.as_deref(),
             Self::IoPriority => p.io_priority.map(argus_core::actions::IoPriority::as_str),
@@ -626,6 +630,14 @@ pub const DEFINITIONS: &[Definition] = &[
         "general",
         Text,
         110.,
+        false,
+    ),
+    column(
+        ProcessColumn::UserName,
+        "userName",
+        "general",
+        Text,
+        160.,
         false,
     ),
     column(
@@ -1334,11 +1346,8 @@ impl Preferences {
         column.col.has_source() || self.selected.iter().any(|key| key == column.key)
     }
 
-    /// Whether the signatures of all the programs are shown in a column.
-    pub fn shows_signatures(&self) -> bool {
-        self.selected
-            .iter()
-            .any(|key| ProcessColumn::from_key(key) == Some(ProcessColumn::Signature))
+    pub fn shows(&self, column: ProcessColumn) -> bool {
+        self.selected.iter().any(|key| key == column.key())
     }
 
     pub fn visible(&self, sources: Sources) -> Vec<&'static Definition> {
@@ -1780,9 +1789,13 @@ mod tests {
             prefs.set_selected(key, false);
             assert!(!prefs.needs_extra_counters());
         }
-        assert!(!prefs.shows_signatures());
+        assert!(!prefs.shows(ProcessColumn::Signature));
         prefs.set_selected("signature", true);
-        assert!(prefs.shows_signatures());
+        assert!(prefs.shows(ProcessColumn::Signature));
+        assert!(!prefs.shows(ProcessColumn::UserName));
+        prefs.set_selected("userName", true);
+        assert!(prefs.shows(ProcessColumn::UserName));
+        assert!(!prefs.needs_extra_counters());
     }
 
     #[test]
