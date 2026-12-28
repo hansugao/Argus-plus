@@ -85,7 +85,7 @@ mod tests {
             dedicated_used: 3 << 30,
             ..Default::default()
         });
-        std::sync::Arc::make_mut(&mut hw.gpus[1].info).dedicated_total = 8 << 30;
+        std::sync::Arc::get_mut(&mut hw.gpus[1].info).unwrap().dedicated_total = 8 << 30;
         assert_eq!(dedicated(&hw).unwrap().dedicated_used, 3 << 30);
         hw.gpus[1].low_power = true;
         assert!(dedicated(&hw).is_none());
