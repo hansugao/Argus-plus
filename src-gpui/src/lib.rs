@@ -2,6 +2,10 @@
 // (the tray's flyouts, the taskbar monitor) are stubs there: helpers without
 // a caller are expected.
 #![cfg_attr(target_os = "macos", allow(dead_code))]
+// The Action derive used by AppKit's menu expands to absolute ::gpui paths.
+#[cfg(target_os = "macos")]
+extern crate gpui_kit as gpui;
+
 #[cfg(target_os = "windows")]
 mod activation;
 mod admin;
