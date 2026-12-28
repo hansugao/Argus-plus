@@ -5,7 +5,8 @@
 //! main window is hidden), inheriting the current process's privilege level.
 //! On startup, `--after-exit <pid>` waits up to 20 seconds for the previous
 //! process to finish flushing and release single-instance ownership before
-//! calling `instance::acquire`.
+//! calling `instance::acquire`. On macOS a new launcher supplies the birth
+//! time after the PID so a reused PID cannot hold up a restart.
 
 use std::sync::OnceLock;
 use std::time::Duration;
@@ -74,7 +75,29 @@ pub fn has_after_exit(args: &[String]) -> bool {
 /// acquiring single-instance ownership.
 pub fn wait_for_previous(args: &[String]) {
     if let Some(pid) = parse_after_exit(args) {
+        #[cfg(target_os = "macos")]
+        if let Some(birth) = args
+            .iter()
+            .position(|arg| arg == AFTER_EXIT_ARG)
+            .and_then(|index| args.get(index + 2))
+            .and_then(|raw| raw.parse::<i64>().ok())
+            .filter(|&ms| ms > 0)
+        {
+            wait_for_mac_predecessor(pid, birth, WAIT_PREVIOUS_EXIT);
+            return;
+        }
         wait_for_pid_exit(pid, WAIT_PREVIOUS_EXIT);
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn wait_for_mac_predecessor(pid: u32, birth: i64, timeout: Duration) {
+    let until = std::time::Instant::now() + timeout;
+    while pid != std::process::id()
+        && std::time::Instant::now() < until
+        && argus_core::mac_proc::process_identity(pid).is_some_and(|p| p.birth_ms == birth)
+    {
+        std::thread::sleep(Duration::from_millis(20));
     }
 }
 
@@ -167,6 +190,10 @@ fn next(app: &Host, exe: &std::path::Path, extra: &[&str]) -> std::process::Comm
         hidden,
         std::process::id(),
     );
+    #[cfg(target_os = "macos")]
+    if let Some(me) = argus_core::mac_proc::process_identity(std::process::id()) {
+        args.push(me.birth_ms.to_string());
+    }
     args.extend(extra.iter().map(|arg| (*arg).to_owned()));
     let mut command = command(exe, &args, hidden);
     command
@@ -331,6 +358,21 @@ mod tests {
             .spawn()
             .unwrap();
         let pid = child.id();
+        #[cfg(target_os = "macos")]
+        {
+            let birth = argus_core::mac_proc::process_identity(pid)
+                .unwrap()
+                .birth_ms;
+            // The command names an older process with the same PID. Waiting
+            // for this live one instead would leave it a zombie until timeout.
+            let args = [
+                AFTER_EXIT_ARG.to_owned(),
+                pid.to_string(),
+                (birth - 1).to_string(),
+            ];
+            super::wait_for_previous(&args);
+            assert!(child.try_wait().unwrap().is_none());
+        }
         let start = Instant::now();
         wait_for_pid_exit(pid, Duration::from_millis(100));
         let given_up = start.elapsed();
