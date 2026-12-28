@@ -1,5 +1,13 @@
 # Argus patches
 
+The event arena starts with 16 KiB in `src/argus_event_arena.rs`. It spills into the original 1 MiB chunks for bursts or unusually large events. Addresses of queued events remain stable. The element arena keeps its original chunk size. `Arena::capacity` accounts for the size of each chunk.
+
+The foreground journal in `src/profiler/journal.rs` allocates its 4 MiB ring on the first call to `ForegroundJournal::collector`. Before then there is no cursor, so the foreground writer skips publication without waiting for storage. Each collector observes subsequent offers. The original capacity, publisher queue, per-reader cursor and slot synchronization remain in use once subscribed.
+
+`src/argus_arena_reclaim.rs` tracks unused trailing chunks for 30 seconds. An outermost arena clear drops all elements before freeing any chunk. It keeps the largest prefix used during the interval, including at least the first two chunks if present. Nested clears still wait for the outer draw. The clock is read only while there are spare chunks beyond this minimum.
+
+Virtual rows can expose cells as they prepaint their contents. `Window::with_a11y_table_cell` in `src/window/a11y/argus_table.rs` keeps each cell on the AccessKit stack while its text and controls are reported. A cell's identity comes from the row and column, and its bounds come from the row's existing pixel grid. `Window::report_a11y_table_row_count` supplies the full count for a table whose header and body have separate renderers. See `src-gpui/tests/a11y_text.rs`.
+
 On macOS, `Window::dispatch_event` records the pointer leaving the window even if AppKit sends only `mouseExited:` (`leave_macos_window` in `src/window/argus_platform.rs`). A redraw clears cached hover fills and subsequent hit tests use the exit position. Otherwise a redraw could restore the previous hover and pause process sorting again. See the `view_replay` and Mac hidden-window tests.
 
 The Mac desktop monitor uses `Window::set_panel_zoom` in `src/window/argus_platform.rs`. On every size or display change, `panel_geometry` divides the panel's viewport by its zoom and multiplies its raster scale by the same amount. The backing surface keeps its native size. Only display-only panels can use this method. The monitor's AppKit overlay handles pointer input in points with hit rectangles supplied by the monitor.
