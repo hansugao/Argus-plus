@@ -31,11 +31,7 @@ impl CsvTable {
                     // spreadsheet from executing a formula when it opens the export.
                     if matches!(
                         field.kind,
-                        CellKind::Name
-                            | CellKind::Dim
-                            | CellKind::Mono
-                            | CellKind::MonoDim
-                            | CellKind::ProcessText
+                        CellKind::Name | CellKind::Text | CellKind::Mono | CellKind::ProcessText
                     ) && (value.starts_with(['\t', '\r', '\n'])
                         || value.trim_start().starts_with(['=', '+', '-', '@']))
                     {
@@ -193,7 +189,7 @@ mod tests {
         };
         let mut table = CsvTable {
             fields: vec![
-                field("command", CellKind::MonoDim),
+                field("command", CellKind::Mono),
                 field("name", CellKind::Name),
             ],
             rows: Arc::new(vec![
