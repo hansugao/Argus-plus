@@ -8,7 +8,7 @@
 //! one is drawn in its face, so that scrolling past hundreds of families
 //! loads none of them.
 use super::*;
-use crate::frontend::monitors::{MonitorPatch, taskbar_ground};
+use crate::frontend::monitors::MonitorPatch;
 use crate::frontend::theme::Chosen;
 use crate::frontend::widgets::{ButtonExt, Field, Tone};
 use argus_view_logic::fonts::{self, Family, FontRole};
@@ -758,8 +758,7 @@ impl Desktop {
             .into_any_element()
     }
 
-    /// The picked family's sample, in its face at the interface's sizes (on
-    /// the taskbar as the monitor draws it, for the monitor's), and what to
+    /// The picked family's sample, in its face at the interface's sizes, and what to
     /// expect of it: beside the list as high as it, or under it (`stacked`)
     /// as high as its content.
     fn font_sample(
@@ -799,8 +798,7 @@ impl Desktop {
             }
         }
         let lines: Vec<AnyElement> = match target {
-            FontTarget::Taskbar => self.taskbar_sample(picked, window).into_iter().collect(),
-            FontTarget::Theme(FontRole::Interface) => vec![
+            FontTarget::Taskbar | FontTarget::Theme(FontRole::Interface) => vec![
                 div()
                     .text_size(theme::font(15.))
                     .font_weight(theme::LABEL_WEIGHT)
@@ -890,30 +888,6 @@ impl Desktop {
             .bg(p.layer)
             .child(content)
             .into_any_element()
-    }
-
-    /// The taskbar monitor's first readings with their text in `picked` (the
-    /// default for none), on the taskbar's colour at the size it draws them;
-    /// smaller only where the dialog is too narrow.
-    fn taskbar_sample(&mut self, picked: Option<&str>, window: &mut Window) -> Option<AnyElement> {
-        let image = self.font_preview(picked.unwrap_or_default(), window)?;
-        let scale = window.scale_factor();
-        let size = image.size(0);
-        let width = u32::from(size.width) as f32 / scale;
-        let height = u32::from(size.height) as f32 / scale;
-        Some(
-            div()
-                .h(px(height + 16.))
-                .px(px(8.))
-                .flex()
-                .items_center()
-                .rounded(px(4.))
-                .bg(taskbar_ground(crate::shell::taskbar_light()))
-                .child(div().min_w_0().w(px(width)).h(px(height)).child(
-                    crate::frontend::pages::components::preview_image(image, None),
-                ))
-                .into_any_element(),
-        )
     }
 }
 

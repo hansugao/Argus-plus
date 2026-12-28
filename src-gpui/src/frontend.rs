@@ -30,6 +30,7 @@ mod memory_log;
 mod menus;
 mod mirror;
 mod model;
+mod monitor_editor;
 mod monitors;
 mod motion;
 mod offered;
@@ -49,6 +50,7 @@ mod row_click;
 mod scrollbar;
 mod search_suggest;
 mod sensor_hint;
+mod tool_window;
 use mirror::{PlacedAt, left_to_right, physical};
 mod shift;
 mod splitter;
@@ -385,6 +387,7 @@ struct WorkCounters {
 struct Desktop {
     // ---- Core runtime, host & sampler -----------------------------------------
     host: Host,
+    main_window: AnyWindowHandle,
     options: Options,
     backend: Box<dyn command_backend::CommandBackend>,
     prefs: prefs::Prefs,
@@ -435,6 +438,8 @@ struct Desktop {
     tray: tray::Flyouts,
     /// The desktop monitor's window (`monitors`).
     monitors: monitors::Monitors,
+    /// The monitors' editor (`monitor_editor`).
+    editor: monitor_editor::Editor,
 
     // ---- Seven inline UI sub-structs (zero extra Entity<T> allocations) ----
     process: state::ProcessPageState,
@@ -533,6 +538,7 @@ impl Desktop {
         let interval = prefs.get("interval", 1000);
         let mut this = Self {
             host: host.clone(),
+            main_window: window.window_handle(),
             options: options.clone(),
             backend,
             prefs,
@@ -567,6 +573,7 @@ impl Desktop {
             view_trace: None,
             tray: tray::Flyouts::default(),
             monitors: monitors::Monitors::default(),
+            editor: monitor_editor::Editor::default(),
             process: state::ProcessPageState {
                 view,
                 treemap_mode,

@@ -231,7 +231,7 @@ impl Desktop {
             (None, None) => Vec::new(),
         };
         let write = |value: f64| match device {
-            Device::Cpu | Device::Gpu => format!("{}%", theme::cpu(value)),
+            Device::Cpu | Device::Gpu | Device::Npu => format!("{}%", theme::cpu(value)),
             Device::Memory => theme::memory(value),
             Device::Disk => theme::bytes(value, true),
             Device::Network => theme::network(value, bits),
@@ -302,6 +302,7 @@ impl Desktop {
             rest: busiest.rest.map(|rest| (rest.count, written(rest.figures))),
             unknown: busiest.unknown.then(|| match device {
                 Device::Network => label("components.taskbar.detail.networkUnavailable"),
+                Device::Npu => label("components.taskbar.detail.npuUnavailable"),
                 _ => self.missing_disk_hint(&snapshot.processes, false),
             }),
             page: summary.page,
@@ -411,6 +412,7 @@ impl Flyout {
             Device::Cpu => ("CpuIcon", p.cpu),
             Device::Memory => ("MemoryIcon", p.memory),
             Device::Gpu => ("GpuIcon", p.gpu),
+            Device::Npu => ("CpuIcon", p.npu),
             Device::Disk => ("DiskIcon", p.io),
             Device::Network => ("NetworkIcon", p.network),
         };
@@ -559,7 +561,7 @@ impl Flyout {
             );
         let pair = device.pair();
         let heads: Vec<String> = match device {
-            Device::Cpu | Device::Memory | Device::Gpu => {
+            Device::Cpu | Device::Memory | Device::Gpu | Device::Npu => {
                 vec![label(&format!("common.resource.{}", device.key()))]
             }
             Device::Disk => vec![

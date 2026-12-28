@@ -189,7 +189,7 @@ pub(super) fn rect(window: &NSWindow) -> [i32; 4] {
 /// Gives the window its size at (x, y), and brings it on screen without
 /// activating the program. Off screen it only gets the size: AppKit draws
 /// nothing there.
-pub(super) fn place(window: &NSWindow, x: i32, y: i32, width: i32, height: i32) {
+pub(super) fn place(window: &NSWindow, x: i32, y: i32, width: i32, height: i32, present: bool) {
     let Some(marker) = MainThreadMarker::new() else {
         return;
     };
@@ -206,7 +206,7 @@ pub(super) fn place(window: &NSWindow, x: i32, y: i32, width: i32, height: i32) 
         );
         window.setFrame_display(NSRect::new(origin, size), false);
     }
-    if !window.isVisible() {
+    if present && !window.isVisible() {
         window.orderFrontRegardless();
     }
 }

@@ -17,13 +17,16 @@ use crate::units::{ByteUnit, ByteUnitExt, GIGA};
 use crate::value_format;
 pub use crate::value_format::{Figure, Recent, Unit};
 
+mod device_order;
+pub use device_order::DeviceOrder;
+
 /// How far inside the work area's top-right corner it first opens, and
 /// what a strip leaves free at either side of its display.
 pub const MARGIN: f32 = 24.;
 /// Off every display: where the window is laid out before it first shows.
 pub const AWAY: i32 = -32000;
 /// An idle disk's or adapter's curve stays low below this rate, 1 MB/s.
-const RATE_FLOOR: f64 = 1_048_576.;
+pub const RATE_FLOOR: f64 = 1_048_576.;
 /// How many samples a taskbar curve shows.
 const CURVE: usize = 40;
 /// How many samples a desktop monitor curve shows.
@@ -157,6 +160,7 @@ pub fn metric_key(metric: Metric) -> &'static str {
         Metric::Memory => "memory",
         Metric::MemoryUsed => "memoryUsed",
         Metric::Gpu => "gpu",
+        Metric::Npu => "npu",
         Metric::GpuTemperature => "gpuTemperature",
         Metric::GpuMemory => "gpuMemory",
         Metric::GpuClock => "gpuClock",
@@ -183,6 +187,7 @@ pub fn device_kind(metric: Metric) -> Option<&'static str> {
         | Metric::GpuClock
         | Metric::GpuPower
         | Metric::GpuFan => Some("gpu"),
+        Metric::Npu => Some("npu"),
         Metric::Disk | Metric::DiskActive | Metric::DiskTemperature => Some("disk"),
         Metric::Network => Some("network"),
         Metric::BoardFan => Some("fan"),
@@ -205,6 +210,9 @@ pub fn offered(
     metric: Metric,
     device: Option<&str>,
 ) -> bool {
+    if metric == Metric::Npu {
+        return snapshot.is_some_and(|sample| !sample.hardware.npus.is_empty());
+    }
     if metric != Metric::BoardFan {
         return metric.has_source();
     }
@@ -231,6 +239,7 @@ pub fn paired(metric: Metric) -> bool {
 #[derive(Clone, Copy, Debug)]
 enum DeviceSample<'a> {
     Gpu(&'a argus_core::hardware::GpuStats),
+    Npu(&'a argus_core::hardware::NpuStats),
     Disk(&'a argus_core::hardware::DiskStats),
     Nic(&'a argus_core::hardware::NicStats),
     Fan(&'a argus_core::hardware::CpuFanReading),
@@ -351,6 +360,32 @@ fn clipped(text: &str, count: usize) -> String {
     }
 }
 
+/// Prefer the first device on ties. Retain its identity even with no usable samples.
+pub fn busiest_npu(hw: &argus_core::hardware::Hardware) -> Option<&argus_core::hardware::NpuStats> {
+    hw.npus.iter().reduce(|a, b| {
+        if b.util.filter(|v| v.is_finite()) > a.util.filter(|v| v.is_finite()) {
+            b
+        } else {
+            a
+        }
+    })
+}
+
+pub fn selected_npu<'a>(
+    snapshot: &'a argus_core::Snapshot,
+    key: Option<&str>,
+) -> Option<&'a argus_core::hardware::NpuStats> {
+    let Some(key) = key else {
+        return busiest_npu(&snapshot.hardware);
+    };
+    devices(Some(snapshot), "npu")
+        .into_iter()
+        .find_map(|d| match d.sample {
+            DeviceSample::Npu(npu) if d.key == key => Some(npu),
+            _ => None,
+        })
+}
+
 /// The devices of `kind` in the sample, in its order.
 pub fn devices<'a>(snapshot: Option<&'a argus_core::Snapshot>, kind: &str) -> Vec<Device<'a>> {
     let Some(hw) = snapshot.map(|s| &s.hardware) else {
@@ -379,6 +414,30 @@ pub fn devices<'a>(snapshot: Option<&'a argus_core::Snapshot>, kind: &str) -> Ve
                         "GPU".into()
                     },
                     sample: DeviceSample::Gpu(sample),
+                })
+                .collect()
+        }
+        "npu" => {
+            let keys = distinct(hw.npus.iter().map(npu_key).collect());
+            let prefix = argus_core::i18n::text("common.resource.npu");
+            hw.npus
+                .iter()
+                .zip(keys)
+                .enumerate()
+                .map(|(index, (sample, key))| {
+                    let short = if hw.npus.len() > 1 {
+                        format!("{prefix}{index}")
+                    } else {
+                        prefix.clone()
+                    };
+                    Device {
+                        key,
+                        title: sample.name.clone(),
+                        detail: format!("{prefix} {index}"),
+                        name: short.clone(),
+                        short,
+                        sample: DeviceSample::Npu(sample),
+                    }
                 })
                 .collect()
         }
@@ -476,7 +535,7 @@ pub fn absent_name(key: &str) -> String {
 /// panel offer them until arranged otherwise: a block of options each, its
 /// key naming it in texts (`components.metrics.group.*`), its metrics in
 /// the order of `Metric::ALL`.
-pub const KINDS: [(&str, &[Metric]); 7] = [
+pub const KINDS: [(&str, &[Metric]); 8] = [
     (
         "cpu",
         &[
@@ -498,6 +557,7 @@ pub const KINDS: [(&str, &[Metric]); 7] = [
             Metric::GpuFan,
         ],
     ),
+    ("npu", &[Metric::Npu]),
     (
         "disk",
         &[Metric::Disk, Metric::DiskActive, Metric::DiskTemperature],
@@ -605,16 +665,27 @@ pub fn with_metrics(order: &[Metric], metrics: &[Metric]) -> Vec<Metric> {
     order_of(&kinds)
 }
 
-/// `readings` in the order the monitors show them: by kind as `order`
+/// The default order of `readings`, before applying individual disk
+/// positions (`DeviceOrder`): by kind as `order`
 /// arranges them; within a kind the default device's first, then each
 /// device's in the sample's order, those of a device that is away last;
 /// each device's metrics in the kind's order.
 pub fn arrange(
     snapshot: Option<&argus_core::Snapshot>,
     order: &[Metric],
-    mut readings: Vec<Reading>,
+    readings: Vec<Reading>,
 ) -> Vec<Reading> {
-    let lists = ["gpu", "disk", "network", "fan"].map(|kind| (kind, devices(snapshot, kind)));
+    DeviceOrder::from_keys(order, &[]).readings(snapshot, order, readings)
+}
+
+fn arrange_blocks(
+    snapshot: Option<&argus_core::Snapshot>,
+    order: &[Metric],
+    mut readings: Vec<Reading>,
+    blocks: &DeviceOrder,
+) -> Vec<Reading> {
+    let lists =
+        ["gpu", "npu", "disk", "network", "fan"].map(|kind| (kind, devices(snapshot, kind)));
     let rank = |reading: &Reading| match (&reading.device, device_kind(reading.metric)) {
         (Some(key), Some(kind)) => lists
             .iter()
@@ -623,17 +694,11 @@ pub fn arrange(
             .map_or(usize::MAX, |position| position + 1),
         _ => 0,
     };
-    let kinds = arranged(order);
-    let kind_rank = |metric: Metric| {
-        kinds
-            .iter()
-            .position(|kind| kind.key == KINDS[kind_of(metric)].0)
-    };
-    let metrics = order_of(&kinds);
+    let metrics = order_of(&arranged(order));
     let metric_rank = |metric: Metric| metrics.iter().position(|of| *of == metric);
-    readings.sort_by_key(|reading| {
+    readings.sort_by_cached_key(|reading| {
         (
-            kind_rank(reading.metric),
+            blocks.reading_rank(reading),
             rank(reading),
             metric_rank(reading.metric),
         )
@@ -671,6 +736,9 @@ pub struct Gauge {
     /// Its name on the desktop monitor: the metric's, or the device's with
     /// the metric's.
     pub name: String,
+    /// The name of the device it reads where it names one of several; empty
+    /// for the default device's.
+    pub device: String,
     /// Before a single value on the taskbar, and before the marks of a
     /// device's rates there.
     pub short: String,
@@ -905,6 +973,7 @@ pub fn gauges(
             .try_fold(0., |sum, device| Some(sum + f(device)?))
     }
     let gpus = devices(snapshot, "gpu");
+    let npus = devices(snapshot, "npu");
     let disks = devices(snapshot, "disk");
     let nics = devices(snapshot, "network");
     let fans = devices(snapshot, "fan");
@@ -925,12 +994,19 @@ pub fn gauges(
                     .map(|(wanted, kind)| {
                         let list = match kind {
                             "gpu" => &gpus,
+                            "npu" => &npus,
                             "disk" => &disks,
                             "fan" => &fans,
                             _ => &nics,
                         };
                         (wanted, list.iter().find(|device| device.key == wanted))
                     });
+            let device_name = device
+                .as_ref()
+                .map(|(wanted, found)| {
+                    found.map_or_else(|| absent_name(wanted), |device| device.name.clone())
+                })
+                .unwrap_or_default();
             let (name, short) = match &device {
                 // A pair of rates goes by its marks alone.
                 None if paired(metric) => (
@@ -941,15 +1017,14 @@ pub fn gauges(
                     argus_core::i18n::text(&format!("components.metric.{key}.name")),
                     argus_core::i18n::text(&format!("components.metric.{key}.short")),
                 ),
-                Some((wanted, found)) => {
-                    let device_name = found.map_or_else(|| absent_name(wanted), |d| d.name.clone());
+                Some((_, found)) => {
                     // A fan has one reading, which its name says.
                     let name = if paired(metric) || metric == Metric::BoardFan {
-                        device_name
+                        device_name.clone()
                     } else {
                         tr!(
                             "components.metric.onDevice",
-                            device = device_name,
+                            device = device_name.clone(),
                             metric =
                                 argus_core::i18n::text(&format!("components.metric.{key}.option"))
                         )
@@ -966,6 +1041,14 @@ pub fn gauges(
             let gpu = match &device {
                 None => hardware.and_then(main_gpu),
                 Some((_, found)) => found.and_then(|device| device.sample.as_gpu()),
+            };
+            let npu = match device {
+                None if metric == Metric::Npu => hardware.and_then(busiest_npu),
+                Some((_, Some(d))) => match d.sample {
+                    DeviceSample::Npu(n) => Some(n),
+                    _ => None,
+                },
+                _ => None,
             };
             let (disk_list, nic_list): (
                 Vec<&argus_core::hardware::DiskStats>,
@@ -1028,6 +1111,7 @@ pub fn gauges(
                     )
                 }
                 Metric::Gpu => percent(gpu.map(|gpu| f64::from(gpu.util))),
+                Metric::Npu => percent(npu.and_then(|n| n.util).map(f64::from)),
                 Metric::GpuTemperature => {
                     celsius(gpu.and_then(|gpu| gpu.temperature.map(f64::from)), HIGH)
                 }
@@ -1183,6 +1267,9 @@ pub fn gauges(
                         SeriesKey::SystemMemUsed,
                         Scale::Of(system.map_or(0., |s| s.mem_total as f64)),
                     )),
+                    Metric::Npu => {
+                        npu.map(|n| Trend::one(SeriesKey::NpuUtil(n.id.clone()), Scale::Percent))
+                    }
                     Metric::Gpu => gpu
                         .map(|g| Trend::one(SeriesKey::GpuUtil(g.info.id.clone()), Scale::Percent)),
                     Metric::GpuTemperature => gpu.map(|g| {
@@ -1323,6 +1410,7 @@ pub fn gauges(
             Gauge {
                 reading: reading.clone(),
                 name,
+                device: device_name,
                 short,
                 parts: shown.parts,
                 fraction: shown.fraction,
@@ -1592,6 +1680,7 @@ pub fn tone(metric: Metric) -> TaskbarTone {
         | Metric::GpuClock
         | Metric::GpuPower
         | Metric::GpuFan => TaskbarTone::Gpu,
+        Metric::Npu => TaskbarTone::Npu,
         Metric::Disk | Metric::DiskActive | Metric::DiskTemperature => TaskbarTone::Disk,
         Metric::Network => TaskbarTone::Network,
         Metric::Battery | Metric::BatteryPower => TaskbarTone::Battery,
@@ -1790,6 +1879,10 @@ pub fn panel_width(style: DeskStyle) -> f32 {
         // Two tiles a row, each with room beside its ring for a name of
         // six characters ("磁盘活动时间").
         DeskStyle::Gauges => 336.,
+        // What they start at: tiles take the width chosen, the matrix as
+        // much as its readings do.
+        DeskStyle::Tiles => 336.,
+        DeskStyle::Matrix => 268.,
     }
 }
 
@@ -1804,6 +1897,7 @@ fn family(metric: Metric) -> u8 {
         Metric::Uptime => 7,
         metric => match device_kind(metric) {
             Some("gpu") => 2,
+            Some("npu") => 8,
             Some("disk") => 3,
             _ => 4,
         },
@@ -2072,6 +2166,39 @@ mod tests {
         let values = read.clone();
         mark_sensor_gaps(&mut read, Some(&snapshot()), Some(SensorGap::Unsupported));
         assert_eq!(read[..3], values[..3]);
+    }
+
+    #[test]
+    fn npu_gauges_follow_named_devices_and_keep_missing_distinct_from_idle() {
+        use argus_core::hardware::NpuStats;
+        crate::catalog::register();
+        let mut s = snapshot();
+        assert!(!offered(Some(&s), Metric::Npu, None));
+        s.hardware.npus = vec![
+            NpuStats {
+                id: "1".into(),
+                name: "Contoso A".into(),
+                util: Some(0.),
+            },
+            NpuStats {
+                id: "2".into(),
+                name: "Contoso B".into(),
+                util: Some(38.),
+            },
+        ];
+        let list = devices(Some(&s), "npu");
+        let chosen = [
+            of(Metric::Npu, &list[0]),
+            of(Metric::Npu, &list[1]),
+            Metric::Npu.into(),
+        ];
+        s.hardware.npus.reverse();
+        let values = gauges(Some(&s), &chosen, false);
+        assert_eq!(values[0].value, Some(0.));
+        assert_eq!(values[1].value, Some(38.));
+        assert_eq!(values[2].value, Some(38.));
+        s.hardware.npus.pop();
+        assert_eq!(gauges(Some(&s), &chosen, false)[0].value, None);
     }
 
     #[test]
@@ -2913,12 +3040,16 @@ mod tests {
         assert_eq!(order_of(&arranged(&[])), Metric::ALL);
         assert_eq!(
             key(&arranged(&[])),
-            ["cpu", "memory", "gpu", "disk", "network", "board", "other"]
+            [
+                "cpu", "memory", "gpu", "npu", "disk", "network", "board", "other"
+            ]
         );
         let kinds = arranged(&[Metric::Uptime, Metric::DiskTemperature, Metric::Cpu]);
         assert_eq!(
             key(&kinds),
-            ["other", "disk", "cpu", "memory", "gpu", "network", "board"]
+            [
+                "other", "disk", "cpu", "memory", "gpu", "npu", "network", "board"
+            ]
         );
         assert_eq!(
             kinds[0].metrics,
@@ -2933,7 +3064,9 @@ mod tests {
         assert_eq!(arranged(&order), kinds);
         assert_eq!(
             key(&arranged(&with_kinds(&order, &["gpu", "other"]))),
-            ["gpu", "disk", "cpu", "memory", "other", "network", "board"]
+            [
+                "gpu", "disk", "cpu", "memory", "other", "npu", "network", "board"
+            ]
         );
         let cpu = with_metrics(&[], &[Metric::CpuPower, Metric::Cpu]);
         assert_eq!(

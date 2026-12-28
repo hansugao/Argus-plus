@@ -1612,6 +1612,7 @@ pub struct Window {
     modifiers: Modifiers,
     capslock: Capslock,
     scale_factor: f32,
+    panel_zoom: f32,
     pub(crate) bounds_observers: SingleSubscriberSet<AnyObserver>,
     appearance: WindowAppearance,
     pub(crate) appearance_observers: SingleSubscriberSet<AnyObserver>,
@@ -2952,6 +2953,7 @@ impl Window {
             modifiers,
             capslock,
             scale_factor,
+            panel_zoom: 1.,
             bounds_observers: SingleSubscriberSet::new(),
             appearance,
             appearance_observers: SingleSubscriberSet::new(),
@@ -3640,14 +3642,14 @@ impl Window {
     /// Normally called by the platform resize callback; also exposed for explicit
     /// hidden-start viewport synchronization and test infrastructure.
     pub fn bounds_changed(&mut self, cx: &mut App) {
-        let scale_factor = self.platform_window.scale_factor();
+        let (scale_factor, viewport_size) = self.panel_geometry();
         if self.scale_factor != scale_factor {
             self.scale_factor = scale_factor;
             if let Some(layout_engine) = self.layout_engine.as_mut() {
                 layout_engine.clear_layout_cache();
             }
         }
-        self.viewport_size = self.platform_window.content_size();
+        self.viewport_size = viewport_size;
         cx.sync_window_update_display(self);
         self.mouse_position = self.platform_window.mouse_position();
 

@@ -37,12 +37,19 @@ impl Desktop {
         }
         let mut asked = vec![main];
         for other in cx.windows() {
+            let hidden_fixture = self.options.test
+                && self.options.hidden
+                && self.options.fixture.is_some()
+                && (self.editor.window() == Some(other) || self.desk_window() == Some(other));
             if other != main
                 && other
-                    .update(cx, |_, window, _| {
-                        let shown = window.is_visible();
+                    .update(cx, |_, window, cx| {
+                        let shown = hidden_fixture || window.is_visible();
                         if shown {
                             window.request_text_audit();
+                            if hidden_fixture && !window.is_visible() {
+                                window.defer(cx, |window, cx| window.draw(cx).clear(cx));
+                            }
                         }
                         shown
                     })

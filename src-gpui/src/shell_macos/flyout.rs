@@ -24,7 +24,7 @@ pub(crate) fn set_alpha(window: WindowHandle, alpha: Option<u8>) {
 
 pub(crate) fn place(window: WindowHandle, x: i32, y: i32, width: i32, height: i32) {
     if let Some(window) = panel::native(window) {
-        panel::place(&window, x, y, width, height);
+        panel::place(&window, x, y, width, height, true);
     }
 }
 

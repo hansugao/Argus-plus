@@ -1,7 +1,7 @@
 //! The shell surface the interface uses on macOS.
 //!
-//! The menu bar item stands in for the Windows tray: it shows the processor
-//! load, brings the main window forward and hides it again, as the hotkey
+//! The menu bar item stands in for the Windows tray: it shows a selected
+//! percentage, brings the main window forward and hides it again, as the hotkey
 //! does (`hotkey`). The desktop monitor (`desk`) and the cards beside it
 //! (`flyout`) are windows of their own (`panel`). There is no taskbar to show
 //! readings on, and the menu bar item has no flyouts: the functions the
@@ -17,7 +17,7 @@ use std::time::{Duration, Instant};
 use crate::macos_native;
 use crate::native_runtime::{HWND, Host, HostEvent, RestoredInfo};
 use crate::sampler::WindowState;
-use crate::settings::{Settings, TaskbarMonitor, Theme, Thresholds, ValueFormat};
+use crate::settings::{Settings, TaskbarMonitor, Theme, Thresholds, TrayMetric, ValueFormat};
 
 pub(crate) use crate::tray_anchor::Anchor;
 pub(crate) use argus_view_logic::taskbar_layout::{
@@ -37,11 +37,9 @@ static MOTION: AtomicBool = AtomicBool::new(true);
 static SYSTEM_DARK: AtomicBool = AtomicBool::new(false);
 /// The appearance the interface last applied: 0 unknown, 1 light, 2 dark.
 static APPLIED_DARK: AtomicU8 = AtomicU8::new(0);
-/// The last reading, kept so the menu bar item can be rewritten when the
-/// language or the update notice changes without waiting for a sample.
-static TRAY_CPU: AtomicU8 = AtomicU8::new(0);
-static TRAY_MEMORY: AtomicU8 = AtomicU8::new(0);
-static TRAY_READY: AtomicBool = AtomicBool::new(false);
+/// Keep the latest readings together so changing the choice, language or
+/// update notice takes effect even between background samples.
+static TRAY: Mutex<(TrayMetric, Option<TraySample>)> = Mutex::new((TrayMetric::Cpu, None));
 /// Whether the interface holds its readings.
 static PAUSED: AtomicBool = AtomicBool::new(false);
 /// Set when the menu bar item exists, so the sampling thread hands text
@@ -312,13 +310,66 @@ pub fn apply_language(app: &Host) {
     app.emit(HostEvent::LanguageChanged);
 }
 
-/// The menu bar item's text: the processor load, and a tooltip with the same
-/// readings the Windows tray shows.
+#[derive(Clone, Copy)]
+struct TraySample {
+    cpu: Option<u8>,
+    memory: Option<u8>,
+    gpu: Option<u8>,
+    disk: Option<u8>,
+    npu: Option<u8>,
+}
+
+impl From<&argus_core::Snapshot> for TraySample {
+    fn from(snapshot: &argus_core::Snapshot) -> Self {
+        use argus_view_logic::monitor_projection::{busiest_npu, main_gpu};
+        let system = &snapshot.system;
+        let hw = &snapshot.hardware;
+        let percent = |value: f64| {
+            value
+                .is_finite()
+                .then(|| value.round().clamp(0., 100.) as u8)
+        };
+        Self {
+            cpu: percent(f64::from(system.cpu)),
+            memory: percent(system.mem_used as f64 / system.mem_total as f64 * 100.),
+            gpu: main_gpu(hw).and_then(|gpu| percent(f64::from(gpu.util))),
+            disk: hw
+                .disks
+                .iter()
+                .filter_map(|disk| disk.active)
+                .filter_map(|v| percent(f64::from(v)))
+                .max(),
+            npu: busiest_npu(hw)
+                .and_then(|npu| npu.util)
+                .and_then(|v| percent(f64::from(v))),
+        }
+    }
+}
+
+impl TraySample {
+    fn reading(self, metric: TrayMetric) -> Option<u8> {
+        match metric {
+            TrayMetric::Cpu => self.cpu,
+            TrayMetric::Memory => self.memory,
+            TrayMetric::Gpu => self.gpu,
+            TrayMetric::Npu => self.npu,
+            TrayMetric::DiskActive => self.disk,
+            TrayMetric::GpuMemory => None,
+        }
+    }
+}
+
+/// The menu bar item's text follows its setting. The tooltip keeps the CPU
+/// and memory readings accessible alongside it.
 fn refresh_tray_text() {
-    let cpu = TRAY_CPU.load(Ordering::Acquire);
-    let memory = TRAY_MEMORY.load(Ordering::Acquire);
-    let title = tray_title(cpu);
-    let mut tooltip = if TRAY_READY.load(Ordering::Acquire) {
+    let (metric, sample) = *TRAY.lock().unwrap();
+    let title = tray_title(metric, sample);
+    let mut tooltip = if let Some(TraySample {
+        cpu: Some(cpu),
+        memory: Some(memory),
+        ..
+    }) = sample
+    {
         format!(
             "{}\n{}",
             app_title(),
@@ -335,8 +386,18 @@ fn refresh_tray_text() {
 }
 
 /// The reading, as wide with one digit as with two.
-fn tray_title(cpu: u8) -> String {
-    argus_core::tr!("tray.title", cpu = format!("{cpu:\u{2007}>2}"))
+fn tray_title(metric: TrayMetric, sample: Option<TraySample>) -> String {
+    let reading = sample.and_then(|sample| sample.reading(metric));
+    if let (TrayMetric::Cpu, Some(cpu)) = (metric, reading) {
+        return argus_core::tr!("tray.title", cpu = format!("{cpu:\u{2007}>2}"));
+    }
+    let key = argus_view_logic::monitor_projection::metric_key(metric.metric());
+    let name = argus_core::i18n::text(&format!("components.metric.{key}.short"));
+    let value = reading.map_or_else(
+        || argus_core::i18n::text("format.missing"),
+        |value| format!("{value:\u{2007}>2}%"),
+    );
+    format!("{name} {value}")
 }
 
 /// Notes whether the interface holds its readings, for the menu to offer the
@@ -403,7 +464,13 @@ pub fn build_tray(app: &Host) -> anyhow::Result<()> {
         let app = app.clone();
         Box::new(move || toggle_main(&app))
     };
-    let title = tray_title(TRAY_CPU.load(Ordering::Acquire));
+    let metric = app.settings().get().tray_metric;
+    let sample = {
+        let mut tray = TRAY.lock().unwrap();
+        tray.0 = metric;
+        tray.1
+    };
+    let title = tray_title(metric, sample);
     macos_native::install_status_item(clicked, Box::new(tray_menu), &title, &app_title())?;
     refresh_tray_text();
     Ok(())
@@ -415,16 +482,17 @@ pub fn shutdown(_app: &Host) {
 
 pub fn apply_taskbar_monitor(_app: &Host, _monitor: &TaskbarMonitor) {}
 
-pub fn apply_tray(_settings: &Settings) {}
+pub fn apply_tray(settings: &Settings) {
+    TRAY.lock().unwrap().0 = settings.tray_metric;
+    if let Some(app) = TRAY_HOST.get() {
+        let _ = app.run_on_main_thread(refresh_tray_text);
+    }
+}
 
 pub fn apply_thresholds(_thresholds: &Thresholds) {}
 
-pub fn set_tray_reading(cpu: f64, memory: f64) {
-    let cpu = cpu.round().clamp(0., 100.) as u8;
-    let memory = memory.round().clamp(0., 100.) as u8;
-    TRAY_CPU.store(cpu, Ordering::Release);
-    TRAY_MEMORY.store(memory, Ordering::Release);
-    TRAY_READY.store(true, Ordering::Release);
+pub fn set_tray_reading(snapshot: &argus_core::Snapshot) {
+    TRAY.lock().unwrap().1 = Some(TraySample::from(snapshot));
     // The sample runs on the sampling thread; AppKit is touched only on the
     // main thread.
     if let Some(app) = TRAY_HOST.get() {
@@ -636,6 +704,45 @@ pub(crate) mod hotkey;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_menu_bar_uses_the_latest_selected_reading_and_preserves_gaps() {
+        use argus_core::hardware::{DiskStats, GpuStats, NpuStats};
+        let mut sample = argus_core::Snapshot::default();
+        let initial = TraySample::from(&sample);
+        for metric in [
+            TrayMetric::Memory,
+            TrayMetric::Gpu,
+            TrayMetric::Npu,
+            TrayMetric::DiskActive,
+        ] {
+            assert_eq!(initial.reading(metric), None);
+        }
+        sample.system.cpu = 42.5;
+        sample.system.mem_used = 7;
+        sample.system.mem_total = 8;
+        sample.hardware.gpus.push(GpuStats {
+            util: 16.,
+            ..Default::default()
+        });
+        sample.hardware.npus.push(NpuStats {
+            id: "neural-engine".into(),
+            name: "Neural".into(),
+            util: Some(0.),
+        });
+        sample.hardware.disks = [Some(61.), None, Some(f32::NAN), Some(8.)]
+            .map(|active| DiskStats {
+                active,
+                ..Default::default()
+            })
+            .into();
+        let readings = TraySample::from(&sample);
+        assert_eq!(readings.reading(TrayMetric::Cpu), Some(43));
+        assert_eq!(readings.reading(TrayMetric::Memory), Some(88));
+        assert_eq!(readings.reading(TrayMetric::Npu), Some(0));
+        assert_eq!(readings.reading(TrayMetric::DiskActive), Some(61));
+        assert_eq!(readings.reading(TrayMetric::Gpu), Some(16));
+    }
 
     #[test]
     fn the_window_returns_from_the_menu_bar_once() {

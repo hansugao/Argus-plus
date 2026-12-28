@@ -191,6 +191,7 @@ impl Desktop {
         let sections = SECTIONS
             .into_iter()
             .map(|section| RailSection {
+                headed: true,
                 entry: RailEntry {
                     key: section,
                     name: label(&format!("settings.sections.{section}")),

@@ -101,7 +101,7 @@ impl From<Theme> for String {
     }
 }
 
-/// What the tray icon shows: the app's icon, or the CPU load live as the
+/// What the tray icon shows: the app's icon, or a live percentage as the
 /// recent samples (`Load`), as the share of a hundred dots, as a figure, or
 /// as a runner whose pace follows the load. Stored as its name; one this
 /// version does not know reads as the default.
@@ -139,6 +139,44 @@ impl From<TrayIcon> for String {
             TrayIcon::Runner => "runner",
         }
         .into()
+    }
+}
+
+/// Percentage readings supported by every live tray style. Older settings
+/// and unknown choices keep the original CPU reading.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum TrayMetric {
+    Memory,
+    Gpu,
+    GpuMemory,
+    DiskActive,
+    Npu,
+    #[default]
+    #[serde(other)]
+    Cpu,
+}
+
+impl TrayMetric {
+    pub const ALL: [Self; 6] = [
+        Self::Cpu,
+        Self::Memory,
+        Self::Gpu,
+        Self::GpuMemory,
+        Self::DiskActive,
+        Self::Npu,
+    ];
+
+    /// Shares the corresponding monitor's label and thresholds.
+    pub fn metric(self) -> Metric {
+        match self {
+            Self::Cpu => Metric::Cpu,
+            Self::Memory => Metric::Memory,
+            Self::Gpu => Metric::Gpu,
+            Self::Npu => Metric::Npu,
+            Self::GpuMemory => Metric::GpuMemory,
+            Self::DiskActive => Metric::DiskActive,
+        }
     }
 }
 
@@ -181,17 +219,19 @@ pub struct TrayPatch {
     /// Whether the icon shows (`Settings::tray_visible`).
     pub visible: Option<bool>,
     pub icon: Option<TrayIcon>,
+    pub metric: Option<TrayMetric>,
     pub card: Option<bool>,
     pub menu: Option<TrayMenu>,
 }
 
 pub use argus_core::monitors::{
-    ColorMode, DEFAULT_LABEL_COLOR, DEFAULT_VALUE_COLOR, Decimals, DeskGrouping, DeskLayout,
-    DeskStyle, DesktopMonitor, LIMIT_HOLDS, Limit, MAX_AVERAGE, MAX_TASKBAR_NAME,
-    MAX_TASKBAR_OFFSET, MONITOR_OPACITIES, Metric, Reading, TASKBAR_FONT_WEIGHTS, TaskbarMonitor,
-    TaskbarOffsets, TaskbarPlace, TaskbarSize, TaskbarStyle, Thresholds, ValueFormat, font_family,
-    lenient_metrics, lenient_monitor, lenient_order, normalize_hex_color, parse_hex_color,
-    taskbar_name, taskbar_names, taskbar_swapped,
+    ColorMode, DEFAULT_LABEL_COLOR, DEFAULT_TILES_WIDTH, DEFAULT_VALUE_COLOR, DESK_ZOOM, Decimals,
+    DeskColumns, DeskGraph, DeskGrouping, DeskLayout, DeskStyle, DesktopMonitor, LIMIT_HOLDS,
+    Limit, MAX_AVERAGE, MAX_TASKBAR_NAME, MAX_TASKBAR_OFFSET, MONITOR_OPACITIES, Metric, Reading,
+    TASKBAR_FONT_WEIGHTS, TILES_WIDTH, TaskbarMonitor, TaskbarOffsets, TaskbarPlace, TaskbarSize,
+    TaskbarStyle, Thresholds, ValueFormat, desk_name_of, font_family, lenient_metrics,
+    lenient_monitor, lenient_order, normalize_hex_color, parse_hex_color, taskbar_name,
+    taskbar_names, taskbar_swapped,
 };
 
 /// Which releases count as updates.
@@ -242,6 +282,8 @@ pub struct Settings {
     pub tray_visible: bool,
     /// What the tray icon shows.
     pub tray_icon: TrayIcon,
+    /// The selected reading is kept even while the app icon is shown.
+    pub tray_metric: TrayMetric,
     /// Hovering the tray icon shows a card of live readings; off, the
     /// system tooltip shows them.
     pub tray_card: bool,
@@ -319,6 +361,7 @@ impl Default for Settings {
             hide_dock_icon: true,
             tray_visible: true,
             tray_icon: TrayIcon::default(),
+            tray_metric: TrayMetric::default(),
             tray_card: true,
             tray_menu: TrayMenu::default(),
             minimized_interval: DEFAULT_BACKGROUND_INTERVAL,
@@ -487,6 +530,9 @@ impl Settings {
     /// are written back with the next change. It runs with every load, so it
     /// only puts right what no version saves on purpose.
     pub(super) fn migrate(&mut self) {
+        if !self.tray_metric.metric().has_source() {
+            self.tray_metric = TrayMetric::default();
+        }
         if !matches!(self.history_processes, 0 | 20 | 40) {
             self.history_processes = 20;
         }
@@ -509,6 +555,7 @@ impl Settings {
         if !MONITOR_OPACITIES.contains(&self.desktop_monitor.opacity) {
             self.desktop_monitor.opacity = 100;
         }
+        self.desktop_monitor.sanitize();
         if !MONITOR_OPACITIES.contains(&self.taskbar_monitor.opacity) {
             self.taskbar_monitor.opacity = 100;
         }
@@ -684,6 +731,7 @@ mod tests {
         let settings: Settings = serde_json::from_str(r#"{"closeToTray": false}"#).unwrap();
         assert!(settings.tray_visible);
         assert_eq!(settings.tray_icon, TrayIcon::Logo);
+        assert_eq!(settings.tray_metric, TrayMetric::Cpu);
         assert!(settings.tray_card);
         assert_eq!(settings.tray_menu, TrayMenu::Panel);
         let hidden = Settings {
@@ -695,12 +743,27 @@ mod tests {
         assert!(!read.tray_visible);
         // Names from a newer version keep the other settings.
         let settings: Settings = serde_json::from_str(
-            r#"{"trayIcon": "sparkline", "trayMenu": "wheel", "closeToTray": false}"#,
+            r#"{"trayIcon":"sparkline","trayMetric":"power","trayMenu":"wheel","closeToTray":false}"#,
         )
         .unwrap();
         assert_eq!(settings.tray_icon, TrayIcon::Logo);
+        assert_eq!(settings.tray_metric, TrayMetric::Cpu);
         assert_eq!(settings.tray_menu, TrayMenu::Panel);
         assert!(!settings.close_to_tray);
+        for metric in TrayMetric::ALL {
+            let settings = Settings {
+                tray_metric: metric,
+                ..Default::default()
+            };
+            let written = serde_json::to_value(&settings).unwrap();
+            assert_eq!(written["trayMetric"], metric.metric().name());
+            assert_eq!(
+                serde_json::from_value::<Settings>(written)
+                    .unwrap()
+                    .tray_metric,
+                metric
+            );
+        }
         for icon in [
             TrayIcon::Logo,
             TrayIcon::Load,
@@ -999,9 +1062,20 @@ mod tests {
                 topmost: false,
                 locked: true,
                 click_through: true,
+                card: false,
                 value_color_mode: ColorMode::Custom,
                 value_color: "#46CFF4".into(),
                 opacity: 70,
+                background: 45,
+                zoom: 120,
+                tiles_width: 500,
+                columns: DeskColumns::Double,
+                graph: DeskGraph::Bar,
+                graphs: [("memory".into(), DeskGraph::None)].into(),
+                wide: ["cpu".into()].into(),
+                titles: [("network".into(), "宽带".into())].into(),
+                names: [("+network".into(), "发".into())].into(),
+                swapped: ["network".into()].into(),
                 position: Some([10, 20]),
             },
             taskbar_monitor: TaskbarMonitor {
@@ -1027,6 +1101,7 @@ mod tests {
                 value_color_mode: ColorMode::Custom,
                 value_color: "#4FD18B".into(),
                 opacity: 70,
+                card: false,
                 display: r"\\?\DISPLAY#ACM0001#5&1&UID4353#{e6f07b5f-ee97-4a90-b076-33f57bf4eaa7}"
                     .into(),
                 format: ValueFormat {

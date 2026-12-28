@@ -19,23 +19,26 @@ use objc2::runtime::AnyObject;
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
 use objc2_app_kit::{
     NSApplicationDidChangeScreenParametersNotification, NSAutoresizingMaskOptions,
-    NSControlStateValueOff, NSControlStateValueOn, NSEvent, NSFloatingWindowLevel, NSMenu,
-    NSMenuItem, NSNormalWindowLevel, NSTrackingArea, NSTrackingAreaOptions, NSView,
+    NSControlStateValueOff, NSControlStateValueOn, NSCursor, NSEvent, NSFloatingWindowLevel,
+    NSMenu, NSMenuItem, NSNormalWindowLevel, NSTrackingArea, NSTrackingAreaOptions, NSView,
     NSWindowOrderingMode,
 };
 use objc2_foundation::{NSNotification, NSNotificationCenter, NSRect, NSString};
 
 use super::{WindowHandle, panel};
-use crate::native_runtime::{DeskMenuAction, DesktopMonitorEvent, HostEvent};
+use crate::native_runtime::{DeskMenuAction, DesktopMonitorEvent, Fixed, HostEvent, Stretch};
 use crate::settings::{DeskLayout, DeskStyle, DesktopMonitor};
 
 /// How far the pointer travels before a press becomes a drag.
 const DRAG: i32 = 3;
+/// Left and right edge hit zones in AppKit points.
+const EDGE: i32 = 6;
 /// How long the pointer rests on a group before its card opens, seconds.
 const REST: f64 = 0.4;
 
 /// The window cannot be dragged.
 static LOCKED: AtomicBool = AtomicBool::new(false);
+static STRETCHABLE: AtomicBool = AtomicBool::new(false);
 /// The monitor's window while it exists (0 for none).
 static WINDOW: AtomicIsize = AtomicIsize::new(0);
 // Automatic relocation must not overwrite the last user-selected position.
@@ -70,7 +73,43 @@ pub(crate) struct Placed {
 struct Press {
     pointer: [i32; 2],
     origin: [i32; 2],
+    /// Original width and the screen edge opposite the one grabbed.
+    stretch: Option<(i32, Fixed)>,
     moved: bool,
+}
+
+impl Press {
+    fn new(pointer: [i32; 2], [x, y, right, _]: [i32; 4], stretchable: bool) -> Self {
+        let stretch = if !stretchable {
+            None
+        } else if pointer[0] - x < EDGE {
+            Some((right - x, Fixed::Right(right)))
+        } else if right - pointer[0] <= EDGE {
+            Some((right - x, Fixed::Left(x)))
+        } else {
+            None
+        };
+        Self {
+            pointer,
+            origin: [x, y],
+            stretch,
+            moved: false,
+        }
+    }
+
+    fn stretched(self, x: i32, done: bool) -> Option<Stretch> {
+        let (width, fixed) = self.stretch?;
+        let delta = x - self.pointer[0];
+        let width = match fixed {
+            Fixed::Left(_) => width + delta,
+            Fixed::Right(_) => width - delta,
+        };
+        Some(Stretch {
+            width: width.max(1),
+            fixed,
+            done,
+        })
+    }
 }
 
 #[derive(Default)]
@@ -85,7 +124,7 @@ struct Pointer {
 }
 
 /// The menu's items, by their tag.
-const MENU: [(isize, DeskMenuAction); 8] = [
+const MENU: [(isize, DeskMenuAction); 10] = [
     (2, DeskMenuAction::Topmost),
     (3, DeskMenuAction::Locked),
     (4, DeskMenuAction::Settings),
@@ -94,6 +133,8 @@ const MENU: [(isize, DeskMenuAction); 8] = [
     (11, DeskMenuAction::LookPanel(DeskStyle::Curves)),
     (12, DeskMenuAction::LookPanel(DeskStyle::Gauges)),
     (13, DeskMenuAction::LookStrip),
+    (14, DeskMenuAction::LookPanel(DeskStyle::Tiles)),
+    (15, DeskMenuAction::LookPanel(DeskStyle::Matrix)),
 ];
 const OPEN: isize = 1;
 
@@ -125,16 +166,29 @@ define_class!(
             false
         }
 
+        #[unsafe(method(resetCursorRects))]
+        fn reset_cursor_rects(&self) {
+            if !STRETCHABLE.load(Ordering::Relaxed) {
+                return;
+            }
+            let bounds = self.bounds();
+            let mut edge = bounds;
+            edge.size.width = f64::from(EDGE);
+            // Available on versions of macOS predating the frame cursors.
+            #[allow(deprecated)]
+            let cursor = NSCursor::resizeLeftRightCursor();
+            self.addCursorRect_cursor(edge, &cursor);
+            edge.origin.x += bounds.size.width - edge.size.width;
+            self.addCursorRect_cursor(edge, &cursor);
+        }
+
         #[unsafe(method(mouseDown:))]
         fn mouse_down(&self, event: &NSEvent) {
             self.pressed();
             if let Some(window) = self.window() {
-                let [x, y, ..] = panel::rect(&window);
-                self.ivars().press.set(Some(Press {
-                    pointer: panel::at(event),
-                    origin: [x, y],
-                    moved: false,
-                }));
+                self.ivars().press.set(Some(Press::new(
+                    panel::at(event), panel::rect(&window), STRETCHABLE.load(Ordering::Relaxed)
+                )));
             }
         }
 
@@ -147,6 +201,10 @@ define_class!(
         fn mouse_up(&self, event: &NSEvent) {
             match self.ivars().press.take() {
                 Some(press) if press.moved => {
+                    if let Some(stretch) = press.stretched(panel::at(event)[0], true) {
+                        emit(DesktopMonitorEvent::Stretch(stretch));
+                        return;
+                    }
                     if let Some(window) = self.window() {
                         let [x, y, ..] = panel::rect(&window);
                         *PREFERRED.lock().unwrap() = Some([x, y]);
@@ -255,6 +313,10 @@ impl PointerView {
         }
         press.moved = true;
         self.ivars().press.set(Some(press));
+        if let Some(stretch) = press.stretched(x, false) {
+            emit(DesktopMonitorEvent::Stretch(stretch));
+            return;
+        }
         // Inside the work area of the display under the pointer.
         let Some(screen) = panel::nearest(&panel::screens(), x, y) else {
             return;
@@ -365,10 +427,14 @@ impl PointerView {
             (DeskLayout::Panel, DeskStyle::List) => 10,
             (DeskLayout::Panel, DeskStyle::Curves) => 11,
             (DeskLayout::Panel, DeskStyle::Gauges) => 12,
+            (DeskLayout::Panel, DeskStyle::Tiles) => 14,
+            (DeskLayout::Panel, DeskStyle::Matrix) => 15,
         };
         // How it looks: a panel in one of its styles, or a strip.
         let looks = NSMenu::new(marker);
         for (tag, title) in [
+            (14, tr!("components.desktop.menu.tiles")),
+            (15, tr!("components.desktop.menu.matrix")),
             (10, tr!("components.desktop.menu.list")),
             (11, tr!("components.desktop.menu.curves")),
             (12, tr!("components.desktop.menu.gauges")),
@@ -591,6 +657,45 @@ pub fn resized(x: i32, y: i32, old_width: i32, width: i32, height: i32) -> (i32,
     inside(kept, y, width, height, screen.work)
 }
 
+/// Hold the opposite edge while resizing unless that would leave the screen.
+pub(crate) fn stretched(x: i32, y: i32, width: i32, height: i32) -> (i32, i32) {
+    let (left, top) = panel::nearest(&panel::screens(), x + width / 2, y)
+        .map_or((x, y), |screen| inside(x, y, width, height, screen.work));
+    *PREFERRED.lock().unwrap() = Some([left, top]);
+    (left, top)
+}
+
+pub(crate) fn set_framed(handle: WindowHandle, solid: bool) {
+    if let Some(window) = panel::native(handle) {
+        window.setHasShadow(solid);
+    }
+}
+
+pub(crate) fn client(handle: WindowHandle) -> Option<(i32, i32)> {
+    let window = panel::native(handle)?;
+    let [left, top, right, bottom] = panel::rect(&window);
+    Some((right - left, bottom - top))
+}
+
+/// AppKit uses points, so only the user's selected zoom belongs here.
+pub(crate) fn client_size(width: f32, height: f32, zoom: f32) -> (i32, i32) {
+    (
+        (width * zoom).round() as i32,
+        (height * zoom).round() as i32,
+    )
+}
+
+/// Refit a window shrunk by the system after a display change. Avoid a
+/// redraw loop when the system insists on a different size.
+pub(crate) fn lost_size(
+    client: Option<(i32, i32)>,
+    wanted: (i32, i32),
+    since: Option<std::time::Duration>,
+) -> bool {
+    client.is_some_and(|size| size != wanted)
+        && since.is_none_or(|elapsed| elapsed >= std::time::Duration::from_secs(2))
+}
+
 /// The window lies inside its display's work area.
 pub(crate) fn on_screen(window: WindowHandle) -> bool {
     panel::native(window).is_some_and(|window| {
@@ -610,6 +715,7 @@ pub(crate) fn show(
     y: i32,
     width: i32,
     height: i32,
+    present: bool,
 ) {
     LOCKED.store(monitor.locked, Ordering::Relaxed);
     let Some(window) = panel::native(window) else {
@@ -623,8 +729,11 @@ pub(crate) fn show(
     panel::on_every_space(&window, monitor.topmost);
     window.setLevel(level);
     window.setIgnoresMouseEvents(monitor.click_through);
+    if STRETCHABLE.swap(monitor.stretches(), Ordering::Relaxed) != monitor.stretches() {
+        window.resetCursorRects();
+    }
     window.setAlphaValue(f64::from(monitor.opacity.clamp(10, 100)) / 100.);
-    panel::place(&window, x, y, width, height);
+    panel::place(&window, x, y, width, height, present);
 }
 
 /// The window's top-left corner.
@@ -642,6 +751,34 @@ pub(crate) fn visible(window: WindowHandle) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{Spot, inside, placed};
+
+    #[test]
+    fn dragging_either_edge_keeps_the_opposite_edge_in_points() {
+        let rect = [-500, 30, -200, 90];
+        let left = super::Press::new([-497, 50], rect, true);
+        let right = super::Press::new([-202, 50], rect, true);
+        let a = left.stretched(-557, false).unwrap();
+        let b = right.stretched(-142, true).unwrap();
+        assert_eq!(a.fixed.left(a.width), -560);
+        assert_eq!(b.fixed.left(b.width), -500);
+        assert_eq!(a.width, b.width);
+        assert!(!a.done && b.done);
+        assert!(super::Press::new([-497, 50], rect, false).stretch.is_none());
+        assert!(super::Press::new([-480, 50], rect, true).stretch.is_none());
+        assert_eq!(super::client_size(300., 50., 1.2), (360, 60));
+    }
+
+    #[test]
+    fn refitting_a_shrunken_window_is_bounded() {
+        use std::time::Duration;
+        assert!(super::lost_size(Some((295, 60)), (300, 60), None));
+        assert!(!super::lost_size(
+            Some((295, 60)),
+            (300, 60),
+            Some(Duration::from_secs(1))
+        ));
+        assert!(!super::lost_size(Some((300, 60)), (300, 60), None));
+    }
 
     #[test]
     fn a_reconnected_display_recovers_the_preferred_position_until_dragged() {

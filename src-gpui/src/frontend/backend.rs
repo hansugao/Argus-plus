@@ -152,7 +152,14 @@ impl Desktop {
                         meta,
                     },
                 );
-                self.complete(id, result, window, cx);
+                if window.window_handle() == self.main_window {
+                    self.complete(id, result, window, cx);
+                } else {
+                    self.in_main(
+                        move |this, window, cx| this.complete(id, result, window, cx),
+                        cx,
+                    );
+                }
             }
             DispatchOutcome::Deferred(task) => {
                 self.next_request += 1;
@@ -165,10 +172,15 @@ impl Desktop {
                         meta,
                     },
                 );
-                cx.spawn_in(window, async move |this, cx| {
+                // The answer comes through the main window: the one the
+                // command was asked in may have closed by then.
+                let main = self.main_window;
+                cx.spawn(async move |this, cx| {
                     let result = task.await;
-                    let _ = this.update_in(cx, |this, window, cx| {
-                        this.complete(id, result, window, cx);
+                    let _ = main.update(cx, |_, window, cx| {
+                        let _ = this.update(cx, |this, cx| {
+                            this.complete(id, result, window, cx);
+                        });
                     });
                 })
                 .detach();
@@ -578,6 +590,7 @@ impl Desktop {
                 HostEvent::LanguageChanged => {
                     changed = true;
                     self.restyle_monitors(cx);
+                    self.restyle_editor(cx);
                     #[cfg(target_os = "macos")]
                     crate::platform::rebuild_app_menu(cx);
                 }
@@ -809,6 +822,7 @@ impl Desktop {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.notify_editor(cx);
         let status_only = matches!(
             self.nav.page,
             Page::Services
@@ -1391,9 +1405,6 @@ impl Desktop {
                     .queries
                     .insert(self.nav.page, self.process.query.clone());
                 self.nav.page = page;
-                if page != Page::Components && self.overlay.color_picker.is_some() {
-                    self.close_color_picker(true, window, cx);
-                }
                 self.table_chrome.table = self
                     .table_chrome
                     .tables
@@ -2185,13 +2196,7 @@ impl Desktop {
             "historyFrom" | "historyTo" | "historySearch" | "historyReadingSearch" => {
                 self.history_input_drawn(key)
             }
-            "componentsSearch" | "taskbarOffset" => self.nav.page == Page::Components,
-            pages::components::HEX_INPUT_KEY => {
-                self.nav.page == Page::Components && self.overlay.color_picker.is_some()
-            }
-            pages::components::NAME_BOX => {
-                self.nav.page == Page::Components && self.monitors.naming.is_some()
-            }
+            "componentsSearch" => self.nav.page == Page::Components,
             _ if key.starts_with("limit-") => self.nav.page == Page::Components,
             // Settings search (`settingsSearch`), appearance boxes, proxy and rule drafts.
             _ => self.nav.page == Page::Settings,

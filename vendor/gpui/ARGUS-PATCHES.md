@@ -2,6 +2,8 @@
 
 On macOS, `Window::dispatch_event` records the pointer leaving the window even if AppKit sends only `mouseExited:` (`leave_macos_window` in `src/window/argus_platform.rs`). A redraw clears cached hover fills and subsequent hit tests use the exit position. Otherwise a redraw could restore the previous hover and pause process sorting again. See the `view_replay` and Mac hidden-window tests.
 
+The Mac desktop monitor uses `Window::set_panel_zoom` in `src/window/argus_platform.rs`. On every size or display change, `panel_geometry` divides the panel's viewport by its zoom and multiplies its raster scale by the same amount. The backing surface keeps its native size. Only display-only panels can use this method. The monitor's AppKit overlay handles pointer input in points with hit rectangles supplied by the monitor.
+
 On macOS, `AtlasState::get_or_insert_with` repeats the edge pixels around images and SVG icons with `bordered` in `src/platform/argus_atlas.rs`. Metal's linear filter can otherwise pick up neighboring tiles when scaling or positioning a sprite between pixels. The tile returned to the renderer covers the raster alone. See the `atlas_borders` test. Remove this patch when `gpui_platform_apple` clamps texture coordinates to individual tiles.
 
 `register_windows_graphics_filter` in `src/platform/argus_graphics.rs` lets the host check a hardware adapter's DXGI vendor ID, device ID and LUID before device creation. Without a filter, all adapters are allowed. `request_windows_opaque_window` selects the HWND path before window creation and respects a window mode already chosen by `windows_opaque_window_requested`.

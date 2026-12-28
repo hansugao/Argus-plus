@@ -23,6 +23,7 @@ pub enum Device {
     Cpu,
     Memory,
     Gpu,
+    Npu,
     Disk,
     Network,
 }
@@ -40,6 +41,7 @@ impl Device {
             | Metric::GpuClock
             | Metric::GpuPower
             | Metric::GpuFan => Self::Gpu,
+            Metric::Npu => Self::Npu,
             Metric::Disk | Metric::DiskActive | Metric::DiskTemperature => Self::Disk,
             Metric::Network => Self::Network,
             Metric::BoardFan | Metric::Battery | Metric::BatteryPower | Metric::Uptime => {
@@ -54,6 +56,7 @@ impl Device {
             Self::Cpu => "cpu",
             Self::Memory => "memory",
             Self::Gpu => "gpu",
+            Self::Npu => "npu",
             Self::Disk => "disk",
             Self::Network => "network",
         }
@@ -78,6 +81,7 @@ impl Device {
             Self::Cpu => Metric::Cpu,
             Self::Memory => Metric::Memory,
             Self::Gpu => Metric::Gpu,
+            Self::Npu => Metric::Npu,
             Self::Disk => Metric::DiskActive,
             Self::Network => Metric::Network,
         }
@@ -90,7 +94,7 @@ impl Device {
         match self {
             Self::Cpu => Some([f64::from(p.cpu), 0.]),
             Self::Memory => Some([p.private_ws as f64, 0.]),
-            Self::Gpu => None,
+            Self::Gpu | Self::Npu => None,
             Self::Disk => match (p.disk_read, p.disk_write) {
                 (None, None) => None,
                 (read, write) => Some([read.unwrap_or(0) as f64, write.unwrap_or(0) as f64]),
@@ -196,6 +200,13 @@ pub fn busiest_of(snapshot: &Snapshot, reading: &Reading, device: Device, count:
 /// busiest first, and how many other processes use it and how much. The
 /// idle processor's process counts for none.
 pub fn busiest(processes: &[ProcessRow], device: Device, count: usize) -> Busiest {
+    // The Neural Engine reports only a chip-wide reading.
+    if device == Device::Npu {
+        return Busiest {
+            unknown: true,
+            ..Default::default()
+        };
+    }
     if device == Device::Gpu {
         return gpu_busiest(processes, None, count);
     }
@@ -488,7 +499,7 @@ pub fn summary(
             Device::Memory => &[Metric::MemoryUsed],
             Device::Gpu => &[Metric::GpuTemperature, Metric::GpuPower],
             Device::Disk => &[Metric::Disk, Metric::DiskTemperature],
-            Device::Network => &[],
+            Device::Network | Device::Npu => &[],
         }
         .iter()
         .map(|metric| at(*metric)),
@@ -557,6 +568,14 @@ pub fn summary(
             ],
             "memory".into(),
         ),
+        Device::Npu => {
+            let n = monitor_projection::selected_npu(snapshot, reading.device.as_deref());
+            (
+                n.map(|n| n.name.clone()).unwrap_or_default(),
+                Vec::new(),
+                page(n.map(|n| format!("npu:{}", n.id))),
+            )
+        }
         Device::Gpu => {
             let gpus = monitor_projection::devices(Some(snapshot), "gpu");
             let key = reading

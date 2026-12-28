@@ -4,6 +4,31 @@
 use super::*;
 
 impl Window {
+    /// Zoom a display-only panel whose input is handled by a native view.
+    /// Unlike content zoom, this leaves platform events in screen coordinates.
+    /// The panel owner maps its hit rectangles back into that space.
+    #[cfg(target_os = "macos")]
+    pub fn set_panel_zoom(&mut self, zoom: f32, cx: &mut App) {
+        if zoom.is_finite() && zoom > 0. && zoom != self.panel_zoom {
+            self.panel_zoom = zoom;
+            self.bounds_changed(cx);
+        }
+    }
+
+    /// Rasterize at the target density so text stays sharp at every zoom.
+    pub(super) fn panel_geometry(&self) -> (f32, Size<Pixels>) {
+        let scale = self.platform_window.scale_factor();
+        let viewport = self.platform_window.content_size();
+        if self.panel_zoom == 1. {
+            return (scale, viewport);
+        }
+        let zoom = self.panel_zoom;
+        (
+            scale * zoom,
+            size(viewport.width / zoom, viewport.height / zoom),
+        )
+    }
+
     /// AppKit can send mouseExited: without a final mouseMoved:. Keep the
     /// exit position for later hit tests. A covered window can receive an
     /// exit within its own bounds, which must also clear the hover.
@@ -22,9 +47,7 @@ impl Window {
 
     /// Notify position observers without invalidating unchanged local geometry.
     pub(super) fn position_changed(&mut self, cx: &mut App) {
-        if self.scale_factor != self.platform_window.scale_factor()
-            || self.viewport_size != self.platform_window.content_size()
-        {
+        if (self.scale_factor, self.viewport_size) != self.panel_geometry() {
             self.bounds_changed(cx);
             return;
         }

@@ -112,6 +112,7 @@ pub enum Tone {
     Cpu,
     Memory,
     Gpu,
+    Npu,
     Disk,
     Network,
     Battery,
@@ -629,6 +630,8 @@ pub struct Look {
     /// interface's monitor opacities.
     pub opacity: u8,
     pub font_weight: u16,
+    /// What the pointer is on lights up, as resting there opens its card.
+    pub card: bool,
 }
 
 impl Default for Look {
@@ -643,6 +646,7 @@ impl Default for Look {
             value_color: [0x1F, 0x9D, 0x55],
             opacity: 100,
             font_weight: 0,
+            card: true,
         }
     }
 }
@@ -659,6 +663,7 @@ impl From<&TaskbarMonitor> for Look {
             value_color: parse_hex_color(&monitor.value_color).unwrap_or([0x1F, 0x9D, 0x55]),
             opacity: monitor.opacity,
             font_weight: monitor.font_weight,
+            card: monitor.card,
         }
     }
 }
