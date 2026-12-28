@@ -1477,7 +1477,9 @@ mod tests {
             let mut rec = HistoryRecorder::new(dir.clone());
             rec.set_compression(compressed);
             rec.boot = Some(12345);
-            rec.record_with_clock(&snapshot(midnight - 60_000, 1., vec![]), || 100_000);
+            let mut sample = snapshot(midnight - 60_000, 1., vec![]);
+            sample.system.memory_pressure = Some(crate::system::MemoryPressure::Normal);
+            rec.record_with_clock(&sample, || 100_000);
             if restart {
                 // Crash without a stop marker, then open before the first
                 // snapshot as HistoryRecorder::start does on the same boot.

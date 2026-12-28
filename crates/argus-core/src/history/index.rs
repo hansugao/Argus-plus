@@ -87,6 +87,10 @@ impl<'de> serde::Deserialize<'de> for Gap {
     }
 }
 pub(super) fn gap(a: Stamp, b: Stamp) -> Option<Gap> {
+    gap_from((a, true), b)
+}
+
+pub(super) fn gap_from((a, tracks_pauses): (Stamp, bool), b: Stamp) -> Option<Gap> {
     let from = a.ts.checked_add(a.span)?;
     if b.ts <= from {
         return None;
@@ -124,7 +128,7 @@ pub(super) fn gap(a: Stamp, b: Stamp) -> Option<Gap> {
         // A display can stay off while the recorder is alive and the
         // awake clock keeps advancing. Both Mac recording formats mark
         // each new session, so this inference works for either one.
-        let paused = a.stop == 0 && b.stop != 1 && continuous;
+        let paused = tracks_pauses && a.stop == 0 && b.stop != 1 && continuous;
         if elapsed <= MAX_CADENCE_MS || paused {
             "unknown"
         } else {
@@ -290,8 +294,17 @@ impl Index {
     pub(super) fn gap_start(&self) -> Option<Stamp> {
         self.edges.map(|e| e[0]).or(self.first)
     }
-    pub(super) fn gap_end(&self) -> Option<Stamp> {
-        self.edges.map(|e| e[1]).or(self.last)
+    pub(super) fn gap_end(&self) -> Option<(Stamp, bool)> {
+        let last = self.edges.map(|e| e[1]).or(self.last)?;
+        Some((last, self.tracks_pauses()))
+    }
+
+    /// The older Windows v3 and v4 records predate sampling pauses.
+    /// Keep their original interpretation of long gaps. A Mac also
+    /// writes v3 and v4, distinguished by its memory pressure reading.
+    fn tracks_pauses(&self) -> bool {
+        matches!(self.version, VERSION | MINUTE_VERSION)
+            || self.catalog.by_key.contains_key("memPressure")
     }
 
     /// The next start may be the only boundary remaining after a crash.
@@ -310,7 +323,7 @@ impl Index {
     /// Takes `s` as the day's next frame, noting the gap before it.
     pub(super) fn push_stamp(&mut self, s: Stamp) {
         if let Some(prev) = self.last
-            && let Some(g) = gap(prev, s)
+            && let Some(g) = gap_from((prev, self.tracks_pauses()), s)
         {
             self.gaps.push(g);
         }
