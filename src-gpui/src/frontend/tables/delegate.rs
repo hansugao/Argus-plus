@@ -315,15 +315,19 @@ impl TableDelegate for NativeTable {
                 .borrow_mut()
                 .clear();
         }
-        // A search narrows the process list: an accent header with the card's
-        // accent ring (`.workspace.filtered .thead`), rounded into the card's
-        // corner, and the right one too while the details are closed.
+        // When a search filters the process list, tint the header with the
+        // card's accent ring, rounded into the card's top corners (including
+        // the right corner unless the list ends at the details pane).
         let filtered = (self.page == Page::Processes)
             .then(|| self.owner.upgrade())
             .flatten()
             .map(|owner| {
                 let app = owner.read(cx);
-                (app.process.searching(), app.details_shown())
+                let charts = &app.charts;
+                (
+                    app.process.searching(),
+                    charts.pane_fade.beside(&charts.live_motions),
+                )
             });
         let p = Palette::current(cx);
         let now = Instant::now();

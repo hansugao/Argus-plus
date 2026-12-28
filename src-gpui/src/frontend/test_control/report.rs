@@ -256,10 +256,17 @@ impl Desktop {
                 "headings": self.process.rows.iter().filter(|row| row.section.is_some() && row.user.is_none()).map(|row| json!({"key": row.key, "title": row.title, "count": row.entry_count(), "expanded": row.expanded})).collect::<Vec<_>>(),
             });
             // The details pane's saved mode, and whether it shows now: a
-            // hidden one shows for a row whose details were asked for.
+            // hidden one shows for a row whose details were asked for. What
+            // it is about and how opaque, while it takes its place: it keeps
+            // both until it has faded out.
+            let fade = &self.charts.pane_fade;
             layout["details"] = json!({
                 "mode": self.process.details_mode.key(),
                 "shown": self.details_shown(),
+            });
+            layout["detailsFade"] = json!({
+                "opacity": fade.pane_opacity(),
+                "subject": fade.subject().map(|subject| subject.id().to_owned()),
             });
             // The rows picked together with the selected one (`picks`).
             layout["pickedRows"] = json!(
