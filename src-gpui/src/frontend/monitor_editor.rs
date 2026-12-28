@@ -366,8 +366,7 @@ impl Desktop {
         if self.editor.motions.active() {
             window.request_animation_frame();
         }
-        div()
-            .id("monitor-editor")
+        super::tool_window::frame("monitor-editor", self.editor.grabbed.clone())
             .size_full()
             .flex()
             .flex_col()
@@ -378,9 +377,6 @@ impl Desktop {
             .line_height(theme::line_height())
             .track_focus(focus)
             .on_key_down(cx.listener(Self::editor_key))
-            .when(theme::mac(), |root| {
-                root.child(caption::window_mover(self.editor.grabbed.clone()))
-            })
             .child(title)
             .child(toolbar)
             .child(body.flex_1().min_h_0())

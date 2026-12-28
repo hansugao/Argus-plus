@@ -2,6 +2,20 @@
 //! monitors' editor open the same way.
 use super::*;
 
+/// The secondary window owns its own frame controls. In particular a
+/// Close command here must never hide or quit the main application.
+pub(super) fn frame(id: &'static str, grabbed: caption::Grab) -> Stateful<Div> {
+    let root = div().id(id).when(theme::mac(), |root| {
+        root.child(caption::window_mover(grabbed))
+    });
+    #[cfg(target_os = "macos")]
+    let root = root
+        .on_action(|_: &crate::platform::CloseWindow, window, _| window.remove_window())
+        .on_action(|_: &crate::platform::MinimizeWindow, window, _| window.minimize_window())
+        .on_action(|_: &crate::platform::ZoomWindow, window, _| window.zoom_window());
+    root
+}
+
 /// What tells one tool's window from another as it opens.
 pub(in crate::frontend) struct ToolWindow {
     /// Its size at first and the least it can be made, at an interface scale
@@ -96,7 +110,15 @@ impl Desktop {
         }
         let owner = cx.weak_entity();
         let made = gpui_kit::open_window(options, cx, move |window, cx| {
-            let view = cx.new(|cx| view(owner.clone(), cx.focus_handle()));
+            let view = cx.new(|cx| {
+                let focus = cx.focus_handle();
+                // Removing a focused text field (e.g. leaving Add Program)
+                // must not route the next window command to the main view.
+                let fallback = focus.clone();
+                cx.on_focus_lost(window, move |_, window, cx| fallback.focus(window, cx))
+                    .detach();
+                view(owner.clone(), focus)
+            });
             let _ = owner.update(cx, |this, cx| opened(this, &view, window, cx));
             if test {
                 window.bounds_changed(cx);

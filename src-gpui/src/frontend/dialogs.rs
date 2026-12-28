@@ -36,6 +36,41 @@ pub(super) use widgets::{Handler, ToastKind};
 /// ending one takes effect at once (issue #414).
 pub(in crate::frontend) const CONFIRM_END: &str = "confirmEndProcess";
 
+/// A shared runtime or several different programs with the same file name.
+/// A rule applies to all of them, even ones started from another path.
+pub(in crate::frontend) fn broad_rule(processes: &[argus_core::ProcessRow], name: &str) -> bool {
+    let lower = name.to_lowercase();
+    if SHARED_HOSTS.contains(&lower.as_str())
+        || (cfg!(target_os = "macos")
+            && matches!(
+                lower.as_str(),
+                "node"
+                    | "python"
+                    | "python3"
+                    | "ruby"
+                    | "perl"
+                    | "java"
+                    | "dotnet"
+                    | "sh"
+                    | "zsh"
+                    | "bash"
+                    | "fish"
+                    | "pwsh"
+                    | "osascript"
+                    | "xpcproxy"
+            ))
+    {
+        return true;
+    }
+    let mut paths = processes
+        .iter()
+        .filter(|p| model::same_executable_name(&p.name, name))
+        .map(|p| p.path.as_deref().unwrap_or_default());
+    paths
+        .next()
+        .is_some_and(|first| paths.any(|path| path != first))
+}
+
 impl Desktop {
     pub(in crate::frontend) fn open_selected_action(
         &mut self,
@@ -188,7 +223,7 @@ impl Desktop {
                 return;
             }
             "rule" => {
-                self.set_settings_section("rules", window, cx);
+                self.open_rules(rules::Show::Rules, window, cx);
                 return;
             }
             "proxy" => {

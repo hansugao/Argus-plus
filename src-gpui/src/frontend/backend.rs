@@ -233,8 +233,7 @@ impl Desktop {
         match held {
             settings_edit::Held::Same => {}
             settings_edit::Held::Rule(id) => {
-                self.nav.focus_rule = Some((id, Instant::now()));
-                cx.notify();
+                self.open_rules(rules::Show::Rule(id), window, cx);
             }
             settings_edit::Held::Open(name) => self.add_rule_for(&name, window, cx),
         }
@@ -447,6 +446,9 @@ impl Desktop {
                 if let Some(key) = pending.cache.as_ref() {
                     self.held.keep(key, &reply);
                 }
+                if settings || pending.cache == Some(Answer::RuleStats) {
+                    self.notify_rules(cx);
+                }
                 if let PendingCommand::WatchProcess { op } = &pending.command {
                     self.perf.watch_error = None;
                     self.held.keep(&Answer::ProcessWatch, &reply);
@@ -591,6 +593,7 @@ impl Desktop {
                     changed = true;
                     self.restyle_monitors(cx);
                     self.restyle_editor(cx);
+                    self.restyle_rules(cx);
                     #[cfg(target_os = "macos")]
                     crate::platform::rebuild_app_menu(cx);
                 }
@@ -812,9 +815,7 @@ impl Desktop {
     }
 
     /// List data arrives through its own command/row notifications. A sample
-    /// only changes the uncached status bar on these pages. Settings also read
-    /// sensor state and live process icons for rules, so the page is drawn
-    /// again there, as on the pages that show the sample. Only a change of
+    /// only changes the uncached status bar on these pages. Only a change of
     /// sensor state, an open dialog, menu or drag, and a hidden window draw
     /// everything.
     pub(in crate::frontend) fn notify_snapshot(
@@ -824,6 +825,7 @@ impl Desktop {
         cx: &mut Context<Self>,
     ) {
         self.notify_editor(cx);
+        self.notify_rules(cx);
         let status_only = matches!(
             self.nav.page,
             Page::Services
@@ -832,8 +834,8 @@ impl Desktop {
                 | Page::Components
                 | Page::About
                 | Page::History
-        ) || (self.nav.page == Page::Settings
-            && self.held.settings.rules.is_empty());
+                | Page::Settings
+        );
         let visible = self.host.get_window("main").is_some_and(|window| {
             window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(false)
         });
@@ -2251,7 +2253,7 @@ impl Desktop {
             }
             "componentsSearch" => self.nav.page == Page::Components,
             _ if key.starts_with("limit-") => self.nav.page == Page::Components,
-            // Settings search (`settingsSearch`), appearance boxes, proxy and rule drafts.
+            // Settings search (`settingsSearch`), appearance boxes and proxy drafts.
             _ => self.nav.page == Page::Settings,
         }
     }

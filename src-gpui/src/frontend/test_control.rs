@@ -157,6 +157,7 @@ impl Desktop {
         let name = control["in"].as_str().unwrap_or_default();
         let handle = match name {
             "editor" => self.editor.window(),
+            "rules" => self.rules.window(),
             _ => panic!("in: no window {name}"),
         };
         let Some(handle) = handle else {
@@ -170,7 +171,11 @@ impl Desktop {
                     this.control_forms(&control, window, cx);
                     this.control_pointer(&control, window, cx);
                     this.control_keys(&control, window, cx);
-                    this.notify_editor(cx);
+                    if control["in"].as_str() == Some("rules") {
+                        this.notify_rules(cx);
+                    } else {
+                        this.notify_editor(cx);
+                    }
                 });
             });
         });

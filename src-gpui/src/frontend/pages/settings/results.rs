@@ -425,7 +425,14 @@ impl Desktop {
                 );
             }
             "history_open_dir" => self.notify_toast(ToastKind::Error, message.to_owned()),
-            "set_rules" => self.notify_toast(ToastKind::Error, wrapped("settings.rules.error")),
+            "set_rules" => {
+                let message = wrapped("settings.rules.error");
+                if self.rules.window().is_some() {
+                    self.rules_refused(message, cx);
+                } else {
+                    self.notify_toast(ToastKind::Error, message);
+                }
+            }
             "set_update_settings" | "set_whats_new" | "set_update_notify" => {
                 self.notify_toast(ToastKind::Error, wrapped("settings.update.error"))
             }

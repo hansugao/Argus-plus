@@ -39,6 +39,7 @@ mod menu {
             MinimizeWindow,
             ZoomWindow,
             RunTask,
+            NewProcessRule,
             TogglePause,
         ]
     );
@@ -49,9 +50,9 @@ mod menu {
     pub struct OpenPage(pub usize);
 }
 
+pub(crate) use menu::{CloseWindow, MinimizeWindow, NewProcessRule, ZoomWindow};
 use menu::{
-    CloseWindow, HideApp, HideOthers, MinimizeWindow, OpenPage, QuitApp, RunTask, ShowAbout,
-    ShowAll, ShowSettings, TogglePause, ZoomWindow,
+    HideApp, HideOthers, OpenPage, QuitApp, RunTask, ShowAbout, ShowAll, ShowSettings, TogglePause,
 };
 
 /// Whether an appearance AppKit reports is one of its dark ones.
@@ -148,6 +149,7 @@ fn install_app_integration(host: &Host, cx: &mut App) {
         KeyBinding::new("cmd-h", HideApp, None),
         KeyBinding::new("cmd-alt-h", HideOthers, None),
         KeyBinding::new("cmd-n", RunTask, None),
+        KeyBinding::new("cmd-n", NewProcessRule, Some("ProcessRules")),
     ]);
     const NUMBER_KEYS: [&str; Page::ALL.len()] = [
         "cmd-1", "cmd-2", "cmd-3", "cmd-4", "cmd-5", "cmd-6", "cmd-7", "cmd-8", "cmd-9",

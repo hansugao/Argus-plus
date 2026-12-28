@@ -16,7 +16,10 @@ impl Desktop {
             // A dialog's fields, or the page's own boxes (`historyReadingSearch`).
             for (key, value) in fields {
                 // The editor keeps what is typed as it is typed.
-                let kept = self.editor.text_box(key);
+                let kept = self
+                    .editor
+                    .text_box(key)
+                    .or_else(|| self.rules.text_box(key));
                 let input = self
                     .overlay
                     .forms

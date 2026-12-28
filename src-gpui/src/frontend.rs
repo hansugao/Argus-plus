@@ -49,6 +49,7 @@ mod regions;
 mod release_notes;
 mod reorder;
 mod row_click;
+mod rules;
 mod scrollbar;
 mod search_suggest;
 mod sensor_hint;
@@ -442,6 +443,7 @@ struct Desktop {
     monitors: monitors::Monitors,
     /// The monitors' editor (`monitor_editor`).
     editor: monitor_editor::Editor,
+    rules: rules::Rules,
 
     // ---- Seven inline UI sub-structs (zero extra Entity<T> allocations) ----
     process: state::ProcessPageState,
@@ -576,6 +578,7 @@ impl Desktop {
             tray: tray::Flyouts::default(),
             monitors: monitors::Monitors::default(),
             editor: monitor_editor::Editor::default(),
+            rules: rules::Rules::default(),
             process: state::ProcessPageState {
                 view,
                 treemap_mode,
@@ -728,7 +731,6 @@ impl Desktop {
                 ticks: 0,
                 located: None,
                 name_marks_open: false,
-                focus_rule: None,
                 about_epoch: None,
                 update_check: Default::default(),
                 settings_epoch: None,

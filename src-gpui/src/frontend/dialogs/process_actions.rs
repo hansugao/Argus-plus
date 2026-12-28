@@ -428,7 +428,7 @@ impl Desktop {
         }
     }
 
-    /// Opens Settings on the rule for `name`, creating one first.
+    /// Opens the rules window on the rule for `name`, creating one first.
     pub(in crate::frontend) fn add_rule_for(
         &mut self,
         name: &str,
@@ -448,14 +448,12 @@ impl Desktop {
                 window,
                 cx,
             );
-            self.set_settings_section("rules", window, cx);
             return;
         }
         let rule =
             crate::frontend::backend::settings_edit::rule_for(&self.held.settings.rules, name);
         if let Some(id) = rule.map(|rule| rule.id.clone()) {
-            self.nav.focus_rule = Some((id, Instant::now()));
-            self.set_settings_section("rules", window, cx);
+            self.open_rules(rules::Show::Rule(id), window, cx);
             return;
         }
         let Some(snapshot) = self.snapshot.as_ref() else {
@@ -467,48 +465,26 @@ impl Desktop {
             .filter(|p| model::same_executable_name(&p.name, name))
             .collect::<Vec<_>>();
         let process = same.first().copied().cloned();
-        let broad = SHARED_HOSTS.contains(&name.to_ascii_lowercase().as_str())
-            || same
-                .iter()
-                .map(|p| p.path.as_deref().unwrap_or("").to_lowercase())
-                .collect::<HashSet<_>>()
-                .len()
-                > 1;
+        let broad = broad_rule(&snapshot.processes, name);
         let display = name_of(&same).unwrap_or_else(|| name.to_owned());
         let name = name.to_owned();
         let create = move |this: &mut Desktop, window: &mut Window, cx: &mut Context<Desktop>| {
-            let id = format!(
-                "native-{}",
-                std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .unwrap_or_default()
-                    .as_nanos()
-            );
             let priority = process
                 .as_ref()
                 .and_then(model::priority_class)
                 .filter(|p| *p != "normal" && PRIORITIES.contains(p))
                 .and_then(|p| serde_json::from_value(json!(p)).ok());
             let rule = argus_core::rules::ProcessRule {
-                id: id.clone(),
-                name: name.clone(),
-                enabled: true,
                 priority,
                 efficiency: if process.as_ref().is_some_and(|p| p.efficiency) {
                     Some(true)
                 } else {
                     None
                 },
+                ..rules::new_rule(name.clone())
             };
-            // Shown once saved; a rule the program has by then is shown
-            // instead.
-            this.nav.focus_rule = Some((id, Instant::now()));
-            this.edit_settings(
-                crate::frontend::backend::settings_edit::add_rule(rule),
-                window,
-                cx,
-            );
-            this.set_settings_section("rules", window, cx);
+            this.add_rule(rule, cx);
+            this.open_rules(rules::Show::Rules, window, cx);
         };
         if broad {
             self.ask(
@@ -765,6 +741,22 @@ mod tests {
     // Named imports keep the glob-imported GPUI `test` macro out of scope.
     use super::breakable_path;
     use gpui_kit::gpui::LineWrapper;
+
+    #[test]
+    fn shared_rule_scope_includes_mac_interpreters_and_distinct_paths() {
+        use super::broad_rule;
+        let row = |path: &str| argus_core::ProcessRow {
+            name: "Éditeur".into(),
+            path: Some(path.into()),
+            ..Default::default()
+        };
+        #[cfg(target_os = "macos")]
+        assert!(broad_rule(&[], "Python3"));
+        let same = [row("/Applications/Éditeur"), row("/Applications/Éditeur")];
+        assert!(!broad_rule(&same, "éditeur"));
+        let different = [row("/Applications/Éditeur"), row("/opt/Éditeur")];
+        assert!(broad_rule(&different, "éditeur"));
+    }
 
     #[test]
     fn priority_warning_includes_partial_failure_cause_and_downgrade() {

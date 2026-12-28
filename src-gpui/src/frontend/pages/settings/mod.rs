@@ -84,8 +84,8 @@ pub(super) fn short_time(ms: i64) -> String {
 }
 
 impl Desktop {
-    /// Settings polls once on arrival; only the rule statistics and the
-    /// state of AI access follow.
+    /// Settings polls once on arrival and keeps AI access up to date.
+    /// The separate rules window requests its statistics while it is open.
     pub(in crate::frontend) fn poll_settings(
         &mut self,
         window: &mut Window,
@@ -114,13 +114,6 @@ impl Desktop {
             }
             self.read_plugins(window, cx);
         }
-        self.request(
-            crate::app_command::AppCommand::RuleStats,
-            Some(Answer::RuleStats),
-            crate::app_command::RequestMeta::default(),
-            window,
-            cx,
-        );
         self.request(
             crate::app_command::AppCommand::AiAccessStatus,
             Some(Answer::AiAccess),
@@ -167,15 +160,6 @@ impl Desktop {
             self.nav.located = None;
             changed = true;
         }
-        if self
-            .nav
-            .focus_rule
-            .as_ref()
-            .is_some_and(|(_, at)| at.elapsed() > Duration::from_millis(1600))
-        {
-            self.nav.focus_rule = None;
-            changed = true;
-        }
         changed
     }
 
@@ -184,7 +168,7 @@ impl Desktop {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        if self.nav.located.is_some() || self.nav.focus_rule.is_some() {
+        if self.nav.located.is_some() {
             window.request_animation_frame();
         }
         let pending_update = self.held.updates.get().is_some_and(|status| {
@@ -521,7 +505,7 @@ impl Desktop {
             }
             "data" => self.data_cards(&mut cards, window, cx),
             "ai" => self.ai_cards(&mut cards, window, cx),
-            "rules" => self.rule_cards(&mut cards, window, cx),
+            "rules" => cards.push(self.rules_setting(cx)),
             "update" => self.update_cards(&mut cards, window, cx),
             "transfer" => self.transfer_cards(&mut cards, cx),
             _ => {}

@@ -675,6 +675,7 @@ impl Desktop {
                     appearance::apply_scale(scale, window, cx)
                 });
                 self.restyle_editor(cx);
+                self.restyle_rules(cx);
                 cx.notify();
                 return;
             }

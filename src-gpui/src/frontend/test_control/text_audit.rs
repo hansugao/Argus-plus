@@ -40,7 +40,9 @@ impl Desktop {
             let hidden_fixture = self.options.test
                 && self.options.hidden
                 && self.options.fixture.is_some()
-                && (self.editor.window() == Some(other) || self.desk_window() == Some(other));
+                && (self.editor.window() == Some(other)
+                    || self.rules.window() == Some(other)
+                    || self.desk_window() == Some(other));
             if other != main
                 && other
                     .update(cx, |_, window, cx| {
