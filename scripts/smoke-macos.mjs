@@ -97,6 +97,35 @@ async function checkHistory() {
   assert.ok(!pan.follow && pan.view[0] < latest.view[0]);
   assert.equal(span(pan), span(latest));
   assert.equal((await key("end")).follow, true);
+
+  // A live row stays under the pointer as readings change. Leaving the
+  // window directly (without a final mouse move) must release it on Mac.
+  const preference = { "tableSort.history": { id: "cpu", desc: true }, holdOrderOnHover: true };
+  const refresh = async entries => {
+    const processes = entries.map(([name, pid, cpu]) => ({ name, pid, createTime: 1, cpu }));
+    const sample = { set: { "/processes": processes, "/system/processCount": processes.length } };
+    await inspect({ sample });
+    await inspect({ preference });
+    await audit("history-order-" + checks);
+    return (await inspect({ passive: true })).history;
+  };
+  await inspect({ pointerOutside: true });
+  const sorted = await refresh([["Editor", 110, 8], ["Reader", 111, 6], ["Worker", 112, 4]]);
+  assert.deepEqual(sorted.tableGroups, ["Editor", "Reader", "Worker"]);
+  assert.equal(sorted.heldOrder, false);
+  // Scroll the narrow fixture to the table before moving into its rows.
+  await inspect({ wheel: { x: 616, y: 176, pixels: -850, pixelsX: 0 } });
+  await audit("history-bottom");
+  await inspect({ pointer: { at: "history-columns", dx: -128, dy: 85, event: "hover" } });
+  await audit("history-hover");
+  const held = await refresh([["Editor", 110, 1], ["Worker", 112, 6], ["Player", 113, 9]]);
+  assert.deepEqual(held.tableGroups, ["Editor", "Worker", "Player"]);
+  assert.equal(held.heldOrder, true);
+  await inspect({ mouse: { type: "exit", x: -12, y: 363 }, passive: true });
+  await audit("history-order-released");
+  const released = await inspect({ passive: true });
+  assert.deepEqual(released.history.tableGroups, ["Player", "Worker", "Editor"]);
+  assert.equal(released.history.heldOrder, false);
 }
 
 async function checkOverview() {
