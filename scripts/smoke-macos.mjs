@@ -167,8 +167,15 @@ async function checkOverview() {
   await inspect({ keys: ["escape"] });
   await inspect({ navPosition: "side", navExpanded: true, preference: { vitalsMode: "auto" } });
   await audit("side-navigation");
+  const expanded = (await inspect({ passive: true })).sideNav;
+  assert.ok(expanded.visible && expanded.expanded);
   await drag("nav-splitter", { dx: -200 });
   await audit("side-navigation-collapsed");
+  const collapsed = (await inspect({ passive: true })).sideNav;
+  assert.ok(collapsed.visible && !collapsed.expanded && collapsed.width < expanded.width);
+  await drag("nav-splitter", { dx: 130 });
+  await audit("side-navigation-reopened");
+  assert.ok((await inspect({ passive: true })).sideNav.expanded);
   await inspect({ navPosition: "top", pointerOutside: true });
 }
 
@@ -380,6 +387,19 @@ async function checkListSearch() {
   assert.deepEqual(await titles("location:agent trigger:daily"), ["Sync"]);
   assert.deepEqual(await titles("location:loginItem enabled:false"), ["Editor"]);
   await toggleFirst("startup");
+  await inspect({ sort: "enabled", pointerOutside: true });
+  await audit("startup-sort");
+  const order = (await inspect({ passive: true })).processTree.titles;
+  assert.deepEqual(order, ["Backup", "Sync", "Editor"]);
+  await inspect({ pointer: { event: "hover", at: "row:0" } });
+  const changed = startup.map((row, index) => index === 0 ? { ...row, enabled: false } : row);
+  const held = (await inspect({ data: { startup: changed } })).processTree;
+  assert.ok(held.heldOrder);
+  assert.deepEqual(held.titles, order);
+  await inspect({ pointerOutside: true });
+  const released = (await inspect({ passive: true })).processTree;
+  assert.ok(!released.heldOrder);
+  assert.equal(released.titles[0], "Sync");
   await inspect({ page: "network", connectionView: "list", data: { connections } });
   assert.deepEqual((await inspect({ query: "proto:tcp6 rport:50000" })).visibility.pids, [21]);
   assert.deepEqual((await inspect({ query: "state:listen lport:8080" })).visibility.pids, [20]);
@@ -552,6 +572,9 @@ async function checkLayouts() {
     for (const [fontSize, theme] of [[13, "light"], [20, "dark"]]) {
       const label = language + "-" + fontSize;
       await inspect({ page: "processes", view: "list", language, theme, fontSize, pointerOutside: true, query: "" });
+      assert.equal((await inspect({ dialog: "onboarding" })).dialog.kind, "onboarding", label);
+      await audit(label + "-welcome");
+      await inspect({ dismiss: true });
       assert.equal((await inspect({ dialog: "featured" })).dialog.title, expected, label);
       await audit(label + "-featured");
       const { dialog, height } = await inspect({ passive: true });
@@ -611,6 +634,7 @@ async function checkDesktopMonitor() {
   assert.equal(matrix.style, "matrix");
   assert.equal(matrix.columns, "double");
   assert.equal((await step({ desktopMonitor: { enabled: false } })).monitors.desktop, null);
+  assert.equal((await step({ in: "editor", keys: ["cmd-w"] })).editor.open, false);
 }
 
 try {

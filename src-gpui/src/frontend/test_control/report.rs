@@ -251,6 +251,11 @@ impl Desktop {
                 "settingsScrollY":f32::from(self.nav.settings_rail.scroll.max_offset().y),"settingsTop":self.nav.settings_rail.scroll.top_item(),"sections":self.section_rail_state()});
             layout["editor"] = self.editor_state(cx);
             layout["rules"] = self.rules_state();
+            layout["sideNav"] = json!({
+                "visible": !self.navigation_at_top(window),
+                "expanded": self.nav.side_nav.expanded(),
+                "width": self.visible_side_nav_width(window),
+            });
             layout["keyboardFocus"] = json!(self.keyboard_focus_state(window, cx));
             layout["typeGroups"] = json!({
                 "mode": self.type_grouping().key(),

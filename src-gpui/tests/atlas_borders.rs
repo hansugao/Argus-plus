@@ -50,7 +50,7 @@ fn an_images_tile_is_surrounded_by_its_own_edges() {
     let raster = size(DevicePixels(2), DevicePixels(1));
     let mut tile = || {
         atlas
-            .get_or_insert_with(key.clone().into(), &mut || {
+            .get_or_insert_with(key.into(), &mut || {
                 Ok(Some((raster, Cow::Borrowed(&pixels))))
             })
             .unwrap()
