@@ -6,13 +6,13 @@
     "done": "{name} terminato.",
     "failed": "Impossibile terminare {name}. {error}",
     "error": {
-      "accessDenied": "Access denied. Turn on the privileged service in Settings, or run Argus as administrator. Protected processes may still not end.",
-      "accessDenied@mac": "Access denied. macOS lets Argus act on the processes of the current user only.",
+      "accessDenied": "Accesso negato. Attivare il servizio privilegiato in Impostazioni o eseguire Argus come amministratore. Potrebbe comunque non essere possibile terminare i processi protetti.",
+      "accessDenied@mac": "Accesso negato. macOS consente ad Argus di intervenire solo sui processi dell'utente corrente.",
       "accessDeniedPrivileged": "Windows ha negato l'operazione, anche con i diritti di amministratore. Windows o un software di sicurezza potrebbe proteggere questo processo.",
       "notFound": "Il processo è già terminato.",
       "critical": "È un processo critico di sistema. Terminarlo causerebbe l'arresto anomalo di Windows, quindi l'azione è stata bloccata.",
-      "critical@mac": "This is a critical system process. Ending it would crash macOS, so the action was blocked.",
-      "refused": "Argus doesn't allow ending this process.",
+      "critical@mac": "Operazione bloccata. Si tratta di un processo di sistema critico e terminarlo provocherebbe l'arresto anomalo di macOS.",
+      "refused": "Argus non consente di terminare questo processo.",
       "serviceOutdated": "Accesso negato. La versione del servizio privilegiato non è compatibile; aggiornare il servizio e riprovare.",
       "criticalityUnknown": "Argus non ha potuto verificare se si tratta di un processo critico di sistema, quindi l'azione è stata bloccata."
     }
@@ -64,24 +64,24 @@
     },
     "done": "La priorità di {name} è stata impostata su «{priority}».",
     "error": {
-      "accessDenied": "Access denied. Turn on the privileged service in Settings, or run Argus as administrator. Protected processes may still prevent changes to their priority.",
-      "accessDenied@mac": "Access denied. On macOS, Argus can only lower the priority of the current user’s processes; raising it again takes root.",
-      "accessDeniedPrivileged": "Windows denied the change, even with administrator rights. Windows or security software may protect this process.",
-      "refused": "Argus doesn't allow this change for this process.",
+      "accessDenied": "Accesso negato. Attivare il servizio privilegiato in Impostazioni o eseguire Argus come amministratore. Potrebbe comunque non essere possibile modificare la priorità dei processi protetti.",
+      "accessDenied@mac": "Accesso negato. Su macOS, Argus può solo ridurre la priorità dei processi dell'utente corrente. Per aumentarla di nuovo occorrono i privilegi di root.",
+      "accessDeniedPrivileged": "Windows ha negato la modifica anche con i privilegi di amministratore. Il processo potrebbe essere protetto da Windows o da un software di sicurezza.",
+      "refused": "Argus non consente questa modifica per il processo selezionato.",
       "serviceOutdated": "Accesso negato. La versione del servizio privilegiato non è compatibile; aggiornare il servizio e riprovare."
     },
     "lower": {
-      "title": "Lower the priority of {name}?",
-      "body": "macOS lets only root raise a priority, so Argus cannot undo this. The program gets its default priority back when it is restarted.",
-      "confirm": "Lower priority"
+      "title": "Ridurre la priorità di {name}?",
+      "body": "Su macOS solo root può aumentare la priorità, quindi Argus non può annullare questa modifica. Al riavvio del programma verrà ripristinata la priorità predefinita.",
+      "confirm": "Riduci priorità"
     }
   },
   "ioPriority": {
     "failed": "Impossibile cambiare la priorità I/O di {name}. {error}",
     "error": {
-      "accessDenied": "Access denied. Turn on the privileged service in Settings, or run Argus as administrator. Protected processes may still prevent changes to their I/O priority.",
-      "accessDeniedPrivileged": "Windows denied the change, even with administrator rights. Windows or security software may protect this process.",
-      "refused": "Argus doesn't allow this change for this process.",
+      "accessDenied": "Accesso negato. Attivare il servizio privilegiato in Impostazioni o eseguire Argus come amministratore. Potrebbe comunque non essere possibile modificare la priorità di I/O dei processi protetti.",
+      "accessDeniedPrivileged": "Windows ha negato la modifica anche con i privilegi di amministratore. Il processo potrebbe essere protetto da Windows o da un software di sicurezza.",
+      "refused": "Argus non consente questa modifica per il processo selezionato.",
       "serviceOutdated": "Accesso negato. La versione del servizio privilegiato non è compatibile; aggiornare il servizio e riprovare.",
       "notFound": "{name} è già terminato."
     },
@@ -95,9 +95,9 @@
   "memoryPriority": {
     "failed": "Impossibile cambiare la priorità memoria di {name}. {error}",
     "error": {
-      "accessDenied": "Access denied. Turn on the privileged service in Settings, or run Argus as administrator; protected processes may still be out of reach.",
-      "accessDeniedPrivileged": "Windows denied the change, even with administrator rights. Windows or security software may protect this process.",
-      "refused": "Argus doesn't allow this change for this process.",
+      "accessDenied": "Accesso negato. Attivare il servizio privilegiato in Impostazioni o eseguire Argus come amministratore. Potrebbe comunque non essere possibile modificare la priorità di memoria dei processi protetti.",
+      "accessDeniedPrivileged": "Windows ha negato la modifica anche con i privilegi di amministratore. Il processo potrebbe essere protetto da Windows o da un software di sicurezza.",
+      "refused": "Argus non consente questa modifica per il processo selezionato.",
       "serviceOutdated": "Accesso negato. La versione del servizio privilegiato non è compatibile; aggiornare il servizio e riprovare.",
       "notFound": "{name} è già terminato."
     },
@@ -128,10 +128,10 @@
       "done": "Modalità efficienza disattivata per {name}."
     },
     "error": {
-      "accessDenied": "Access denied. Turn on the privileged service in Settings, or run Argus as administrator. Protected processes may still prevent changes to their Efficiency mode.",
-      "accessDenied@mac": "Access denied. Argus can only change the Efficiency mode of the current user’s processes.",
-      "accessDeniedPrivileged": "Windows denied the change, even with administrator rights. Windows or security software may protect this process.",
-      "refused": "Argus doesn't allow this change for this process.",
+      "accessDenied": "Accesso negato. Attivare il servizio privilegiato in Impostazioni o eseguire Argus come amministratore. Potrebbe comunque non essere possibile modificare la Modalità efficienza dei processi protetti.",
+      "accessDenied@mac": "Accesso negato. Argus può modificare la Modalità efficienza solo per i processi dell'utente corrente.",
+      "accessDeniedPrivileged": "Windows ha negato la modifica anche con i privilegi di amministratore. Il processo potrebbe essere protetto da Windows o da un software di sicurezza.",
+      "refused": "Argus non consente questa modifica per il processo selezionato.",
       "serviceOutdated": "Accesso negato. La versione del servizio privilegiato non è compatibile; aggiornare il servizio e riprovare."
     }
   },
@@ -145,14 +145,14 @@
     },
     "confirm": "Sospendi",
     "error": {
-      "accessDenied": "Access denied. Turn on the privileged service in Settings, or run Argus as administrator; protected processes may still be out of reach.",
-      "accessDenied@mac": "Access denied. macOS lets Argus act on the processes of the current user only.",
+      "accessDenied": "Accesso negato. Attivare il servizio privilegiato in Impostazioni o eseguire Argus come amministratore. Potrebbe comunque non essere possibile sospendere o riprendere i processi protetti.",
+      "accessDenied@mac": "Accesso negato. macOS consente ad Argus di intervenire solo sui processi dell'utente corrente.",
       "accessDeniedPrivileged": "Windows ha negato l'operazione, anche con i diritti di amministratore. Windows o un software di sicurezza potrebbe proteggere questo processo.",
       "refused": "È un processo di sistema, congelato da Windows, oppure la sua sospensione impedirebbe allo schermo o ad Argus di rispondere.",
-      "refused@mac": "It is a system process, frozen by macOS, or one whose suspension would stop the screen or Argus from responding.",
+      "refused@mac": "Si tratta di un processo di sistema o bloccato da macOS, oppure la sua sospensione impedirebbe allo schermo o ad Argus di rispondere.",
       "serviceOutdated": "Accesso negato. La versione del servizio privilegiato non è compatibile; aggiornare il servizio e riprovare.",
       "critical": "{name} è un processo critico di sistema. Sospenderlo farebbe smettere di rispondere Windows, quindi l'azione è stata bloccata.",
-      "critical@mac": "{name} is a critical system process. Suspending it would make macOS stop responding, so the action was blocked.",
+      "critical@mac": "{name} è un processo di sistema critico. L'operazione è stata bloccata perché la sua sospensione impedirebbe a macOS di rispondere.",
       "stillSuspended": "{name} potrebbe essere ancora sospeso: impossibile riprendere alcuni thread o leggerne lo stato. Riprovare."
     },
     "on": {
@@ -260,9 +260,9 @@
         "other": "Impostare {count} processi selezionati su priorità Tempo reale?"
       },
       "lowerTitle": {
-        "one": "Lower the priority of {count} selected process?",
-        "other": "Lower the priority of {count} selected processes?",
-        "many": "Lower the priority of {count} selected processes?"
+        "one": "Ridurre la priorità di {count} processo selezionato?",
+        "other": "Ridurre la priorità di {count} processi selezionati?",
+        "many": "Ridurre la priorità di {count} di processi selezionati?"
       },
       "failed": "Impossibile cambiare la priorità dei processi selezionati. {error}",
       "done": {

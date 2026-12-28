@@ -20,11 +20,11 @@
   "pageTitle@mac": "{page} (⌘{key})",
   "elevation": {
     "admin": "Amministratore",
-    "adminHint": "Argus is running as administrator and can view and end almost every process",
+    "adminHint": "Argus è in esecuzione come amministratore e può visualizzare e terminare quasi tutti i processi",
     "service": "Servizio privilegiato",
-    "serviceHint": "Argus runs as a standard user; the privileged service carries out what needs administrator rights",
+    "serviceHint": "Argus è in esecuzione come utente standard. Il servizio privilegiato esegue le operazioni che richiedono i privilegi di amministratore",
     "standard": "Utente standard",
-    "standardHint": "Some system processes need administrator rights to read or end"
+    "standardHint": "Per leggere i dati di alcuni processi di sistema o terminarli occorrono i privilegi di amministratore"
   },
   "interval": {
     "label": "Frequenza di aggiornamento",
@@ -33,22 +33,22 @@
   "background": {
     "confirm": {
       "minimized": {
-        "title": "Refresh more often while minimized?",
-        "title@mac": "Refresh more often while minimized to the Dock?",
-        "body": "While its window is minimized, Argus will sample every process and sensor every {seconds} s. Intervals under 5 seconds noticeably increase CPU use and power draw, especially on battery. History and rules work fine at the default 5 seconds."
+        "title": "Aggiornare più spesso quando la finestra è ridotta a icona?",
+        "title@mac": "Aggiornare più spesso quando la finestra è ridotta a icona nel Dock?",
+        "body": "Con la finestra ridotta a icona, Argus campionerà tutti i processi e i sensori ogni {seconds} s. Intervalli inferiori a 5 secondi aumentano sensibilmente l'utilizzo della CPU e il consumo energetico, soprattutto a batteria. L'intervallo predefinito di 5 secondi è sufficiente per la cronologia e le regole."
       },
       "tray": {
-        "title": "Refresh more often in the tray?",
-        "title@mac": "Refresh more often in the menu bar?",
-        "body": "While hidden in the tray, Argus will sample every process and sensor every {seconds} s. Intervals under 5 seconds noticeably increase CPU use and power draw, especially on battery. History and rules work fine at the default 5 seconds.",
-        "body@mac": "While hidden in the menu bar, Argus will sample every process and sensor every {seconds} s. Intervals under 5 seconds noticeably increase CPU use and power draw, especially on battery. History and rules work fine at the default 5 seconds."
+        "title": "Aggiornare più spesso nell'area di notifica?",
+        "title@mac": "Aggiornare più spesso nella barra dei menu?",
+        "body": "Quando è nascosto nell'area di notifica, Argus campionerà tutti i processi e i sensori ogni {seconds} s. Intervalli inferiori a 5 secondi aumentano sensibilmente l'utilizzo della CPU e il consumo energetico, soprattutto a batteria. L'intervallo predefinito di 5 secondi è sufficiente per la cronologia e le regole.",
+        "body@mac": "Quando è nascosto nella barra dei menu, Argus campionerà tutti i processi e i sensori ogni {seconds} s. Intervalli inferiori a 5 secondi aumentano sensibilmente l'utilizzo della CPU e il consumo energetico, soprattutto a batteria. L'intervallo predefinito di 5 secondi è sufficiente per la cronologia e le regole."
       },
-      "accept": "Use {seconds} s anyway"
+      "accept": "Usa comunque {seconds} s"
     },
     "notice": {
       "minimized": "Mentre la finestra era ridotta a icona, Argus si è aggiornato ogni {to} s invece che ogni {from} s per risparmiare risorse.",
       "tray": "Mentre Argus era nell'area di notifica, si è aggiornato ogni {to} s invece che ogni {from} s per risparmiare risorse.",
-      "tray@mac": "While Argus was in the menu bar, it refreshed every {to} s instead of every {from} s to save resources.",
+      "tray@mac": "Quando Argus era nella barra dei menu, l'intervallo di aggiornamento è passato da {from} s a {to} s per risparmiare risorse.",
       "adjust": "Regola",
       "quiet": "Non ricordarmelo"
     }
@@ -126,7 +126,7 @@
     "orderHeldHint": "Il puntatore è sopra l'elenco dei processi: le righe mantengono la posizione mentre le letture si aggiornano e si riordinano quando il puntatore esce dall'elenco.",
     "paused": "Aggiornamenti in pausa",
     "holdHint": "Tenere premuto Ctrl nella pagina Processi o Prestazioni per mettere brevemente in pausa",
-    "holdHint@mac": "Hold ⌘ on the Processes or Performance page to pause briefly",
+    "holdHint@mac": "Tenere premuto ⌘ nella pagina Processi o Prestazioni per mettere temporaneamente in pausa",
     "interval": "Aggiorna ogni {seconds} s",
     "version": "v{version}",
     "versionHint": "Argus {version} · {build}\nFare clic per vedere le novità di questa versione; clic destro per copiare il numero di versione",
@@ -140,7 +140,7 @@
     "body": "Argus è gratuito e open source. Una stella su GitHub aiuta più persone a scoprirlo e sostiene lo sviluppo.",
     "open": "Metti una stella su GitHub",
     "quiet": "Non ricordarmelo",
-    "off": "Star reminder turned off. It can be turned on again in Settings.",
+    "off": "Promemoria stella disattivato. È possibile riattivarlo in Impostazioni.",
     "settings": "Apri Impostazioni"
   },
   "portable": {

@@ -40,9 +40,9 @@
     "temperature": "Temperatura"
   },
   "languageSystem": "Uguale a Windows",
-  "languageSystem@mac": "Same as macOS",
-  "followSystem": "Same as System",
-  "systemFont": "System Font",
+  "languageSystem@mac": "Come macOS",
+  "followSystem": "Come il sistema",
+  "systemFont": "Font di sistema",
   "keys": {
     "space": "Spazio"
   },

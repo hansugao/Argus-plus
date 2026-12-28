@@ -15,7 +15,7 @@
     "toggle": "Nascondi processi di sistema",
     "show": "Mostra processi di sistema",
     "processHint": "Nasconde i componenti di Windows e i processi nell'elenco di esclusione aggiuntivo, mantenendo quelli in «Mostra sempre». Modifica solo l'elenco visualizzato.",
-    "processHint@mac": "Hide macOS components and processes on the additional hide list, keeping the always-show list. Only changes the displayed list.",
+    "processHint@mac": "Nasconde i componenti di macOS e i processi nell'elenco di esclusione aggiuntivo, mantenendo quelli in «Mostra sempre». Modifica solo l'elenco visualizzato.",
     "networkHint": "Nasconde le connessioni appartenenti ai processi di sistema e le voci senza processo proprietario (PID 0). Modifica solo l'elenco visualizzato.",
     "edit": "Modifica regole di occultamento",
     "description": "Processi e Connessioni condividono queste regole. Ogni pagina ha il proprio interruttore di visibilità.",
@@ -32,10 +32,10 @@
   "identityPending": "Conferma dell'identità del processo in corso. Riprovare tra poco.",
   "countersPending": "Raccolta dei contatori delle risorse per questo processo.",
   "refreshPending": "Aggiornamento dei dati del processo in corso. Visualizzazione dell'ultima lettura raccolta correttamente.",
-  "otherAccount": "macOS provides this reading only for processes of the current account.",
+  "otherAccount": "macOS fornisce questa lettura solo per i processi dell'account corrente.",
   "diskUnavailable": {
     "pending": "Le letture del disco per un nuovo processo appaiono di solito dopo il prossimo aggiornamento.",
-    "pending@mac": "Disk readings usually appear after the next refresh.",
+    "pending@mac": "Le letture del disco di solito compaiono al prossimo aggiornamento.",
     "enable": "Abilitare il servizio privilegiato in Impostazioni per le letture del disco per processo.",
     "update": "Il servizio privilegiato non è compatibile. Aggiornarlo in Impostazioni per le letture del disco.",
     "start": "Il servizio privilegiato è arrestato. Avviarlo in Impostazioni per le letture del disco.",
@@ -91,7 +91,7 @@
     "mem": {
       "label": "Memoria",
       "title": "Working set privato: memoria fisica usata solo da questo processo",
-      "title@mac": "The physical footprint of the process can include compressed pages and shared mappings.",
+      "title@mac": "Memoria fisica occupata dal processo, incluse eventuali pagine compresse e mappature condivise.",
       "alternateTitle": "L’intestazione mostra l’uso di memoria del sistema. Ogni riga mostra il working set privato in percentuale della memoria fisica totale.",
       "alternateTitle@mac": "Memoria fisica occupata dal processo in percentuale sulla memoria totale."
     },
@@ -106,7 +106,7 @@
     "io": {
       "label": "I/O",
       "title": "Tutte le operazioni di lettura, scrittura e altro I/O, inclusi file, rete e dispositivi",
-      "title@mac": "Disk reads and writes together; macOS does not report other I/O per process"
+      "title@mac": "Totale dei dati letti e scritti su disco. macOS non fornisce altri dati di I/O per processo"
     },
     "gpu": {
       "label": "GPU",
@@ -168,7 +168,7 @@
     "sessionId": {
       "label": "ID sessione",
       "title": "Sessione di Windows che contiene il processo.",
-      "title@mac": "Session number of the account the process belongs to; 0 for system processes."
+      "title@mac": "Numero di sessione dell'account a cui appartiene il processo. Per i processi di sistema è 0."
     },
     "createTime": {
       "label": "Ora di avvio",
@@ -181,19 +181,19 @@
     "efficiency": {
       "label": "Modalità efficienza",
       "title": "Stato di efficienza energetica EcoQoS del processo.",
-      "title@mac": "Whether the process is in efficiency mode: on slower cores, and last in line for disk and network."
+      "title@mac": "Indica se è attiva la Modalità efficienza, che usa core più lenti e riduce la priorità di accesso al disco e alla rete."
     },
     "power": {
       "label": "Consumo energetico",
       "label@mac": "Potenza",
       "title": "Consumo energetico attuale stimato dall'attività di CPU, GPU e disco.",
-      "title@mac": "What the processor draws for the process, as the system measures it, plus its share of what the GPU draws. Only for your own account’s processes; groups show the member total."
+      "title@mac": "Potenza della CPU misurata dal sistema per il processo, più la quota di potenza della GPU in base all'utilizzo. Disponibile solo per i processi dell'account corrente. Per i gruppi viene mostrato il totale dei membri."
     },
     "powerTrend": {
       "label": "Tendenza consumo",
-      "label@mac": "Average power",
+      "label@mac": "Potenza media",
       "title": "Consumo energetico medio stimato negli ultimi due minuti circa in base alle attività di CPU, GPU e disco. Per i gruppi viene mostrata la somma dei processi.",
-      "title@mac": "Average power over about the last two minutes. Only for your own account’s processes; groups show the member total."
+      "title@mac": "Potenza media degli ultimi due minuti circa. Disponibile solo per i processi dell'account corrente. Per i gruppi viene mostrato il totale dei membri."
     },
     "cpuTime": {
       "label": "Tempo CPU",
@@ -238,12 +238,12 @@
     "ioRead": {
       "label": "Lettura I/O",
       "title": "Byte di I/O letti al secondo, inclusi file, rete e dispositivi.",
-      "title@mac": "Bytes read from disk per second; macOS does not report other I/O per process."
+      "title@mac": "Byte letti dal disco al secondo. macOS non fornisce altri dati di I/O per processo."
     },
     "ioWrite": {
       "label": "Scrittura I/O",
       "title": "Byte di I/O scritti al secondo, inclusi file, rete e dispositivi.",
-      "title@mac": "Bytes written to disk per second; macOS does not report other I/O per process."
+      "title@mac": "Byte scritti sul disco al secondo. macOS non fornisce altri dati di I/O per processo."
     },
     "ioOther": {
       "label": "Altro I/O",
@@ -317,9 +317,9 @@
     },
     "sharedWs": {
       "label": "Working set condiviso",
-      "label@mac": "Shared mappings",
+      "label@mac": "Mappature condivise",
       "title": "Parte del working set condivisibile con altri processi.",
-      "title@mac": "Resident memory in mappings marked shared by macOS, excluding copy-on-write regions. Summing across mappings and processes can count a page more than once."
+      "title@mac": "Memoria residente nelle mappature contrassegnate come condivise da macOS, escluse le aree con copia alla scrittura. Sommando mappature e processi si può contare la stessa pagina più volte."
     },
     "peakCommit": {
       "label": "Picco dimensione commit",
@@ -400,7 +400,7 @@
     "type": {
       "label": "Tipo",
       "title": "Classificazione di Gestione attività: app, processo in background o processo di Windows.",
-      "title@mac": "Classifies each row as an app, a background process or a macOS process."
+      "title@mac": "Classifica ogni riga come app, processo in background o processo di macOS."
     },
     "signature": {
       "label": "Firma digitale",
@@ -433,7 +433,7 @@
     "apps": "App",
     "background": "Processi in background",
     "windows": "Processi di Windows",
-    "windows@mac": "macOS processes",
+    "windows@mac": "Processi di macOS",
     "entries": {
       "one": "{count} voce",
       "many": "{count} voci",
@@ -445,7 +445,7 @@
     "disconnected": "Disconnesso",
     "manage": "Gestisci account utente",
     "manageFailed": "Impossibile aprire Account utente nel Pannello di controllo.",
-    "manageFailed@mac": "Couldn’t open Users & Groups in System Settings.",
+    "manageFailed@mac": "Impossibile aprire «Utenti e gruppi» nelle Impostazioni di Sistema.",
     "signOut": {
       "action": "Disconnetti",
       "title": "Disconnettere {name}?",
@@ -526,9 +526,9 @@
   "memoryScope": {
     "vital": "L'utilizzo della memoria fisica a livello di sistema è la memoria totale meno quella disponibile. Include la memoria in uso e modificata.",
     "header": "La percentuale indica l'utilizzo della memoria fisica a livello di sistema. Le righe mostrano i working set privati, sommati per i gruppi.",
-    "header@mac": "The percentage is system memory usage. Rows show each process’s physical footprint. Groups sum their members.",
+    "header@mac": "La percentuale indica l'utilizzo della memoria dell'intero sistema. Le righe mostrano la memoria fisica occupata da ciascun processo e i gruppi la somma dei rispettivi membri.",
     "section": "Somma dei working set privati in questa categoria. La memoria condivisa e quella di sistema sono conteggiate separatamente.",
-    "section@mac": "Sum of process memory footprints in this category."
+    "section@mac": "Somma della memoria fisica occupata dai processi di questa categoria."
   },
   "columns": {
     "choose": "Seleziona colonne",
@@ -547,7 +547,7 @@
     "description": "Trascinare gli elementi nell'elenco a destra o le intestazioni di colonna per riordinare le colonne.",
     "networkUnavailable": "Le colonne di rete selezionate appaiono quando i dati sul traffico sono disponibili.",
     "gpuUnavailable": "Nessuna GPU rilevata. Le colonne GPU selezionate sono nascoste.",
-    "noSource": "This system does not provide the reading. The column is not shown.",
+    "noSource": "Il sistema non fornisce questa lettura. La colonna non viene mostrata.",
     "category": {
       "general": "Generale",
       "cpu": "CPU",
@@ -573,9 +573,9 @@
     "values": "Valori"
   },
   "basePriorityBetween": "Priorità di base impostata da Windows, tra {below} e {above}.",
-  "basePriorityBetween@mac": "Base priority set by macOS, between {below} and {above}.",
+  "basePriorityBetween@mac": "Priorità di base impostata da macOS, compresa tra {below} e {above}.",
   "basePriorityCustom": "Priorità di base impostata da Windows per questo processo.",
-  "basePriorityCustom@mac": "Base priority set by macOS for this process.",
+  "basePriorityCustom@mac": "Priorità di base impostata da macOS per questo processo.",
   "leak": {
     "kind": {
       "handles": "Perdita di handle",
@@ -648,7 +648,7 @@
     "apps": "App",
     "background": "Processo in background",
     "windows": "Processo di Windows",
-    "windows@mac": "macOS processes"
+    "windows@mac": "Processo di macOS"
   },
   "appMark": {
     "windows": {
@@ -661,9 +661,9 @@
   "featured": {
     "title": "Processi in evidenza",
     "description": "Aggiungere uno alla volta i programmi da tenere d'occhio. Un processo è in evidenza quando il nome del file contiene una voce, senza distinzione tra maiuscole e minuscole: argus include argus.exe e argus-helper.exe.",
-    "description@mac": "Match any part of a file name, ignoring case. For example, argus matches Argus and Argus Helper. Separate entries with |.",
+    "description@mac": "Cerca in qualsiasi parte del nome del file senza distinguere tra maiuscole e minuscole. Ad esempio, argus trova sia Argus sia Argus Helper. Separare le voci con |.",
     "entryHint": "Nome file o parte di esso; separare più voci con |, ad esempio argus|code.exe",
-    "entryHint@mac": "For example, argus|Finder",
+    "entryHint@mac": "Ad esempio, argus|Finder",
     "addEntry": "Aggiungi",
     "removeEntry": "Rimuovi «{name}»",
     "emptyList": "Nessun processo in evidenza",
@@ -683,7 +683,7 @@
     "x86": "32 bit",
     "x86@mac": "Rosetta",
     "x86Hint": "Programma a 32 bit",
-    "x86Hint@mac": "Running under Rosetta",
+    "x86Hint@mac": "In esecuzione tramite Rosetta",
     "x86Count": {
       "one": "{count} processo a 32 bit",
       "many": "{count} di processi a 32 bit",
@@ -691,7 +691,7 @@
     },
     "x86Count@mac": "Rosetta · {count}",
     "elevated": "Eseguito come amministratore",
-    "elevated@mac": "Running as root",
+    "elevated@mac": "In esecuzione come root",
     "elevatedCount": {
       "one": "{count} processo eseguito come amministratore",
       "many": "{count} di processi eseguiti come amministratore",

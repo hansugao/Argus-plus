@@ -15,7 +15,7 @@
     "empty": "Scegliere «Osserva processo» dal menu contestuale o dai dettagli di un processo per continuare a registrare le letture di memoria, CPU, GPU, disco e rete del programma, anche fuori dall'elenco principale.",
     "openProcesses": "Vai a Processi",
     "start": "Osserva processo",
-    "kernel": "The kernel cannot be watched",
+    "kernel": "Impossibile osservare il kernel",
     "stop": "Interrompi registrazione",
     "delete": "Elimina registrazione",
     "note": "Le registrazioni vengono conservate fino a 7 giorni; l'osservazione va riavviata dopo il riavvio di Argus.",
@@ -213,14 +213,14 @@
   "unrecorded": {
     "title": "Nessuna registrazione di {name}",
     "hint": "Il dispositivo o il contatore richiesto potrebbe non essere disponibile.",
-    "hint@mac": "Nothing was recorded in this range, or the device or sensor it takes is unavailable.",
+    "hint@mac": "Nessun dato registrato per l'intervallo scelto oppure dispositivo o sensore non disponibile.",
     "serviceTitle": "{name} richiede il servizio privilegiato",
     "serviceHint": "La registrazione inizia dal campione successivo all'attivazione del servizio. Gli intervalli precedenti restano vuoti.",
     "install": "Installa il servizio privilegiato…",
     "sensorsState": "Sensori del kernel: {state}",
     "sensorsOff": "I sensori del kernel sono disattivati",
-    "leftOut": "This reading is not among those being recorded. It can be turned on in Settings.",
-    "choose": "Choose what to record…"
+    "leftOut": "Questa lettura non è inclusa nei dati registrati. È possibile attivarla in Impostazioni.",
+    "choose": "Scegli dati da registrare…"
   },
   "tip": {
     "second": "Lettura al secondo",
@@ -323,7 +323,7 @@
     "move": "Impossibile spostare la cronologia. Verificare se la destinazione contiene file con gli stessi nomi e i diritti di accesso di entrambe le cartelle.",
     "save": "Impossibile salvare le impostazioni della cronologia.",
     "open": "Impossibile aprire la cartella della cronologia in Esplora file.",
-    "open@mac": "Could not open the history folder in Finder.",
+    "open@mac": "Impossibile aprire la cartella della cronologia nel Finder.",
     "clear": "Impossibile cancellare la cronologia. Verificare le autorizzazioni della cartella e se i file sono in uso."
   },
   "picker": {
@@ -390,8 +390,8 @@
       "cpu": "Carico CPU elevato",
       "temp": "CPU troppo calda",
       "mem": "Pressione sulla memoria",
-      "memWarning": "Memory pressure elevated",
-      "memCritical": "Memory pressure critical",
+      "memWarning": "Pressione sulla memoria elevata",
+      "memCritical": "Pressione sulla memoria critica",
       "gpu": "Carico GPU elevato prolungato",
       "net": "Download intenso",
       "disk": "Disco occupato",

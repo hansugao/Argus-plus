@@ -1,17 +1,17 @@
 {
   "sections": {
     "tray": "Area di notifica",
-    "tray@mac": "Menu bar",
+    "tray@mac": "Barra dei menu",
     "desktop": "Monitor desktop",
     "taskbar": "Monitor barra delle applicazioni",
-    "taskbar@mac": "Menu bar monitor",
+    "taskbar@mac": "Monitor della barra dei menu",
     "thresholds": "Soglie",
     "planned": "Altri componenti"
   },
   "tray": {
     "icon": {
       "title": "Icona area di notifica",
-      "title@mac": "Menu bar icon",
+      "title@mac": "Icona nella barra dei menu",
       "desc": "L'icona dell'app è statica. Gli altri stili mostrano l'utilizzo della CPU in tempo reale.",
       "logo": "Icona app",
       "load": "Tendenza",
@@ -31,9 +31,9 @@
     },
     "moved": {
       "title": "Area di notifica e componenti",
-      "title@mac": "Menu bar",
+      "title@mac": "Barra dei menu",
       "desc": "L'icona dell'area di notifica, il pannello rapido, il comportamento alla chiusura della finestra e la frequenza di aggiornamento nell'area di notifica.",
-      "desc@mac": "What closing the window does and the refresh rate in the background.",
+      "desc@mac": "Comportamento alla chiusura della finestra e frequenza di aggiornamento in background.",
       "open": "Apri Componenti"
     },
     "show": {
@@ -43,36 +43,36 @@
     },
     "hide": {
       "title": "Nascondere l'icona nell'area di notifica?",
-      "intro": "Argus keeps running in the background; sampling, history and rules carry on as usual.",
-      "lost": "Unavailable while hidden",
+      "intro": "Argus continuerà a funzionare in background. Il campionamento, la cronologia e le regole resteranno attivi.",
+      "lost": "Non disponibile quando l'icona è nascosta",
       "icon": {
         "title": "Icona area di notifica",
-        "title@mac": "Menu bar icon",
-        "desc": "Argus no longer appears in the notification area, so the window cannot be shown or hidden by clicking the icon."
+        "title@mac": "Icona nella barra dei menu",
+        "desc": "Argus non apparirà più nell'area di notifica. Non sarà quindi possibile fare clic sull'icona per mostrare o nascondere la finestra."
       },
       "card": {
         "title": "Scheda al passaggio",
-        "desc": "The live readings shown while the pointer rests on the icon."
+        "desc": "Letture in tempo reale mostrate quando il puntatore si ferma sull'icona."
       },
       "panel": {
         "title": "Pannello rapido",
-        "desc": "Live readings, the busiest processes and common actions, opened by right-clicking the icon."
+        "desc": "Letture in tempo reale, processi più attivi e azioni comuni, accessibili facendo clic con il tasto destro sull'icona."
       },
       "menu": {
-        "title": "Tray menu",
-        "desc": "Common actions, opened by right-clicking the icon."
+        "title": "Menu dell'area di notifica",
+        "desc": "Azioni comuni accessibili facendo clic con il tasto destro sull'icona."
       },
       "notify": {
-        "title": "New version notifications",
-        "desc": "No Windows notification is sent; the window shows the notice once opened."
+        "title": "Notifiche di nuove versioni",
+        "desc": "Windows non invierà notifiche. L'avviso apparirà all'apertura della finestra."
       },
-      "ways": "The window still opens by",
+      "ways": "Altri modi per aprire la finestra",
       "way": {
-        "taskbar": "Clicking the taskbar monitor",
-        "desktop": "Double-clicking the desktop monitor",
-        "relaunch": "Starting Argus again"
+        "taskbar": "Fare clic sul monitor della barra delle applicazioni",
+        "desktop": "Fare doppio clic sul monitor desktop",
+        "relaunch": "Avviare di nuovo Argus"
       },
-      "later": "The tray icon can be shown again on the Components page at any time.",
+      "later": "È possibile ripristinare l'icona nell'area di notifica in qualsiasi momento dalla pagina Componenti.",
       "confirm": "Nascondi icona"
     },
     "closeQuit": {
@@ -95,8 +95,8 @@
   },
   "metrics": {
     "title": "Letture mostrate",
-    "desc": "Drag a category or a reading to change the order. With more than one GPU, disk or network adapter, readings can be chosen for each device.",
-    "taskbarDesc": "Drag a category or a reading to change the order. With more than one GPU, disk or network adapter, readings can be chosen for each device. To rename a chosen reading on the taskbar, point to it and click ⋯ beside it. For disk and network rates, ⇅ swaps which of the two is on top.",
+    "desc": "Trascinare una categoria o una lettura per cambiarne l'ordine. Se sono presenti più GPU, dischi o schede di rete, è possibile scegliere le letture per ciascun dispositivo.",
+    "taskbarDesc": "Trascinare una categoria o una lettura per cambiarne l'ordine. Se sono presenti più GPU, dischi o schede di rete, è possibile scegliere le letture per ciascun dispositivo. Per cambiare il nome visualizzato sulla barra delle applicazioni, posizionare il puntatore su una lettura selezionata e fare clic su ⋯. Per le velocità del disco e della rete, ⇅ inverte l'ordine delle due righe.",
     "group": {
       "cpu": "CPU",
       "memory": "Memoria",
@@ -254,7 +254,7 @@
     },
     "layout": {
       "title": "Disposizione",
-      "desc": "A panel stacks the device groups vertically; a strip lines them up horizontally and wraps between groups when space runs out.",
+      "desc": "Nel pannello i gruppi di dispositivi sono disposti in verticale. Nella striscia sono affiancati e, se lo spazio non basta, vanno a capo tra un gruppo e l'altro.",
       "panel": "Pannello",
       "strip": "Striscia"
     },
@@ -269,7 +269,7 @@
     },
     "grouping": {
       "title": "Raggruppamento",
-      "desc": "How the List and Curves styles set each device’s readings apart.",
+      "desc": "Come distinguere le letture dei vari dispositivi negli stili Elenco e Curve.",
       "cards": "Schede",
       "stripes": "Strisce colorate",
       "rules": "Divisori"
@@ -331,7 +331,7 @@
   },
   "taskbar": {
     "title": "Monitor barra delle applicazioni",
-    "title@mac": "Menu bar monitor",
+    "title@mac": "Monitor della barra dei menu",
     "desc": "Mostra le letture scelte sulla barra delle applicazioni. Un clic mostra o nasconde la finestra; un clic destro apre un pannello per cambiare lo stile e le letture mostrate.",
     "place": {
       "title": "Posizione",
@@ -349,7 +349,7 @@
     },
     "style": {
       "title": "Stile",
-      "desc": "Curves, capsules and large figures need room for two rows of text; on a lower taskbar they show as labels.",
+      "desc": "Curve, capsule e cifre grandi richiedono lo spazio di due righe di testo. Se la barra delle applicazioni è più bassa, vengono mostrate come etichette.",
       "labels": "Etichette",
       "curves": "Curve",
       "capsules": "Capsule",
@@ -362,7 +362,7 @@
     },
     "rows": {
       "title": "Righe",
-      "desc": "Arranges labels in two rows or one on a horizontal taskbar; a low taskbar always uses one.",
+      "desc": "Dispone le etichette su una o due righe nella barra delle applicazioni orizzontale. Se la barra è bassa viene usata sempre una sola riga.",
       "two": "Due righe",
       "one": "Una riga"
     },
@@ -376,7 +376,7 @@
     },
     "labelColor": {
       "title": "Colore etichette",
-      "desc": "Color for device labels only (CPU, RAM, GPU, etc.); unaffected by thresholds.",
+      "desc": "Colore delle sole etichette dei dispositivi (CPU, RAM, GPU e così via). Le soglie non lo modificano.",
       "system": "Monocromatico",
       "device": "Colorato",
       "custom": "Personalizzato",
@@ -384,18 +384,18 @@
     },
     "size": {
       "title": "Dimensione testo",
-      "desc": "Size of text, curve tiles and capsules on the taskbar, across all four styles.",
+      "desc": "Dimensioni di testo, riquadri delle curve e capsule nella barra delle applicazioni per tutti e quattro gli stili.",
       "small": "Piccolo",
       "medium": "Medio",
       "large": "Grande"
     },
     "opacity": {
       "title": "Opacità",
-      "desc": "Opacity of the monitor's text and tiles. Its window draws no background, so the taskbar always shows through."
+      "desc": "Opacità del testo e dei riquadri del monitor. La finestra è priva di sfondo, quindi la barra delle applicazioni resta sempre visibile."
     },
     "format": {
       "title": "Formato numeri",
-      "desc": "How the taskbar monitor writes its values; the desktop monitor is not affected.",
+      "desc": "Formato dei valori nel monitor della barra delle applicazioni. Il monitor desktop non cambia.",
       "standard": {
         "title": "Standard",
         "desc": "Come sul monitor desktop"
@@ -409,8 +409,8 @@
         "desc": "Media degli ultimi 3 campioni"
       },
       "custom": "Personalizzato",
-      "unfold": "Show options",
-      "fold": "Hide options",
+      "unfold": "Mostra opzioni",
+      "fold": "Nascondi opzioni",
       "brief": {
         "title": "Stile velocità",
         "desc": "Le velocità brevi omettono B e /s, mantenendo solo la prima lettera dell'unità."
@@ -429,7 +429,7 @@
       },
       "percent": {
         "title": "Segno di percentuale",
-        "desc": "When hidden, percents show as numbers alone.",
+        "desc": "Se il simbolo di percentuale è nascosto, viene mostrato solo il numero.",
         "show": "Mostra",
         "hide": "Nascondi"
       },
@@ -449,12 +449,12 @@
       }
     },
     "name": {
-      "open": "Rename on the taskbar",
-      "label": "Name on the taskbar",
-      "hint": "Only for the taskbar monitor, up to {max} characters. Leave empty to use the default name.",
-      "preview": "Taskbar preview",
-      "reset": "Restore default name",
-      "shown": "“{name}”"
+      "open": "Rinomina sulla barra delle applicazioni",
+      "label": "Nome sulla barra delle applicazioni",
+      "hint": "Solo per il monitor della barra delle applicazioni, fino a {max} caratteri. Lasciare vuoto per usare il nome predefinito.",
+      "preview": "Anteprima della barra delle applicazioni",
+      "reset": "Ripristina nome predefinito",
+      "shown": "«{name}»"
     },
     "cut": {
       "title": {
@@ -503,17 +503,17 @@
       "npuUnavailable": "Utilizzo della NPU per processo non disponibile."
     },
     "swap": {
-      "label": "Swap the order",
-      "undo": "Restore the default order"
+      "label": "Inverti ordine",
+      "undo": "Ripristina ordine predefinito"
     },
     "font": {
       "title": "Carattere",
-      "desc": "Font for the taskbar monitor's text, set apart from the interface font, across all four styles. Characters the font lacks use the system fonts.",
+      "desc": "Font del monitor della barra delle applicazioni, indipendente da quello dell'interfaccia e valido per tutti e quattro gli stili. I caratteri mancanti vengono visualizzati con i font di sistema.",
       "unsuitable": "Il carattere {name} non può mostrare le letture. È in uso il carattere predefinito."
     },
     "fontWeight": {
       "title": "Spessore carattere",
-      "desc": "Standard uses regular labels and medium values; Bold makes all taskbar monitor text bold.",
+      "desc": "Standard usa il peso normale per le etichette e medio per i valori. Grassetto applica il grassetto a tutto il testo del monitor.",
       "standard": "Standard",
       "bold": "Grassetto"
     },
@@ -576,7 +576,7 @@
   "thresholds": {
     "title": "Alto e critico",
     "desc": "Nei monitor le letture diventano ambra al livello Alto e rosse al livello Critico. La durata indica quanto tempo deve trascorrere oltre la soglia. L'icona usa le soglie della CPU.",
-    "desc@mac": "Values on the desktop monitor turn amber at High and red at Critical. Hold: a value changes color only after staying past a threshold this long, and changes back once a little inside it again.",
+    "desc@mac": "Sul monitor desktop i valori diventano ambra al livello Alto e rossi al livello Critico. Il colore cambia solo se la soglia viene superata per la durata indicata e torna normale appena il valore scende leggermente sotto la soglia.",
     "reading": "Lettura",
     "now": "Attuale",
     "high": "Alto",

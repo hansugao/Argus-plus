@@ -2,7 +2,7 @@
   "sections": {
     "language": "Lingua e aspetto",
     "startup": "Avvio e area di notifica",
-    "startup@mac": "Startup and menu bar",
+    "startup@mac": "Avvio e barra dei menu",
     "hotkey": "Scorciatoie da tastiera",
     "privilege": "Autorizzazioni",
     "motion": "Animazioni",
@@ -47,7 +47,7 @@
   "theme": {
     "title": "Tema",
     "system": "Come Windows",
-    "system@mac": "Same as macOS",
+    "system@mac": "Come macOS",
     "light": "Chiaro",
     "dark": "Scuro",
     "notSaved": "Il tema è stato modificato ma non è stato possibile salvarlo; Argus potrebbe tornare al tema precedente al prossimo avvio. {error}"
@@ -61,34 +61,34 @@
   "startup": {
     "autostart": {
       "title": "Avvia all'accesso a Windows",
-      "title@mac": "Start at login",
+      "title@mac": "Avvia al login",
       "desc": "Si avvia silenziosamente nell'area di notifica.",
-      "desc@mac": "Starts quietly in the menu bar.",
+      "desc@mac": "Si avvia nella barra dei menu senza aprire finestre.",
       "error": "Impossibile modificare l'impostazione di avvio: {error}"
     },
     "startPage": {
       "title": "Pagina predefinita",
-      "desc": "The page shown when the window first opens after Argus starts."
+      "desc": "Pagina mostrata alla prima apertura della finestra dopo l'avvio di Argus."
     },
     "trayPage": {
       "title": "Riapertura dall'area di notifica",
-      "title@mac": "Reopen from the menu bar",
+      "title@mac": "Riapri dalla barra dei menu",
       "desc": "Si applica alla riapertura dall'area di notifica o tramite scorciatoia.",
-      "desc@mac": "Applies when reopening through the menu bar or a shortcut.",
+      "desc@mac": "Si applica alla riapertura dalla barra dei menu o con una scorciatoia da tastiera.",
       "current": "Mantieni pagina corrente",
       "default": "Apri pagina predefinita"
     },
     "closeToTray": {
       "title": "Rimani in background alla chiusura",
       "desc": "Dopo la chiusura della finestra Argus resta in background; il monitor della barra delle applicazioni, il monitor desktop, la cronologia e le regole continuano a funzionare.",
-      "desc@mac": "Closing the window keeps Argus in the menu bar. The desktop monitor, history and rules stay active.",
+      "desc@mac": "Alla chiusura della finestra, Argus rimane nella barra dei menu. Il monitor desktop, la cronologia e le regole restano attivi.",
       "off": "Chiudendo la finestra si esce da Argus; anche il monitor della barra delle applicazioni, il monitor desktop, la cronologia e le regole si interrompono.",
-      "off@mac": "Closing the window quits Argus and stops the desktop monitor, history and rules.",
+      "off@mac": "Alla chiusura della finestra, Argus termina e il monitor desktop, la cronologia e le regole si interrompono.",
       "error": "Impossibile salvare l'impostazione: {error}"
     },
     "hideDockIcon": {
-      "title": "Hide the Dock icon when closed",
-      "desc": "While the window is in the menu bar, Argus stays out of the Dock and the ⌘Tab switcher. It returns when the window opens."
+      "title": "Nascondi l'icona nel Dock alla chiusura",
+      "desc": "Quando la finestra è nascosta nella barra dei menu, Argus non appare nel Dock né nel selettore ⌘Tab. Riappare alla riapertura della finestra."
     }
   },
   "shortcuts": {
@@ -105,7 +105,7 @@
     "searchTitle": "Cerca",
     "search": "Cerca nella pagina corrente, oppure vai alla ricerca dei processi quando la pagina non ha una casella di ricerca. Anche il tasto / funziona quando non si sta digitando e, nella pagina Processi, digitare una lettera o una cifra avvia una ricerca.",
     "runTask": "Avvia un programma o apri un file o una cartella da qualsiasi pagina. Non attivo durante la digitazione.",
-    "runTask@mac": "Start a program or open a file or folder from any page.",
+    "runTask@mac": "Avvia un programma o apre un file o una cartella da qualsiasi pagina.",
     "pause": "Tenere premuto per sospendere gli aggiornamenti su Processi o Prestazioni; rilasciare per tornare allo stato precedente.",
     "end": "Termina il processo o il gruppo di app selezionato, con conferma.",
     "taskManager": "Apri Argus quando la sostituzione di Gestione attività è attiva.",
@@ -151,7 +151,7 @@
       "shiftWheel": "Shift + rotellina",
       "shiftWheelText": "Sposta l'intervallo temporale e sospendi gli aggiornamenti",
       "ctrlClick": "Ctrl + clic",
-      "ctrlClick@mac": "⌘ + click",
+      "ctrlClick@mac": "⌘ + clic",
       "shiftClick": "Shift + clic",
       "double": "Doppio clic sul grafico",
       "doubleText": "Mostra l'intero intervallo",
@@ -167,7 +167,7 @@
   },
   "hotkey": {
     "title": "Mostra o nascondi Argus",
-    "desc": "Works in most programs.",
+    "desc": "Funziona nella maggior parte dei programmi.",
     "help": "Premere e rilasciare una combinazione di tasti per salvarla. Esc annulla; Backspace disattiva la scorciatoia.",
     "recording": "Premere una nuova combinazione di tasti…",
     "change": "Cambia",
@@ -182,25 +182,25 @@
     "unknownKey": "Questo tasto",
     "hint": {
       "order": "Tenere premuti prima i tasti modificatori (Ctrl, Alt, Shift o Win), poi premere l'altro tasto.",
-      "order@mac": "Hold the modifier keys (⌃, ⌥, ⇧, or ⌘) first, then press the regular key.",
+      "order@mac": "Tenere premuti prima i tasti modificatori (⌃, ⌥, ⇧ o ⌘), poi premere il tasto normale.",
       "multipleKeys": "Una scorciatoia globale può avere un solo tasto normale.",
       "lockKey": "Bloc Maiusc, Bloc Num e Bloc Scorr non fanno parte di una combinazione e vengono ignorati.",
-      "lockKey@mac": "Caps Lock is not part of the combination and is ignored when saving.",
+      "lockKey@mac": "Il tasto Blocco maiuscole non fa parte della combinazione e viene ignorato al salvataggio.",
       "maybeTaken": "Se non accade nulla dopo aver premuto una combinazione, Windows o un'altra app potrebbe già utilizzarla.",
-      "maybeTaken@mac": "If nothing happens when you press a combination, macOS or another app may already be using it."
+      "maybeTaken@mac": "Se la combinazione non ha effetto, potrebbe essere già in uso da macOS o da un'altra app."
     },
     "warning": {
       "common": "{shortcut} ha una propria funzione in molte app. Come scorciatoia globale, smetterà di funzionare in quelle app.",
       "inApp": "{shortcut} cambia pagina o avvia la ricerca in Argus. Come scorciatoia globale, non svolgerà più questa funzione.",
       "imeSwitch": "Ctrl+Spazio solitamente cambia il metodo di input. Come scorciatoia globale, non svolgerà più questa funzione.",
-      "imeSwitch@mac": "⌃Space usually switches the input source. It stops doing so once it is a global hotkey.",
+      "imeSwitch@mac": "⌃Spazio cambia normalmente la sorgente di input. Se usata come scorciatoia globale, la combinazione perde questa funzione.",
       "numpad": "Le cifre del tastierino numerico e il separatore decimale attivano la scorciatoia solo con Bloc Num attivo.",
       "printScreen": "{shortcut} potrebbe entrare in conflitto con lo strumento di cattura di Windows o un'app per schermate."
     },
     "error": {
       "invalid": "Impossibile usare {shortcut} come scorciatoia: {reason}",
       "taken": "{shortcut} è in uso da Windows o da un'altra app (forse un'altra istanza di Argus in esecuzione). Scegliere una combinazione diversa.",
-      "taken@mac": "{shortcut} is already used by macOS or another app. Choose another combination, or change it in System Settings > Keyboard.",
+      "taken@mac": "{shortcut} è già in uso da macOS o da un'altra app. Scegliere un'altra combinazione o modificarla in Impostazioni di Sistema → Tastiera.",
       "failed": "Impossibile registrare {shortcut} (errore {code}).",
       "saveFailed": "Impossibile salvare l'impostazione. La scorciatoia è rimasta invariata."
     },
@@ -209,11 +209,11 @@
       "noKey": "I soli tasti modificatori non possono formare una scorciatoia; aggiungere un tasto normale.",
       "unsupported": "{key} non può essere usato in una scorciatoia globale.",
       "lockKey": "Bloc Maiusc, Bloc Num e Bloc Scorr non possono far parte di una combinazione.",
-      "lockKey@mac": "Caps Lock cannot be part of a combination.",
+      "lockKey@mac": "Il tasto Blocco maiuscole non può far parte di una combinazione.",
       "needsModifier": "Una combinazione richiede Ctrl, Alt o Win (eccetto F13–F24 e Shift+F1–F11). Altre combinazioni con il solo Shift interferirebbero con la digitazione in ogni app.",
-      "needsModifier@mac": "The combination needs ⌃, ⌥, or ⌘ (except F13–F20 and ⇧F1–⇧F12). Others with only ⇧ would interfere with normal typing in every app.",
+      "needsModifier@mac": "La combinazione deve includere ⌃, ⌥ o ⌘, tranne per F13–F20 e ⇧F1–⇧F12. Altre combinazioni con il solo tasto ⇧ interferirebbero con la digitazione in tutte le app.",
       "reserved": "{shortcut} è riservato da Windows o utilizzato dalla maggior parte delle app.",
-      "reserved@mac": "{shortcut} is used for common actions in macOS or most apps.",
+      "reserved@mac": "{shortcut} è usata per azioni comuni in macOS o nella maggior parte delle app.",
       "taskManager": "Ctrl+Shift+Esc apre Gestione attività. Per fare in modo che apra Argus, attivare «Sostituisci Gestione attività» in Impostazioni → Autorizzazioni.",
       "editing": "{shortcut} è utilizzato per copiare, incollare e altre operazioni di modifica."
     }
@@ -246,9 +246,9 @@
     "uninstall": {
       "title": "Disinstallare il servizio privilegiato?",
       "body": "Verrà ripristinata Gestione attività di Windows, poi il servizio verrà arrestato e rimosso. Le operazioni saranno limitate alle autorizzazioni correnti di Argus. La rimozione richiede i privilegi di amministratore.",
-      "bodyNative": "The background service is stopped and removed. Actions on system processes and services are then limited by Argus's current permissions. Uninstalling requires administrator permission.",
-      "bodyOther": "The background service is stopped and removed. The configuration another program made for Task Manager entry points stays unchanged. Actions on system processes and services are then limited by Argus's current permissions. Uninstalling requires administrator permission.",
-      "bodyUnknown": "If Argus has replaced Task Manager, Windows Task Manager is restored first, then the background service is stopped and removed. Actions on system processes and services are then limited by Argus's current permissions. Uninstalling requires administrator permission.",
+      "bodyNative": "Il servizio in background verrà arrestato e rimosso. Le operazioni sui processi e sui servizi di sistema saranno quindi limitate alle autorizzazioni correnti di Argus. La disinstallazione richiede i privilegi di amministratore.",
+      "bodyOther": "Il servizio in background verrà arrestato e rimosso. La configurazione di accesso a Gestione attività impostata da un altro programma resterà invariata. Le operazioni sui processi e sui servizi di sistema saranno quindi limitate alle autorizzazioni correnti di Argus. La disinstallazione richiede i privilegi di amministratore.",
+      "bodyUnknown": "Se Argus ha sostituito Gestione attività, verrà prima ripristinata Gestione attività di Windows. Il servizio in background verrà quindi arrestato e rimosso. Le operazioni sui processi e sui servizi di sistema saranno limitate alle autorizzazioni correnti di Argus. La disinstallazione richiede i privilegi di amministratore.",
       "confirm": "Disinstalla servizio",
       "action": "Disinstalla"
     },
@@ -307,7 +307,7 @@
     "ui": {
       "title": "Animazioni interfaccia",
       "desc": "Transizioni di pagine e finestre di dialogo, indicatore di selezione scorrevole e movimento delle icone. Segue l'impostazione Effetti di animazione di Windows per impostazione predefinita.",
-      "desc@mac": "Page and dialog transitions, the sliding selection marker, and icon motion. Follows the Reduce motion setting of macOS by default."
+      "desc@mac": "Transizioni di pagine e finestre di dialogo, scorrimento dell'indicatore di selezione e animazioni delle icone. Per impostazione predefinita segue l'opzione «Riduci movimento» di macOS."
     },
     "chart": {
       "title": "Animazioni grafici",
@@ -335,15 +335,15 @@
     "intervalDesc": "Intervalli più brevi offrono grafici più dettagliati ma fanno sì che Argus stesso utilizzi più risorse.",
     "minimized": {
       "title": "Frequenza di aggiornamento quando ridotto a icona",
-      "title@mac": "Refresh rate while minimized to the Dock",
+      "title@mac": "Frequenza di aggiornamento nel Dock",
       "desc": "Si applica mentre la finestra è ridotta a icona sulla barra delle applicazioni. Intervalli più lunghi riducono il carico in background, mentre le regole per i nuovi processi e il campionamento della cronologia rallentano di conseguenza.",
-      "desc@mac": "Longer intervals cost less in the background, but rules can take up to one interval to apply to newly started programs, and above 5 seconds history is recorded more sparsely. While the desktop monitor is shown, sampling follows the refresh rate."
+      "desc@mac": "Intervalli più lunghi riducono il consumo di risorse in background, ma l'applicazione delle regole ai nuovi programmi può richiedere fino a un intervallo. Oltre 5 secondi la cronologia viene registrata meno spesso. Quando il monitor desktop è visibile, il campionamento segue la frequenza di aggiornamento."
     },
     "tray": {
       "title": "Frequenza di aggiornamento nell'area di notifica",
-      "title@mac": "Refresh rate in the menu bar",
+      "title@mac": "Frequenza di aggiornamento nella barra dei menu",
       "desc": "Si applica mentre Argus è in esecuzione in background con la finestra chiusa o nascosta nell'area di notifica, non mentre la finestra è ridotta a icona. Intervalli più lunghi riducono il carico in background, mentre le regole per i nuovi processi e il campionamento della cronologia rallentano di conseguenza.",
-      "desc@mac": "Applies when the window is closed to the background or hidden in the menu bar. Windows minimized to the Dock use a separate interval. Longer intervals cost less in the background, but rules can take up to one interval to apply to newly started programs, and above 5 seconds history is recorded more sparsely. While the desktop monitor is shown, sampling follows the refresh rate."
+      "desc@mac": "Si applica quando la finestra viene chiusa in background o nascosta nella barra dei menu. Le finestre ridotte a icona nel Dock usano un intervallo distinto. Intervalli più lunghi riducono il consumo di risorse in background, ma l'applicazione delle regole ai nuovi programmi può richiedere fino a un intervallo. Oltre 5 secondi la cronologia viene registrata meno spesso. Quando il monitor desktop è visibile, il campionamento segue la frequenza di aggiornamento."
     },
     "background": {
       "error": "Impossibile salvare la frequenza di aggiornamento: {error}",
@@ -352,7 +352,7 @@
     "releaseHidden": {
       "title": "Libera memoria quando nascosto",
       "desc": "Dopo che la finestra è rimasta ridotta a icona o nell'area di notifica per questo tempo, Argus libera la memoria usata dai grafici. La riapertura della finestra potrebbe richiedere un attimo.",
-      "desc@mac": "After the window has been minimized or in the menu bar for this long, Argus frees the memory its charts use. Reopening the window can then take a moment.",
+      "desc@mac": "Se la finestra resta ridotta a icona o nascosta nella barra dei menu per il tempo indicato, Argus libera la memoria usata dai grafici. La riapertura della finestra potrebbe richiedere un attimo.",
       "option": "Dopo {minutes} min",
       "never": "Mai"
     },
@@ -370,7 +370,7 @@
     "history": {
       "title": "Registra cronologia",
       "on": "Solitamente registra l'uso delle risorse e i processi principali ogni 5 secondi. I dati restano su questo PC.",
-      "on@mac": "Usually records resource usage and the top processes every 5 seconds. The data stays on this Mac.",
+      "on@mac": "Di norma registra ogni 5 secondi l'utilizzo delle risorse e i processi più attivi. I dati rimangono su questo Mac.",
       "off": "Disattivo. I dati esistenti vengono comunque rimossi in base ai limiti di conservazione oppure possono essere cancellati ora.",
       "error": "Impossibile modificare l'impostazione della cronologia: {error}",
       "saved": "Cronologia salvata",
@@ -388,7 +388,7 @@
       "record": {
         "title": "Cosa registrare",
         "desc": "Le letture che richiedono il servizio privilegiato vengono registrate non appena è disponibile.",
-        "desc@mac": "Choose which readings are recorded.",
+        "desc@mac": "Scegliere le letture da registrare.",
         "always": "Letture di sistema",
         "alwaysDesc": "Totali di CPU, memoria, dischi, rete, GPU e batteria",
         "alwaysBadge": "Sempre registrate",
@@ -396,20 +396,20 @@
         "cpuExtraDesc": "Tempo kernel, velocità, potenza del package",
         "sensors": "Sensori",
         "sensorsDesc": "Temperatura CPU, tensione dei core, velocità delle ventole e temperature dei dispositivi",
-        "sensorsDesc@mac": "CPU temperature, fan speeds and device temperatures",
+        "sensorsDesc@mac": "Temperatura della CPU, velocità delle ventole e temperature dei dispositivi",
         "memoryDetail": "Dettagli memoria",
         "memoryDetailDesc": "Vincolata, in cache, compressa, pool di paging e non di paging",
-        "memoryDetailDesc@mac": "Committed, cached and compressed",
+        "memoryDetailDesc@mac": "Memoria vincolata, nella cache e compressa",
         "counts": "Conteggi di sistema",
         "countsDesc": "Processi, thread, handle",
-        "countsDesc@mac": "Processes, threads",
+        "countsDesc@mac": "Processi e thread",
         "disks": "Ogni disco",
         "disksDesc": "Velocità di lettura e scrittura, tempo di attività, tempo medio di risposta",
         "nics": "Ogni scheda di rete",
         "nicsDesc": "Velocità di ricezione e invio",
         "gpus": "Ogni GPU",
         "gpusDesc": "Utilizzo, memoria GPU dedicata, potenza",
-        "gpusDesc@mac": "Utilization, power",
+        "gpusDesc@mac": "Utilizzo e potenza",
         "batteryDetail": "Dettagli batteria",
         "batteryDetailDesc": "Tensione e temperatura",
         "processDisk": "Processi: disco",
@@ -417,9 +417,9 @@
         "processNetwork": "Processi: rete",
         "processNetworkDesc": "Velocità di invio e ricezione di ogni processo registrato",
         "processGpu": "Processi: memoria GPU e conteggi",
-        "processGpu@mac": "Processes: threads",
+        "processGpu@mac": "Processi · thread",
         "processGpuDesc": "Memoria GPU dedicata, thread, handle",
-        "processGpuDesc@mac": "Thread count of each recorded process",
+        "processGpuDesc@mac": "Numero di thread per ciascun processo registrato",
         "processes": "Processi per campione",
         "processesDesc": "Più processi rendono le classifiche dell'intervallo più complete ma aumentano la dimensione dei file",
         "processes20": "Circa 20 (predefinito)",
@@ -493,36 +493,36 @@
         "watch": "Osservazioni"
       },
       "compression": {
-        "title": "Compress new history files",
-        "desc": "New daily files and process observations use less space. Some readings are rounded. Existing files keep their format. Older versions cannot read compressed files. Back up the history folder before downgrading."
+        "title": "Comprimi i nuovi file della cronologia",
+        "desc": "I nuovi file giornalieri e le osservazioni dei processi occupano meno spazio. Alcune letture vengono arrotondate. I file esistenti conservano il proprio formato. Le versioni precedenti non leggono i file compressi. Prima di tornare a una versione precedente, eseguire il backup della cartella della cronologia."
       }
     },
     "monitorPace": {
       "desktop": "Il monitor del desktop è attivo: questo intervallo non si applica e il campionamento avviene ogni {seconds} s.",
       "taskbar": "Il monitor sulla barra delle applicazioni è attivo: questo intervallo non si applica e il campionamento avviene ogni {seconds} s.",
-      "taskbar@mac": "The menu bar monitor is on: this interval does not apply, and sampling runs every {seconds} s.",
+      "taskbar@mac": "Il monitor della barra dei menu è attivo. Questo intervallo non si applica e il campionamento avviene ogni {seconds} s.",
       "both": "I monitor del desktop e della barra delle applicazioni sono attivi: questo intervallo non si applica e il campionamento avviene ogni {seconds} s.",
-      "both@mac": "The desktop and menu bar monitors are on: this interval does not apply, and sampling runs every {seconds} s."
+      "both@mac": "I monitor desktop e della barra dei menu sono attivi. Questo intervallo non si applica e il campionamento avviene ogni {seconds} s."
     }
   },
   "rules": {
     "title": "Applica priorità, modalità efficienza e core CPU all'avvio di un programma",
-    "desc": "Saved rules apply to running processes right away. Rules can also be added by right-clicking a process in the list and selecting Add rule.",
-    "desc@mac": "Saved rules apply to running processes right away. Rules can also be added by right-clicking a process in the list and selecting Add rule. macOS lets only root raise a priority: one that a rule lowered comes back once the rule is deleted and the program restarted.",
-    "placeholder": "Program name, e.g. chrome.exe",
-    "placeholder@mac": "Program name, e.g. Safari",
+    "desc": "Le regole salvate si applicano subito ai processi in esecuzione. È possibile aggiungere una regola anche facendo clic con il tasto destro su un processo nell'elenco e scegliendo «Aggiungi regola».",
+    "desc@mac": "Le regole salvate si applicano subito ai processi in esecuzione. È possibile aggiungere una regola anche facendo clic con il tasto destro su un processo nell'elenco e scegliendo «Aggiungi regola». Su macOS solo root può aumentare la priorità. Per ripristinare una priorità ridotta da una regola, eliminare la regola e riavviare il programma.",
+    "placeholder": "Nome del programma, ad esempio chrome.exe",
+    "placeholder@mac": "Nome del programma, ad esempio Safari",
     "add": "Aggiungi",
-    "exists": "A rule for {name} already exists.",
+    "exists": "Esiste già una regola per {name}.",
     "error": "Impossibile salvare le regole: {error}",
     "priority": {
-      "label": "Priority for {name}",
-      "keep": "Keep priority",
-      "option": "Priority: {priority}"
+      "label": "Priorità di {name}",
+      "keep": "Mantieni priorità",
+      "option": "Priorità: {priority}"
     },
     "efficiency": {
-      "label": "Efficiency mode for {name}",
-      "keep": "Keep efficiency mode",
-      "on": "Efficiency mode on",
+      "label": "Modalità efficienza per {name}",
+      "keep": "Mantieni Modalità efficienza",
+      "on": "Attiva Modalità efficienza",
       "off": "Modalità efficienza disattiva",
       "desc": "Risparmia energia e abbassa la priorità CPU, a meno che non ne sia stata scelta una sopra."
     },
@@ -539,14 +539,14 @@
         "other": "Applicata a {count} processi"
       },
       "efficiencyOnly": {
-        "one": "Only the efficiency mode of {count} process was changed, not its priority",
-        "other": "Only the efficiency mode of {count} processes was changed, not their priority",
-        "many": "Only the efficiency mode of {count} processes was changed, not their priority"
+        "one": "Per {count} processo è stata modificata solo la Modalità efficienza. Priorità invariata",
+        "other": "Per {count} processi è stata modificata solo la Modalità efficienza. Priorità invariata",
+        "many": "Per {count} di processi è stata modificata solo la Modalità efficienza. Priorità invariata"
       },
       "priorityOnly": {
-        "one": "Only the priority of {count} process was set, not its efficiency mode",
-        "other": "Only the priority of {count} processes was set, not their efficiency mode",
-        "many": "Only the priority of {count} processes was set, not their efficiency mode"
+        "one": "Per {count} processo è stata impostata solo la priorità. Modalità efficienza invariata",
+        "other": "Per {count} processi è stata impostata solo la priorità. Modalità efficienza invariata",
+        "many": "Per {count} di processi è stata impostata solo la priorità. Modalità efficienza invariata"
       },
       "denied": {
         "one": "{count} processo ha negato l'accesso; attivare il servizio privilegiato",
@@ -554,9 +554,9 @@
         "other": "{count} processi hanno negato l'accesso; attivare il servizio privilegiato"
       },
       "denied@mac": {
-        "one": "Access denied for {count} process",
-        "other": "Access denied for {count} processes",
-        "many": "Access denied for {count} processes"
+        "one": "Accesso negato per {count} processo",
+        "other": "Accesso negato per {count} processi",
+        "many": "Accesso negato per {count} di processi"
       },
       "failed": {
         "one": "Impossibile applicare a {count} processo; verificare lo stato del servizio privilegiato, quindi salvare nuovamente le regole",
@@ -564,9 +564,9 @@
         "other": "Impossibile applicare a {count} processi; verificare lo stato del servizio privilegiato, quindi salvare nuovamente le regole"
       },
       "failed@mac": {
-        "one": "Couldn't apply to {count} process",
-        "other": "Couldn't apply to {count} processes",
-        "many": "Couldn't apply to {count} processes"
+        "one": "Impossibile applicare la regola a {count} processo",
+        "other": "Impossibile applicare la regola a {count} processi",
+        "many": "Impossibile applicare la regola a {count} di processi"
       },
       "separator": ". ",
       "sentence": "{parts}."
@@ -615,20 +615,20 @@
       "downloadingPercent": "Download di {version} · {percent}%",
       "ready": "Argus {version} è pronto",
       "installing": "Avvio del programma di installazione per {version}…",
-      "installing@mac": "Installing {version}…",
+      "installing@mac": "Installazione di {version}…",
       "error": "Aggiornamento non riuscito"
     },
     "current": "Versione corrente {version} · {build}",
     "detail": {
       "ready": "L'installazione richiede autorizzazioni di amministratore. Argus si chiude durante l'installazione e si riavvia al termine.",
-      "ready@mac": "Argus exits to install the update and reopens when it's done.",
+      "ready@mac": "Argus si chiude per installare l'aggiornamento e si riapre al termine.",
       "portable": "La versione portatile non si aggiorna automaticamente. Scaricare la nuova versione dalla pagina dei rilasci.",
       "downloaded": "Scaricati {received} da {source}.",
       "downloadedOf": "Scaricati {received} di {total} da {source}.",
       "checked": "Ultimo controllo: {time}.",
       "checkedFrom": "Ultimo controllo: {time}, da {source}.",
       "source": "Gli aggiornamenti provengono da GitHub Releases o dal mirror ufficiale di Argus. Argus verifica la firma del programma di installazione prima di procedere.",
-      "source@mac": "Updates come from GitHub Releases. Argus verifies their signature before installation."
+      "source@mac": "Gli aggiornamenti provengono da GitHub Releases. Argus ne verifica la firma prima dell'installazione."
     },
     "restart": "Riavvia e aggiorna",
     "download": "Scarica",
@@ -636,7 +636,7 @@
     "auto": {
       "title": "Controlla automaticamente gli aggiornamenti",
       "desc": "Il controllo avviene una volta al giorno. Le nuove versioni vengono scaricate in background e installate solo dopo conferma.",
-      "desc@mac": "Checks for stable releases once a day. They download in the background and are installed only after confirmation. Prereleases have to be downloaded manually."
+      "desc@mac": "Cerca una versione stabile una volta al giorno. La scarica in background e la installa solo dopo la conferma. Le versioni di anteprima vanno scaricate manualmente."
     },
     "whatsNew": {
       "title": "Mostra le novità dopo l'aggiornamento",
@@ -652,16 +652,16 @@
     "route": {
       "label": "Origine di download",
       "desc": "I proxy GitHub sono gestiti da terze parti e possono vedere l'indirizzo IP di questo PC e i file scaricati. I programmi di installazione devono comunque superare i controlli di firma e versione.",
-      "desc@mac": "GitHub proxies are run by third parties and can see this Mac's IP address and the files it downloads. Updates must pass signature and version checks.",
+      "desc@mac": "I proxy di GitHub sono gestiti da terzi che possono vedere l'indirizzo IP di questo Mac e i file scaricati. Gli aggiornamenti devono superare le verifiche della firma e della versione.",
       "auto": "Automatica (GitHub, mirror ufficiale, poi proxy)",
-      "auto@mac": "Automatic (GitHub, then proxies)",
+      "auto@mac": "Automatica (GitHub, poi i proxy)",
       "direct": "Solo GitHub",
       "proxy": "Solo proxy GitHub"
     },
     "proxy": {
       "label": "Proxy GitHub",
       "fallback": "Se GitHub e il mirror ufficiale non sono disponibili, Argus prova questo proxy e quindi gli altri proxy integrati.",
-      "fallback@mac": "If GitHub is unavailable, Argus tries this proxy, then the other built-in proxies.",
+      "fallback@mac": "Se GitHub non è raggiungibile, Argus prova prima questo proxy e poi gli altri proxy integrati.",
       "only": "Tutte le richieste di aggiornamento passano attraverso questo proxy.",
       "custom": "Personalizzato…"
     },
@@ -672,8 +672,8 @@
       "save": "Salva"
     },
     "star": {
-      "title": "Star reminder",
-      "desc": "Shows a card in the bottom-right corner of the window once a day, asking for a star on GitHub."
+      "title": "Promemoria stella",
+      "desc": "Una volta al giorno mostra una scheda in basso a destra nella finestra per invitare ad assegnare una stella ad Argus su GitHub."
     },
     "notify": {
       "title": "Notifica quando è disponibile un aggiornamento",
@@ -683,7 +683,7 @@
   },
   "about": {
     "tagline": "Un gestore attività per Windows veloce, moderno e ricco di informazioni.",
-    "tagline@mac": "A fast, modern, information-rich macOS task manager.",
+    "tagline@mac": "Un gestore attività per macOS veloce, moderno e ricco di informazioni.",
     "admin": "In esecuzione come amministratore.",
     "service": "In esecuzione come utente standard. Il servizio privilegiato è connesso ed esegue le azioni che richiedono diritti di amministratore.",
     "standard": "In esecuzione come utente standard. Le informazioni e le azioni per alcuni processi di sistema sono limitate.",
@@ -693,7 +693,7 @@
     "links": {
       "website": {
         "title": "Sito web di Argus",
-        "title@mac": "Upstream website (Windows)",
+        "title@mac": "Sito del progetto originale (Windows)",
         "download": "Scarica",
         "guide": "Guida utente",
         "changelog": "Registro modifiche"
@@ -732,14 +732,14 @@
     },
     "notices": {
       "title": "Componenti di terze parti",
-      "desc": "Open-source components included in Argus, with their licenses and copyright notices.",
+      "desc": "Componenti open source inclusi in Argus, con le rispettive licenze e note sul copyright.",
       "view": "Visualizza avvisi",
       "dialog": "Avvisi di terze parti"
     },
     "log": {
       "title": "Log",
       "desc": "I log diagnostici restano su questo PC e omettono righe di comando, credenziali e contenuti dei file. Allegare il log quando si segnala un problema; prima di condividerlo pubblicamente, verificare che i percorsi non contengano nomi utente.",
-      "desc@mac": "Diagnostic logs stay on this Mac and omit command lines, credentials and file contents. Attach the log when reporting a problem; before sharing it publicly, check its paths for user names.",
+      "desc@mac": "I registri diagnostici rimangono su questo Mac e non includono righe di comando, credenziali o contenuti dei file. Allegare il registro alla segnalazione del problema. Prima di condividerlo pubblicamente, verificare che i percorsi non contengano nomi utente.",
       "open": "Apri cartella dei log"
     },
     "diagnostics": {
@@ -749,7 +749,7 @@
       "unknown": "Sconosciuto",
       "version": "Versione completa di Argus",
       "windows": "Versione di Windows",
-      "windows@mac": "macOS version",
+      "windows@mac": "Versione di macOS",
       "build": "Tipo di build",
       "installation": "Installazione",
       "installed": "Versione installata",
@@ -763,7 +763,7 @@
       "display": "Risoluzione schermo corrente",
       "window": "Area client della finestra",
       "systemScale": "Ridimensionamento Windows",
-      "systemScale@mac": "macOS scaling",
+      "systemScale@mac": "Ridimensionamento di macOS",
       "fontSize": "Dimensione carattere",
       "language": "Lingua dell'interfaccia",
       "refresh": "Intervallo di aggiornamento in primo piano",
@@ -813,7 +813,7 @@
   "leaks": {
     "title": "Avvisi perdite di risorse",
     "desc": "Contrassegna nella pagina Processi i programmi che sembrano presentare perdite di handle o processi.",
-    "desc@mac": "Marks programs on the Processes page that appear to leak processes.",
+    "desc@mac": "Segnala nella pagina Processi i programmi che sembrano lasciare in esecuzione processi inutilizzati.",
     "restore": {
       "one": "Ripristina {count} programma ignorato",
       "many": "Ripristina {count} di programmi ignorati",
@@ -824,7 +824,7 @@
     "title": "Consenti client IA",
     "desc": "I client IA su questo computer possono leggere processi, prestazioni, cronologia, servizi ed elementi di avvio tramite MCP. Non possono terminare processi né modificare impostazioni.",
     "scope": "Righe di comando, nomi account, connessioni di rete e indirizzi vengono omessi; le cartelle utente nei percorsi appaiono come variabili d'ambiente.",
-    "scope@mac": "Command lines, account names, network connections and addresses are left out; the user folder in paths appears as ~.",
+    "scope@mac": "Argus non fornisce righe di comando, nomi degli account, connessioni o indirizzi di rete. Nei percorsi, la cartella dell'utente è indicata con ~.",
     "guide": "Guida",
     "error": "Impossibile salvare l'impostazione: {error}",
     "state": {
@@ -840,7 +840,7 @@
       "last": "Ultimo accesso: {client}, {time}",
       "unknownClient": "client IA",
       "failed": "Impossibile creare la pipe locale (errore {code}). Disattivare e riattivare l'impostazione per riprovare.",
-      "failed@mac": "Couldn’t create the local socket (error {code}). Turn the setting off and on again to retry."
+      "failed@mac": "Impossibile creare il socket locale (errore {code}). Disattivare e riattivare l'opzione per riprovare."
     },
     "client": {
       "title": "Configurazione client",
@@ -859,9 +859,9 @@
     }
   },
   "fonts": {
-    "interfaceDesc": "Choose the font for interface text. It takes effect when you click Apply.",
+    "interfaceDesc": "Scegliere il font dell'interfaccia. La modifica ha effetto facendo clic su «Applica».",
     "monoDesc": "Scegliere il carattere per percorsi, righe di comando e indirizzi di rete. Sono elencati solo i caratteri monospazio.",
-    "taskbarDesc": "Choose the font for the taskbar monitor's text. It takes effect when you click Apply.",
+    "taskbarDesc": "Scegliere il font del monitor della barra delle applicazioni. La modifica ha effetto facendo clic su «Applica».",
     "search": "Cerca caratteri",
     "loading": "Lettura dei caratteri installati…",
     "noMatch": "Nessun carattere corrispondente",
@@ -884,7 +884,7 @@
     "title": "File di configurazione",
     "desc": "Esporta le impostazioni e le preferenze dell'interfaccia in un file per importarle su un altro computer o dopo una reinstallazione. Argus si riavvia dopo l'importazione.",
     "excluded": "Esclude la cronologia e gli elementi specifici del computer (avvio all'accesso, autorizzazioni, accesso IA, GPU, cartelle e posizioni delle finestre).",
-    "excluded@mac": "Excludes recorded history, startup at sign-in, AI access, the history folder, and the on-screen positions of the window and desktop monitor.",
+    "excluded@mac": "Esclude la cronologia registrata, l'avvio al login, l'accesso IA, la cartella della cronologia e le posizioni sullo schermo della finestra e del monitor desktop.",
     "export": "Esporta…",
     "import": "Importa…",
     "filter": "Configurazione Argus",
@@ -908,17 +908,17 @@
   },
   "confirmEnd": {
     "title": "Conferma prima di terminare un'attività",
-    "desc": "When off, ending a task or process tree takes effect at once without asking."
+    "desc": "Se l'opzione è disattivata, i processi e gli alberi dei processi vengono terminati subito senza chiedere conferma."
   },
   "nameMarks": {
     "title": "Contrassegni accanto ai nomi",
     "desc": "Indica lo stato e le caratteristiche di un programma dopo il nome nelle pagine Processi e Cronologia.",
     "x86": "Programmi a 32 bit",
-    "x86@mac": "Running under Rosetta",
+    "x86@mac": "In esecuzione tramite Rosetta",
     "elevated": "Esecuzione come amministratore",
-    "elevated@mac": "Running as root",
+    "elevated@mac": "In esecuzione come root",
     "elevatedDesc": "Solo i processi di una sessione utente che non sono processi di sistema.",
-    "elevatedDesc@mac": "Only non-system processes are marked.",
+    "elevatedDesc@mac": "Vengono contrassegnati solo i processi non di sistema.",
     "signature": "Firma digitale",
     "signatureDesc": "Contrassegna i programmi non firmati o con una firma non valida. Quando è disattivo, le firme vengono verificate solo mentre è visualizzata la colonna «Firma digitale» o sono aperti i dettagli.",
     "summary": "{on} su {total} attivi"

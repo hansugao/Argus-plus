@@ -32,8 +32,8 @@
   "menu": {
     "end": "Termina {name}",
     "close": "Chiudi questa connessione",
-    "copyLocal": "Copy local address",
-    "copyRemote": "Copy remote address"
+    "copyLocal": "Copia indirizzo locale",
+    "copyRemote": "Copia indirizzo remoto"
   },
   "copied": {
     "local": "indirizzo locale",

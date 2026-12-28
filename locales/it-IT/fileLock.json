@@ -28,7 +28,7 @@
     "many": "{count} di handle",
     "other": "{count} handle"
   },
-  "handleCount@mac": "Files: {count}",
+  "handleCount@mac": "File in uso: {count}",
   "showProcess": "Mostra in Processi",
   "end": "Termina attività",
   "checked": {
@@ -36,7 +36,7 @@
     "many": "Controllati {count} di file. {handles}",
     "other": "Controllati {count} file. {handles}"
   },
-  "checked@mac": "Processes of this account checked: {count}. {handles}",
+  "checked@mac": "Processi verificati per questo account: {count}. {handles}",
   "handles": {
     "service": {
       "one": "Il servizio privilegiato ha controllato {count} handle.",
@@ -48,11 +48,11 @@
       "many": "Controllati {count} di handle localmente.",
       "other": "Controllati {count} handle localmente."
     },
-    "local@mac": "Files in use by them: {count}.",
+    "local@mac": "File utilizzati in totale: {count}.",
     "unfinished": "La query degli handle non è stata completata."
   },
   "incomplete": "I risultati sono incompleti. Processi inaccessibili: {denied}; handle illeggibili: {skipped}; query scadute: {timeouts}. {limit}",
-  "incomplete@mac": "Processes of other accounts, which the system does not allow checking: {denied}. {limit}",
+  "incomplete@mac": "Processi di altri account che il sistema non consente di verificare: {denied}. {limit}",
   "limitReached": "È stato raggiunto il limite di query.",
   "serviceHint": "Abilitare il servizio privilegiato in Impostazioni per controllare più processi di sistema.",
   "unchecked": {
@@ -61,6 +61,6 @@
     "other": "Impossibile controllare {count} altri file."
   },
   "truncated": "La cartella contiene troppi file; sono stati controllati solo i primi {count}.",
-  "footerHint": "File use by protected processes may be missing from results.",
-  "footerHint@mac": "This covers open files, working folders, and loaded programs and libraries."
+  "footerHint": "I risultati potrebbero non includere i file usati dai processi protetti.",
+  "footerHint@mac": "La verifica include file aperti, cartelle di lavoro, programmi e librerie caricati."
 }

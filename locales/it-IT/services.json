@@ -12,7 +12,7 @@
     "auto": "Automatico",
     "autoDelayed": "Automatico (avvio ritardato)",
     "manual": "Manuale",
-    "manual@mac": "On demand",
+    "manual@mac": "Su richiesta",
     "disabled": "Disabilitato",
     "boot": "Avvio",
     "system": "Sistema",
@@ -29,11 +29,11 @@
     "stop": "Arresta servizio",
     "restart": "Riavvia servizio",
     "openConsoleTitle": "Apri la console Servizi di Windows",
-    "openConsoleTitle@mac": "Open Login Items & Extensions settings"
+    "openConsoleTitle@mac": "Apri le impostazioni «Elementi login ed estensioni»"
   },
   "menu": {
     "startType": "Tipo di avvio: {type}",
-    "copyName": "Copy service name"
+    "copyName": "Copia nome servizio"
   },
   "delete": {
     "title": "Eliminare il servizio {name}?",
@@ -64,7 +64,7 @@
   "clearFilter": "Cancella filtri",
   "summary": "{running} su {total} in esecuzione",
   "manageHint": "La gestione della maggior parte dei servizi richiede il servizio privilegiato o i diritti di amministratore.",
-  "manageHint@mac": "System services can only be changed when Argus runs as root. Your own services can be managed directly.",
+  "manageHint@mac": "Per modificare i servizi di sistema, Argus deve essere eseguito come root. È possibile gestire direttamente i servizi del proprio account.",
   "packaged": {
     "title": "Cambiare il tipo di avvio nel registro?",
     "body": "Windows ha negato la modifica del tipo di avvio per il servizio pacchettizzato «{name}». Argus può salvare «{type}» nella chiave del registro di sistema del servizio.\n\nL'elenco dei servizi mostra quando è necessario un riavvio di Windows. Un aggiornamento dell'app potrebbe ripristinare il tipo di avvio precedente.",
@@ -73,12 +73,12 @@
   },
   "error": {
     "accessDenied": "Autorizzazione negata per il servizio «{name}». Abilitare il servizio privilegiato nelle Impostazioni oppure eseguire Argus come amministratore.",
-    "accessDenied@mac": "You don’t have permission to change the service “{name}”. System services need root, and those that come with macOS are protected by the system.",
+    "accessDenied@mac": "Autorizzazioni insufficienti per modificare il servizio «{name}». I servizi di sistema richiedono i privilegi di root e quelli inclusi in macOS sono protetti dal sistema.",
     "notFound": "Servizio {name} non trovato.",
     "refused": "Argus non può modificare il servizio {name}.",
     "serviceOutdated": "Impossibile modificare il servizio {name}: accesso negato. La versione del servizio privilegiato non è compatibile; aggiornare il servizio e riprovare.",
     "accessDeniedPrivileged": "Windows ha negato la modifica al servizio «{name}». Windows o un software di sicurezza potrebbe proteggere questo servizio.",
-    "accessDeniedPrivileged@mac": "macOS refused the change to the service “{name}”. The system may protect it."
+    "accessDeniedPrivileged@mac": "macOS ha negato la modifica del servizio «{name}». Il servizio potrebbe essere protetto dal sistema."
   },
   "failed": {
     "start": "Impossibile avviare il servizio {name}: {error}",
@@ -87,13 +87,13 @@
     "startType": "Impossibile cambiare il tipo di avvio del servizio {name}: {error}"
   },
   "cause": {
-    "accessDenied": "Permission denied. Enable the privileged service in Settings or run Argus as administrator.",
-    "accessDenied@mac": "Permission denied. System services need root, and those that come with macOS are protected by the system.",
+    "accessDenied": "Accesso negato. Attivare il servizio privilegiato in Impostazioni o eseguire Argus come amministratore.",
+    "accessDenied@mac": "Accesso negato. I servizi di sistema richiedono i privilegi di root e quelli inclusi in macOS sono protetti dal sistema.",
     "notFound": "Servizio non trovato.",
     "refused": "Argus non consente questa operazione sul servizio.",
-    "serviceDisabled": "The service is disabled. Enable it first.",
+    "serviceDisabled": "Il servizio è disattivato. Attivarlo prima di procedere.",
     "serviceOutdated": "Accesso negato. La versione del servizio privilegiato non è compatibile; aggiornare il servizio e riprovare.",
     "accessDeniedPrivileged": "Windows ha negato l'operazione. Windows o un software di sicurezza potrebbe proteggere questo servizio.",
-    "accessDeniedPrivileged@mac": "macOS refused this action. The system may protect this service."
+    "accessDeniedPrivileged@mac": "macOS ha negato l'operazione. Il servizio potrebbe essere protetto dal sistema."
   }
 }

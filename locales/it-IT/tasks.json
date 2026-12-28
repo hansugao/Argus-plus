@@ -1,18 +1,18 @@
 {
   "title": "Esegui nuova attività",
   "description": "Aprire un'app, una cartella o un documento. Gli argomenti di avvio sono supportati.",
-  "description@mac": "Open an app, file, folder or web address, or run a command with its arguments.",
+  "description@mac": "Aprire un'app, un file, una cartella o un indirizzo web, oppure eseguire un comando con i relativi argomenti.",
   "command": "Apri",
   "placeholder": "explorer.exe o il percorso di un'app",
-  "placeholder@mac": "Safari or ~/Downloads",
+  "placeholder@mac": "Safari o ~/Downloads",
   "browse": "Sfoglia…",
   "administrator": "Esegui come amministratore",
   "administratorHint": "Prima dell'avvio è richiesta l'autorizzazione di Windows.",
-  "standardHint": "The new task will run with standard permissions.",
+  "standardHint": "La nuova attività verrà eseguita con autorizzazioni standard.",
   "run": "Esegui",
   "running": "Avvio in corso…",
   "waiting": "In attesa che Windows completi l'avvio dell'attività o richieda l'autorizzazione.",
-  "waiting@mac": "Waiting for macOS to finish starting the task or request authorization.",
+  "waiting@mac": "In attesa che macOS completi l'avvio dell'attività o richieda l'autorizzazione.",
   "started": "Nuova attività inviata.",
   "code": "Codice errore: {code}",
   "explorer": {
@@ -35,12 +35,12 @@
   },
   "error": {
     "invalid": "Inserire un nome app, un percorso o un comando valido, fino a 8192 caratteri.",
-    "syntax": "The command is incomplete or has a syntax error. Check for an unmatched quote, or nothing after a pipe or redirection.",
+    "syntax": "Il comando è incompleto o contiene un errore di sintassi. Verificare che le virgolette siano chiuse e che non manchi testo dopo una pipe o un reindirizzamento.",
     "emptyUser": "Inserire un nome utente di destinazione valido (come DOMINIO\\Utente o un account locale).",
     "cancelled": "L'autorizzazione di Windows è stata annullata. L'attività non è stata avviata.",
     "notFound": "Impossibile trovare l'app o il percorso. Verificare il testo inserito o scegliere Sfoglia.",
     "accessDenied": "Windows ha negato l'avvio. Verificare le autorizzazioni di accesso.",
-    "accessDenied@mac": "macOS denied the launch. Check the access permissions.",
+    "accessDenied@mac": "macOS ha negato l'avvio. Controllare le autorizzazioni di accesso.",
     "logonFailed": "Il nome utente o la password non sono corretti, oppure l'account non può accedere in modo interattivo.",
     "identityUnavailable": "Impossibile ottenere un token per l'identità di sistema selezionata. Assicurarsi che il relativo servizio Windows non sia disabilitato.",
     "standardUnavailable": "Impossibile preparare l'ambiente di avvio con autorizzazioni standard.",
@@ -48,7 +48,7 @@
     "noAssociation": "Nessuna applicazione è associata a questo elemento.",
     "busy": "È già in corso un'altra richiesta di avvio. Riprovare tra poco.",
     "os": "Windows non è riuscito ad avviare questa attività.",
-    "os@mac": "macOS could not start this task."
+    "os@mac": "macOS non è riuscito ad avviare questa attività."
   },
   "identity": {
     "label": "Esegui come",
@@ -60,7 +60,7 @@
   },
   "allPrivileges": "Abilita tutti i privilegi",
   "allPrivilegesHint": "Abilita tutti i privilegi presenti nel token di destinazione (debug, backup, ripristino, acquisizione proprietà e altri).",
-  "administratorReadyHint": "Starts directly with current administrator privileges.",
+  "administratorReadyHint": "Avvia direttamente con i privilegi di amministratore correnti.",
   "otherUser": {
     "user": "Nome utente",
     "userPlaceholder": "DOMINIO\\Utente o account locale",
@@ -69,34 +69,34 @@
     "passwordPlaceholder": "Password dell'account (lasciare vuoto se assente)",
     "showPassword": "Mostra password",
     "hidePassword": "Nascondi password",
-    "hint": "Starts on the current desktop with the provided credentials.",
+    "hint": "Avvia sul desktop corrente con le credenziali fornite.",
     "elevatedHint": "Si avvia con il token di amministratore dell'account di destinazione; chiede prima l'autorizzazione a Windows quando è in esecuzione con diritti standard."
   },
   "danger": {
     "hint": "Questa identità può modificare file di sistema protetti e il registro di sistema.",
     "title": "Avviso privilegi elevati",
     "intro": "Questa attività verrà eseguita con l'identità e i privilegi selezionati e potrà modificare file di sistema protetti e il registro di sistema. Errori possono danneggiare Windows o causare perdita di dati; verificare il comando e gli argomenti prima di continuare.",
-    "rule1": "Respect the privacy of others.",
-    "rule2": "Think before running, and verify the command and arguments.",
-    "rule3": "With great power comes great responsibility.",
+    "rule1": "Rispettare la privacy altrui.",
+    "rule2": "Valutare le conseguenze e verificare il comando e gli argomenti prima dell'esecuzione.",
+    "rule3": "Da grandi poteri derivano grandi responsabilità.",
     "identityWithPrivileges": "{identity} · Tutti i privilegi",
     "confirm": "Esegui comunque"
   },
   "finder": {
-    "title": "Restart Finder",
+    "title": "Riavvia il Finder",
     "restart": "Riavvia",
-    "confirm": "Finder will quit and reopen automatically; desktop icons and Finder windows disappear briefly.",
-    "restarting": "Restarting Finder…",
-    "done": "Finder restarted.",
-    "recover": "Open Finder",
+    "confirm": "Il Finder si chiuderà e si riaprirà automaticamente. Le icone della scrivania e le finestre del Finder scompariranno per un istante.",
+    "restarting": "Riavvio del Finder…",
+    "done": "Finder riavviato.",
+    "recover": "Apri il Finder",
     "error": {
-      "stale": "Finder has quit or changed; refresh the list and try again.",
-      "unsupported": "This Finder cannot be restarted safely; it was left running.",
-      "permission": "Finder of this user cannot be ended; nothing was restarted.",
-      "prepare": "Finder could not be prepared for a restart; it was left running.",
-      "shutdown": "Finder did not finish quitting; try again shortly.",
-      "restore": "Finder has not come back; use “Open Finder” to open it.",
-      "busy": "Finder is restarting; try again shortly."
+      "stale": "Il Finder si è chiuso o è cambiato. Aggiornare l'elenco e riprovare.",
+      "unsupported": "Impossibile riavviare questa istanza del Finder in sicurezza. È stata lasciata in esecuzione.",
+      "permission": "Impossibile chiudere il Finder di questo utente. Nessun riavvio eseguito.",
+      "prepare": "Impossibile preparare il Finder per il riavvio. È stato lasciato in esecuzione.",
+      "shutdown": "La chiusura del Finder non è stata completata. Riprovare tra poco.",
+      "restore": "Il Finder non si è riaperto. Selezionare «Apri il Finder» per aprirlo.",
+      "busy": "Riavvio del Finder in corso. Riprovare tra poco."
     }
   }
 }

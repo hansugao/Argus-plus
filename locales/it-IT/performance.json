@@ -25,16 +25,16 @@
       "title": "Ordine dei dischi",
       "number": "Per numero di disco",
       "letter": "Per lettera di unità",
-      "letter@mac": "By volume name",
+      "letter@mac": "Per nome volume",
       "custom": "Personalizzato (trascina per ordinare)"
     },
     "resetOrder": "Ripristina ordine predefinito",
     "restore": "Ripristina vista predefinita"
   },
   "cpu": {
-    "coreType": "Core type",
+    "coreType": "Tipo di core",
     "coreKind": {
-      "s": "S-cores",
+      "s": "S-core",
       "p": "P-core",
       "e": "E-core",
       "lp": "LP E-core"
@@ -45,25 +45,25 @@
     },
     "filter": {
       "all": "Tutti i core",
-      "s": "S-cores only",
+      "s": "Solo S-core",
       "p": "Solo P-core",
       "e": "Solo E-core",
       "lp": "Solo LP E-core"
     },
     "filterAll": "Tutti",
     "filterTitle": {
-      "all": "Show all logical processors",
-      "s": "Show super cores (S-cores) only",
-      "p": "Show performance cores (P-cores) only",
-      "e": "Show efficient cores (E-cores) only",
-      "lp": "Show low-power efficient cores (LP E-cores) only"
+      "all": "Mostra tutti i processori logici",
+      "s": "Mostra solo i super core (S-core)",
+      "p": "Mostra solo i core ad alte prestazioni (P-core)",
+      "e": "Mostra solo i core ad alta efficienza (E-core)",
+      "lp": "Mostra solo i core ad alta efficienza e basso consumo (LP E-core)"
     },
     "graph": "Grafico CPU",
     "overall": "Complessivo",
     "logical": "Logici",
     "modeTitle": {
-      "overall": "Utilization of all logical processors together",
-      "logical": "One chart per logical processor"
+      "overall": "Utilizzo complessivo di tutti i processori logici",
+      "logical": "Un grafico per processore logico"
     },
     "pages": "Pagine CPU",
     "page": {
@@ -81,7 +81,7 @@
     "kernelTime": "Tempo kernel",
     "showKernelTime": "Mostra tempo kernel",
     "coreTip": "Processore logico {index}, core fisico {core}",
-    "coreTipS": "Logical processor {index}, physical core {core} (S-core)",
+    "coreTipS": "Processore logico {index}, core fisico {core} (S-core)",
     "coreTipP": "Processore logico {index}, core fisico {core} (P-core)",
     "coreTipE": "Processore logico {index}, core fisico {core} (E-core)",
     "coreTipLp": "Processore logico {index}, core fisico {core} (LP E-core)",
@@ -98,7 +98,7 @@
     },
     "utilization": "Utilizzo",
     "speed": "Velocità",
-    "sCoreSpeed": "S-core speed",
+    "sCoreSpeed": "Velocità S-core",
     "pCoreSpeed": "Velocità P-core",
     "eCoreSpeed": "Velocità E-core",
     "lpCoreSpeed": "Velocità LP E-core",
@@ -124,7 +124,7 @@
     "thermalSource": "Origine temperatura",
     "thermalNone": "Non disponibile",
     "driverSource": "Sensori del processore (PawnIO)",
-    "driverSource@mac": "System Management Controller (SMC)",
+    "driverSource@mac": "Controller di gestione del sistema (SMC)",
     "driverStatus": "Sensori del kernel",
     "driverStatus@mac": "Sensori",
     "controlTemperature": "Temperatura di controllo (Tctl)",
@@ -160,7 +160,7 @@
     "fan": "Ventola scheda madre {index}",
     "fan@mac": "Vent. {index}",
     "boardSensor": "Sensore scheda madre",
-    "boardSensor@mac": "Fans",
+    "boardSensor@mac": "Ventole",
     "fanCount": {
       "one": "{count} ventola",
       "many": "{count} di ventole",
@@ -172,7 +172,7 @@
     "source": "Origine: {source}",
     "smuPending": "Lettura sensori estesi in corso",
     "smuUnavailable": "Sensori estesi non disponibili",
-    "smuUnsupported": "Unrecognized sensor table: {version}",
+    "smuUnsupported": "Tabella dei sensori non riconosciuta: {version}",
     "columnCore": "Core",
     "columnClock": "Frequenza",
     "columnEffective": "Frequenza effettiva",
@@ -307,12 +307,12 @@
     "legendCompressed": "Compressa {value}",
     "legendModified": "Modificata {value}",
     "legendStandby": "In standby {value}",
-    "legendStandby@mac": "Cached files {value}",
+    "legendStandby@mac": "File nella cache {value}",
     "legendFree": "Libera {value}",
     "inUseDescription": "Memoria usata da processi, driver o dal sistema operativo",
     "modifiedDescription": "Memoria il cui contenuto deve essere scritto su disco prima di poter essere usata per altri scopi",
     "standbyDescription": "Memoria contenente dati in cache e codice non attivamente in uso",
-    "standbyDescription@mac": "Memory holding recently used files, freed for programs as soon as they need it",
+    "standbyDescription@mac": "Memoria che conserva i file usati di recente e viene liberata non appena serve ai programmi",
     "freeDescription": "Memoria non utilizzata disponibile per l'allocazione immediata",
     "compressedDescription": "Memoria che contiene pagine di processi in forma compressa, conteggiata come in uso",
     "compressedSaving": "La memoria compressa archivia circa {stored} di dati, risparmiando al sistema {saved} di memoria",
@@ -330,20 +330,20 @@
     "onboard": "Integrata",
     "type": "Tipo",
     "reserved": "Riservata per l'hardware",
-    "unified": "Unified memory",
-    "wired": "Wired memory",
-    "swapUsed": "Swap used",
-    "swapTotal": "Swap allocated",
-    "compressionSwap": "Compression and swap",
+    "unified": "Memoria unificata",
+    "wired": "Memoria wired",
+    "swapUsed": "Spazio di scambio utilizzato",
+    "swapTotal": "Spazio di scambio allocato",
+    "compressionSwap": "Compressione e swap",
     "pressure": {
       "title": "Pressione sulla memoria",
       "normal": "Normale",
       "warning": "Elevato",
       "critical": "Critica",
-      "normalHint": "There is enough memory for the programs running.",
-      "warningHint": "Memory is getting short: macOS compresses it and moves some to the disk. Programs may slow down.",
-      "criticalHint": "Memory has almost run out, and macOS may end programs to free some. Close those you do not need.",
-      "hint": "This is macOS’s own judgement. High usage alone does not mean memory is short: macOS keeps files in memory while there is room."
+      "normalHint": "La memoria è sufficiente per i programmi in esecuzione.",
+      "warningHint": "La memoria inizia a scarseggiare. macOS la comprime e ne trasferisce una parte sul disco. I programmi potrebbero rallentare.",
+      "criticalHint": "La memoria è quasi esaurita e macOS potrebbe terminare alcuni programmi per liberarla. Chiudere i programmi non necessari.",
+      "hint": "È la valutazione di macOS. Un utilizzo elevato da solo non indica una carenza di memoria, perché macOS vi conserva i file finché c'è spazio disponibile."
     }
   },
   "disk": {
@@ -376,7 +376,7 @@
     "held": {
       "title": "Lettura automatica in pausa",
       "reason": "Argus si è chiuso in modo imprevisto durante o subito dopo l'ultima lettura. Se Windows si è bloccato, riprovare potrebbe causare un altro arresto anomalo. La lettura automatica riprende dopo 2 minuti di normale esecuzione di Argus successivi alla lettura.",
-      "reason@mac": "Argus closed unexpectedly during or shortly after the last read. If macOS crashed, trying again could trigger another crash. Automatic reads resume after Argus runs normally for 2 minutes following the read.",
+      "reason@mac": "Argus si è chiuso inaspettatamente durante o subito dopo l'ultima lettura dei dettagli del disco. In caso di arresto anomalo di macOS, riprovare potrebbe causarne un altro. Le letture automatiche riprendono se Argus funziona normalmente per 2 minuti dopo la lettura.",
       "read": "Leggi comunque"
     },
     "performanceUnavailable": "I contatori delle prestazioni del disco non sono temporaneamente disponibili.",

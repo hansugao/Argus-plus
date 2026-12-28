@@ -10,10 +10,10 @@
     "commonTask": "Attività pianificata (tutti gli utenti)",
     "systemTask": "Attività pianificata (SYSTEM)",
     "otherTask": "Attività pianificata (altro utente)",
-    "loginItem": "Opens at login",
-    "userAgent": "Launch agent (current user)",
-    "commonAgent": "Launch agent (all users)",
-    "daemon": "Launch daemon (all users)"
+    "loginItem": "Apri al login",
+    "userAgent": "Agente di avvio (utente corrente)",
+    "commonAgent": "Agente di avvio (tutti gli utenti)",
+    "daemon": "Demone di avvio (tutti gli utenti)"
   },
   "menu": {
     "copyCommand": "Copia comando"
@@ -22,22 +22,22 @@
     "title": "Eliminare l'app di avvio {name}?",
     "registry": "«{entry}» verrà rimosso da {location}. L'operazione non può essere annullata; il programma stesso viene mantenuto.",
     "file": "«{entry}» in {location} verrà spostato nel Cestino; il programma stesso viene mantenuto.",
-    "file@mac": "“{entry}” in {location} will be moved to the Trash; the program itself stays.",
+    "file@mac": "«{entry}» in {location} verrà spostato nel Cestino. Il programma verrà conservato.",
     "program": "«{entry}» in {location} verrà spostato nel Cestino. Questo file è il programma o lo script eseguito all'avvio.",
     "task": "L'attività pianificata «{entry}» verrà rimossa dall'Utilità di pianificazione. L'operazione non può essere annullata; il programma stesso viene mantenuto.",
     "done": "App di avvio {name} eliminata.",
     "error": {
       "accessDenied": "Accesso negato: impossibile eliminare l'app di avvio {name}. Gli elementi per tutti gli utenti richiedono l'esecuzione di Argus come amministratore; altri elementi potrebbero essere protetti da autorizzazioni di file o registro.",
-      "accessDenied@mac": "You don’t have permission to delete the startup item {name}. Items for all users need root.",
+      "accessDenied@mac": "Autorizzazioni insufficienti per eliminare l'elemento di avvio {name}. Per gli elementi di tutti gli utenti occorrono i privilegi di root.",
       "taskAccessDenied": "Accesso negato: impossibile eliminare l'attività pianificata {name}. Eseguire Argus come amministratore e riprovare.",
       "taskAccessDeniedElevated": "Accesso negato: impossibile eliminare l'attività pianificata {name}, anche con Argus eseguito come amministratore.",
       "notFound": "Elemento di avvio {name} non trovato.",
       "refused": "Impossibile eliminare l'app di avvio {name}. Le attività di avvio dei pacchetti app possono solo essere disabilitate.",
-      "refused@mac": "The startup item {name} can’t be deleted. It comes with an app; turn it off in that app or in System Settings.",
+      "refused@mac": "Impossibile eliminare l'elemento di avvio {name}. È gestito da un'app. Disattivarlo nell'app o nelle Impostazioni di Sistema.",
       "generic": "Impossibile eliminare l'app di avvio {name}: {error}"
     },
     "disableOnly": "Può solo essere disabilitato",
-    "elsewhere": "Managed by its app or System Settings"
+    "elsewhere": "Gestito dall'app o dalle Impostazioni di Sistema"
   },
   "copied": {
     "command": "comando"
@@ -57,7 +57,7 @@
     "disable": "Disabilita {name}",
     "error": {
       "accessDenied": "Accesso negato: impossibile modificare l'elemento di avvio {name}. Gli elementi e le attività pianificati per tutti gli utenti, altri account o SYSTEM richiedono l'esecuzione di Argus come amministratore.",
-      "accessDenied@mac": "You don’t have permission to change the startup item {name}. Launch daemons need root.",
+      "accessDenied@mac": "Autorizzazioni insufficienti per modificare l'elemento di avvio {name}. Per i demoni di avvio occorrono i privilegi di root.",
       "taskAccessDenied": "Accesso negato: impossibile modificare l'attività pianificata {name}. Eseguire Argus come amministratore e riprovare.",
       "taskAccessDeniedElevated": "Accesso negato: impossibile modificare l'attività pianificata {name}, anche con Argus eseguito come amministratore.",
       "notFound": "Elemento di avvio {name} non trovato.",
@@ -67,23 +67,23 @@
   "blocked": {
     "managed": "Questa app non consente modifiche manuali a questa attività di avvio.",
     "unavailable": "Impossibile leggere lo stato di questa attività di avvio. Nessuna modifica apportata.",
-    "systemSettings": "Change this in System Settings → General → Login Items & Extensions."
+    "systemSettings": "Modificare l'opzione in Impostazioni di Sistema → Generali → Elementi login ed estensioni."
   },
   "stateUnavailable": "Non disponibile",
   "loading": "Lettura app di avvio in corso…",
   "noMatch": "Nessuna app di avvio corrispondente",
   "summary": "{enabled} su {total} abilitate",
   "note": "Gli elementi disabilitati possono essere riabilitati. La modifica di un elemento di avvio per tutti gli utenti richiede i diritti di amministratore.",
-  "note@mac": "Changes take effect at the next login or restart. Apps that open at login are managed in System Settings → General → Login Items & Extensions.",
+  "note@mac": "Le modifiche avranno effetto al prossimo login o riavvio. Le app che si aprono al login si gestiscono in Impostazioni di Sistema → Generali → Elementi login ed estensioni.",
   "locationFilter": {
     "all": "Tutte",
     "registry": "Registro",
     "folder": "Cartella Esecuzione automatica",
     "package": "Pacchetto app",
     "task": "Attività pianificata",
-    "loginItem": "Login items",
-    "agent": "Launch agents",
-    "daemon": "Launch daemons"
+    "loginItem": "Elementi login",
+    "agent": "Agenti di avvio",
+    "daemon": "Demoni di avvio"
   },
   "trigger": {
     "boot": "All'avvio",
