@@ -206,6 +206,190 @@ async function checkLanguagePlugin() {
   await until("live preview", l => l.languagePlugins?.following === "shown");
 }
 
+async function checkProcessFeatures(original) {
+  const { snapshot } = JSON.parse(readFileSync(fixture, "utf8"));
+  const labels = file => JSON.parse(readFileSync(resolve(root, "locales/en-US", file + ".json"), "utf8"));
+  const { column, columns, section, total, netRates } = labels("processes");
+  const missingValue = labels("format").missing;
+  const getColumns = async label => {
+    send({ inspectColumns: label });
+    return (await waitFor("ui-process-columns", label)).state;
+  };
+  const getMenu = async label => {
+    send({ inspectMenu: label });
+    return (await waitFor("ui-menu", label)).state;
+  };
+  const key = (...keys) => inspect({ keys });
+  const rows = [
+    { name: "Editor", userName: "Morgan", appWindow: true, appId: "editor", listedApp: true,
+      architecture: "arm64", cpu: 25, diskRead: 1024, netReceived: 5000000, netLoopbackSent: 2048, netLoopbackReceived: 1024 },
+    { name: "Editor Helper", userName: "Morgan", appId: "editor", architecture: "x64",
+      commandLine: "run --port 4200", cpu: 8, diskWrite: 3072, netSent: 1250000, netLoopbackSent: 0, netLoopbackReceived: 0 },
+    { name: "Worker", userName: "Alex", architecture: "arm64", cpu: 12 },
+    { name: "Daemon", userName: "root", elevated: true, windowsProcess: true, windowsCore: true, cpu: 4 },
+  ].map((row, i) => ({ pid: 3000000200 + i, createTime: 100 + i, ...row }));
+  const set = {
+    "/processes": rows, "/system/processCount": rows.length,
+    "/hardware/disks/0/active": 80, "/hardware/nics/0/info/linkSpeed": 100000000,
+  };
+  const sort = key => ({ key, desc: true });
+  const selected = ["name", "userName", "disk", "diskRead", "diskWrite", "netLoopback", "net"];
+  const list = await inspect({
+    page: "processes", view: "list", language: "en-US", details: "closed", query: "", pointerOutside: true, sample: { set },
+    preference: { processSort: sort("cpu"), groupByUser: "off", groupByType: "auto", processColumns: { selected, order: selected } },
+  });
+  assert.deepEqual(list.typeGroups.headings, []);
+  const grouped = await inspect({ preference: { groupByType: "on" } });
+  assert.deepEqual(grouped.typeGroups.headings.map(h => h.title), [section.apps, section.background, section["windows@mac"]]);
+  assert.deepEqual(grouped.processTree.titles.filter(name => rows.some(r => r.name === name)),
+    ["Editor", "Worker", "Editor Helper", "Daemon"]);
+  const apps = await inspect({ view: "apps" });
+  assert.deepEqual(apps.typeGroups.headings.map(h => h.count), [1, 1, 1]);
+  await audit("process-counts");
+  const counts = (await getColumns("process-counts")).totals.name;
+  assert.ok(counts.includes(total.other.replace("{count}", "4")) && counts.includes(section.entries.other.replace("{count}", "3")), counts);
+
+  // A folded last category must not make Shift extend from the bottom to the top.
+  await inspect({ view: "list" });
+  const folded = await inspect({ foldRow: grouped.processTree.visibleRows - 2 });
+  assert.equal(folded.typeGroups.headings.at(-1).expanded, false);
+  for (const stroke of ["shift-down", "shift-pagedown"]) {
+    const edge = await key("end", stroke);
+    assert.equal(edge.selectedRow, "Editor Helper");
+    assert.deepEqual(edge.pickedRows, []);
+  }
+  await inspect({ foldRow: folded.processTree.visibleRows - 1 });
+  const sorted = await inspect({ preference: { groupByType: "off", processSort: { key: "userName", desc: false } } });
+  assert.deepEqual(sorted.typeGroups.headings, []);
+  assert.equal(sorted.processTree.titles[0], "Worker");
+  const search = async query => (await inspect({ query })).visibility.pids;
+  assert.deepEqual(await search('user:morgan cmd:"port 4200" | user:root elevated:true'), [rows[1].pid, rows[3].pid]);
+  assert.deepEqual(await search("pid:300000020 arch:arm64"), [rows[0].pid, rows[2].pid]);
+  await inspect({ query: "arch:" });
+  const focused = await key("cmd-f", "right");
+  assert.equal(focused.keyboardFocus, "titleSearch");
+  await audit("process-search-completion");
+  const completed = await key("down", "tab");
+  assert.equal(completed.keyboardFocus, "titleSearch");
+  assert.deepEqual(completed.visibility.pids, [rows[0].pid, rows[2].pid]);
+  assert.deepEqual((await key("cmd-z")).visibility.pids, rows.map(row => row.pid));
+  assert.deepEqual((await key("cmd-shift-z")).visibility.pids, completed.visibility.pids);
+  assert.equal((await key("escape")).keyboardFocus, "titleSearch");
+  assert.equal((await key("escape")).keyboardFocus, "page");
+
+  const byDisk = await inspect({ preference: { processSort: sort("disk") } });
+  assert.deepEqual(byDisk.processTree.titles.slice(0, 2), ["Editor Helper", "Editor"]);
+  await audit("process-resource-columns");
+  const defaults = await getColumns("process-rates");
+  assert.equal(defaults.totals.disk, "4 KB/s");
+  assert.equal(defaults.totals.netLoopback, "3 KB/s");
+  await inspect({ headerMenu: "diskRead" });
+  await key("down", "down", "down", "enter");
+  const units = await getMenu("disk-units");
+  assert.equal(units.focus.in, "tab");
+  assert.equal(units.focus.item.label, column.disk.label);
+  assert.deepEqual(units.submenuItems.map(item => item.checked), [false, true]);
+  assert.equal(units.submenuItems[0].label, columns.percentages);
+  await key("down", "enter");
+  await inspect({ query: "name:Helper" });
+  await audit("disk-percentages");
+  const scaled = await getColumns("disk-percentages");
+  assert.equal(scaled.preferences.resources.disk, true);
+  assert.equal(scaled.preferences.resources.net, false);
+  assert.deepEqual([scaled.totals.disk, scaled.totals.diskRead, scaled.totals.diskWrite], ["80%", "≈20%", "≈60%"]);
+  // Even when filtered, network usage is based on the whole link. The
+  // separate loopback column has no link capacity and keeps its own units.
+  await inspect({ headerMenu: "net" });
+  await key("down", "down", "down", "enter", "down", "enter");
+  await audit("network-percentages");
+  const network = await getColumns("network-percentages");
+  assert.equal(network.preferences.resources.net, true);
+  assert.equal(network.totals.net, "≈50%");
+  assert.equal(network.totals.netLoopback, "3 KB/s");
+  // The compact toolbar and the wide one do not have the same More menu.
+  // Find the export action by its localized name, then reach it by keyboard.
+  await inspect({ clickAnchor: "toolbar-more" });
+  const more = await getMenu("process-export");
+  const exportCsv = labels("shell").more.exportCsv;
+  const items = more.items.filter((label, i) => label && !more.disabled[i]);
+  const steps = items.indexOf(exportCsv) - items.indexOf(more.focus.item?.label);
+  assert.ok(items.includes(exportCsv) && steps >= 0);
+  const { tableCsv } = await key(...Array(steps).fill("down"), "enter");
+  const exported = ["Editor Helper", "Morgan", "≈60%", missingValue, "≈60%", "0", "≈10%"];
+  assert.deepEqual(tableCsv.content.trim().split("\r\n").slice(1), [exported.join(",")]);
+  await inspect({ selectRow: 0 });
+  const copied = await key("cmd-shift-c");
+  const field = (name, value) => labels("details").copy.field.replace("{name}", name).replace("{value}", value);
+  assert.ok(copied.lastCopy.includes("Editor Helper"));
+  assert.ok(copied.lastCopy.includes(field(column.disk.label, "3 KB/s")));
+  assert.ok(copied.lastCopy.includes(field(column.netLoopback.label,
+    netRates.replace("{sent}", "0 KB/s").replace("{received}", "0 KB/s"))));
+  await inspect({ query: "", sample: { set: {
+    "/processes": rows.map(({ name, pid, createTime }) => ({ name, pid, createTime })),
+    "/hardware/disks": [], "/hardware/nics": [],
+  } } });
+  await audit("missing-network-and-disk");
+  const missing = await getColumns("missing-loopback");
+  assert.equal(missing.totals.netLoopback, missingValue);
+  assert.equal(missing.totals.disk, missingValue);
+  assert.equal(missing.totals.net, missingValue);
+  await inspect({
+    query: "", details: "closed", pointerOutside: true,
+    preference: { processSort: sort("cpu"), groupByType: "auto", groupByUser: "auto", processColumns: null },
+    sample: { set: {
+      "/processes": original, "/system/processCount": original.length,
+      "/hardware/disks": snapshot.hardware.disks, "/hardware/nics": snapshot.hardware.nics,
+    } },
+  });
+}
+
+async function checkListSearch() {
+  const original = JSON.parse(readFileSync(fixture, "utf8"));
+  const toggleFirst = async page => {
+    await audit(page + "-row");
+    const click = async () => {
+      await inspect({ pointer: { at: "row:0", event: "down" } });
+      return (await inspect({ pointer: { event: "up" } })).selectedRow;
+    };
+    assert.ok(await click(), page);
+    // A hidden window only rebuilds the row's selected hit target on demand.
+    await audit(page + "-selected");
+    assert.equal(await click(), null, page);
+    await inspect({ query: "", pointerOutside: true });
+  };
+  const services = [
+    { name: "system/org.example.backup", displayName: "Backup", account: "root", state: "running", startType: "auto" },
+    { name: "gui/501/org.example.sync", displayName: "Sync", state: "stopped", startType: "manual" },
+  ];
+  const startup = [
+    { id: "daemon|org.example.backup", name: "Backup", location: "daemon", triggers: ["boot"], enabled: true },
+    { id: "userAgent|org.example.sync", name: "Sync", location: "userAgent", triggers: ["daily"], enabled: true },
+    { id: "loginItem|Editor", name: "Editor", location: "loginItem", triggers: ["logon"], enabled: false },
+  ];
+  const connections = [
+    { protocol: "tcp", ipv6: false, localAddress: "127.0.0.1", localPort: 8080, state: "listen", pid: 20 },
+    { protocol: "tcp", ipv6: true, localAddress: "::1", localPort: 443, remoteAddress: "2001:db8::1", remotePort: 50000, state: "established", pid: 21 },
+  ];
+  const titles = async query => (await inspect({ query })).processTree.titles;
+  await inspect({ page: "services", data: { services }, pointerOutside: true });
+  assert.deepEqual(await titles("account:root state:running"), ["Backup"]);
+  assert.deepEqual(await titles("state:stopped start:manual"), ["Sync"]);
+  await toggleFirst("services");
+  await inspect({ page: "startup", data: { startup } });
+  assert.deepEqual(await titles("location:daemon trigger:boot"), ["Backup"]);
+  assert.deepEqual(await titles("location:agent trigger:daily"), ["Sync"]);
+  assert.deepEqual(await titles("location:loginItem enabled:false"), ["Editor"]);
+  await toggleFirst("startup");
+  await inspect({ page: "network", connectionView: "list", data: { connections } });
+  assert.deepEqual((await inspect({ query: "proto:tcp6 rport:50000" })).visibility.pids, [21]);
+  assert.deepEqual((await inspect({ query: "state:listen lport:8080" })).visibility.pids, [20]);
+  await toggleFirst("network");
+  await inspect({
+    page: "processes", query: "", pointerOutside: true,
+    data: { services: original.services, startup: original.startup, connections: original.connections },
+  });
+}
+
 async function checkMouseExit() {
   await inspect({
     view: "list", query: "", details: "closed", pointerOutside: true,
@@ -461,6 +645,8 @@ try {
   }
   await checkTreemapTargets(processes);
   await checkMouseExit();
+  await checkProcessFeatures(processes);
+  await checkListSearch();
   // The fixture records the picker request instead of opening a system sheet.
   const settings = JSON.parse(readFileSync(resolve(root, "locales/en-US/settings.json"), "utf8"));
   await inspect({ page: "settings", settingsSection: "data", pointerOutside: true });
