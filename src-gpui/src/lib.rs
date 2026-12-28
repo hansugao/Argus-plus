@@ -34,6 +34,7 @@ mod instance;
 #[cfg(target_os = "macos")]
 #[path = "instance_macos.rs"]
 mod instance;
+mod language_plugins;
 #[cfg(target_os = "windows")]
 mod leftovers;
 mod logging;
@@ -359,6 +360,8 @@ pub fn run() -> anyhow::Result<()> {
     #[cfg(not(any(windows, target_os = "macos")))]
     let metrics = argus_core::diagnostics::startup_phase("host.metadata", MetaStore::inactive);
     let local_data = paths.app_local_data_dir()?;
+    let language_plugin =
+        language_plugins::begin(&local_data, initial_settings.language_plugin.as_deref());
     // A fixture's programs are made up: there is nothing to check.
     let signatures = if options.fixture.is_some() {
         SignatureStore::inactive()
@@ -569,7 +572,7 @@ pub fn run() -> anyhow::Result<()> {
         });
     }
     let output = argus_core::diagnostics::startup_phase("graphics.event-loop", || {
-        frontend::run(host.clone(), options)
+        frontend::run(host.clone(), options, language_plugin)
     });
     // macOS comes here only where the window could not be made (`finish`).
     shutdown_all(&host);
@@ -606,6 +609,7 @@ pub(crate) fn exit_now(host: &Host) -> ! {
 }
 
 pub fn shutdown_all(host: &native_runtime::HostServices) {
+    language_plugins::finish();
     automation::shutdown();
     flush_settings(host);
     host.app().sampler.shutdown();

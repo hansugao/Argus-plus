@@ -129,6 +129,7 @@ export const RUST_PACKAGE_PATHS = {
   "crates/argus-app": "argus-app",
   "crates/argus-view-logic": "argus-view-logic",
   "crates/argus-gpui": "argus-gpui",
+  "crates/argus-plugin": "argus-plugin",
   "src-gpui": "argus",
   "tools/window-probe": "argus-window-probe",
   "tools/update-signer": "argus-update-signer",

@@ -16,6 +16,7 @@ name = "argus_native"
 [dependencies]
 argus-core = { path = "../crates/argus-core" }
 argus-app = { path = "../crates/argus-app" }
+argus-plugin = { path = "../crates/argus-plugin" }
 argus-view-logic = { path = "../crates/argus-view-logic" }
 gpui-kit = { package = "argus-gpui", path = "../crates/argus-gpui" }
 anyhow = "1"

@@ -1,11 +1,12 @@
 //! ICU collation provider, registered with `argus_view_logic::collation`. Both
 //! systems come with ICU: Windows as `icu.dll`, macOS as `libicucore.dylib`.
+#[cfg(test)]
 use argus_core::i18n::Locale;
 use argus_view_logic::collation::CollationProvider;
 use std::sync::{Arc, Mutex};
 
 struct CollatorState {
-    locale: Option<Locale>,
+    locale: String,
     collator: Option<icu::Collator>,
     utf16: Vec<u16>,
     out: Vec<u8>,
@@ -18,17 +19,17 @@ pub(crate) struct IcuCollationProvider {
 }
 
 impl CollationProvider for IcuCollationProvider {
-    fn sort_key(&self, locale: &Locale, text: &str) -> Option<Arc<[u8]>> {
+    fn sort_key(&self, locale: &str, text: &str) -> Option<Arc<[u8]>> {
         let mut guard = self.state.lock().unwrap_or_else(|e| e.into_inner());
         let state = guard.get_or_insert_with(|| CollatorState {
-            locale: None,
+            locale: String::new(),
             collator: None,
             utf16: Vec::new(),
             out: Vec::new(),
         });
-        if state.locale != Some(*locale) {
-            state.locale = Some(*locale);
-            state.collator = icu::Collator::new(locale.tag());
+        if state.locale != locale {
+            locale.clone_into(&mut state.locale);
+            state.collator = icu::Collator::new(locale);
         }
         let collator = state.collator.as_ref()?;
         Some(collator.key(text, &mut state.utf16, &mut state.out))
@@ -218,7 +219,7 @@ mod tests {
         let provider = IcuCollationProvider::default();
         let mut names: Vec<_> = names
             .iter()
-            .map(|name| (key_with(&provider, &locale, name), name.to_string()))
+            .map(|name| (key_with(&provider, locale.tag(), name), name.to_string()))
             .collect();
         names.sort_by(|a, b| a.0.cmp(&b.0));
         names.into_iter().map(|(_, name)| name).collect()
@@ -294,15 +295,19 @@ mod tests {
         for locale in Locale::ALL {
             for (a, b) in [("Résumé", "RESUME"), ("Zeta", "zeta"), ("ärger", "Arger")] {
                 assert_eq!(
-                    key_with(&provider, &locale, a),
-                    key_with(&provider, &locale, b),
+                    key_with(&provider, locale.tag(), a),
+                    key_with(&provider, locale.tag(), b),
                     "{a} {b}"
                 );
             }
             assert!(
-                key_with(&provider, &locale, "item09") < key_with(&provider, &locale, "item10")
+                key_with(&provider, locale.tag(), "item09")
+                    < key_with(&provider, locale.tag(), "item10")
             );
-            assert!(key_with(&provider, &locale, "a2b") < key_with(&provider, &locale, "a10b"));
+            assert!(
+                key_with(&provider, locale.tag(), "a2b")
+                    < key_with(&provider, locale.tag(), "a10b")
+            );
         }
     }
 }

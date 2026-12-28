@@ -164,6 +164,7 @@ dependencies = [
  "argus-app",
  "argus-core",
  "argus-gpui",
+ "argus-plugin",
  "argus-service",
  "argus-service-mac",
  "argus-update-signature",
@@ -202,12 +203,15 @@ version = "0.9.2"
 dependencies = [
  "anyhow",
  "argus-core",
+ "argus-plugin",
  "argus-service",
  "argus-service-mac",
  "log",
+ "rustix",
  "serde",
  "serde_json",
  "sha2",
+ "tempfile",
  "time",
  "windows 0.101.0",
  "zeroize",
@@ -239,6 +243,15 @@ dependencies = [
  "gpui-kit-assets",
  "gpui_platform_macos",
  "gpui_platform_windows",
+]
+
+[[package]]
+name = "argus-plugin"
+version = "0.9.2"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2",
 ]
 
 [[package]]
@@ -293,6 +306,7 @@ name = "argus-view-logic"
 version = "0.9.2"
 dependencies = [
  "argus-core",
+ "argus-plugin",
  "log",
  "serde",
  "serde_json",

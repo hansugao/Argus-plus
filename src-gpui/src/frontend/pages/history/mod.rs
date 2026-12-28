@@ -963,7 +963,7 @@ impl Desktop {
             Source::System => readings::catalogue(&self.perf.history.channels, &self.nav.palette),
             Source::Watch => readings::watch_catalogue(&self.nav.palette),
         };
-        self.perf.history.catalogue_key = (self.nav.palette.dark, argus_core::i18n::locale() as u8);
+        self.perf.history.catalogue_key = (self.nav.palette.dark, argus_core::i18n::revision());
     }
 
     fn history_has_npu(&self) -> bool {
@@ -2362,8 +2362,7 @@ impl Desktop {
             return self.watch_view(window, cx);
         }
         self.history_restore();
-        if self.perf.history.catalogue_key
-            != (self.nav.palette.dark, argus_core::i18n::locale() as u8)
+        if self.perf.history.catalogue_key != (self.nav.palette.dark, argus_core::i18n::revision())
         {
             self.history_catalogue();
         }

@@ -6,8 +6,7 @@
 //! the family covers the interface's sample text.
 use std::ffi::c_void;
 
-use argus_core::i18n::Locale;
-use argus_view_logic::fonts::{self, Family};
+use argus_view_logic::fonts::Family;
 
 type CFTypeRef = *const c_void;
 type CFArrayRef = *const c_void;
@@ -111,11 +110,9 @@ fn monospaced(font: CTFontRef) -> bool {
     unsafe { CTFontGetSymbolicTraits(font) & MONOSPACE != 0 }
 }
 
-/// The installed families that can show interface text, with their names in
-/// `locale` (CoreText lists one name per family; the interface shows it as
-/// the system does). Empty when CoreText fails.
-pub(crate) fn installed_families(locale: Locale) -> Vec<Family> {
-    let sample = fonts::script_sample(locale);
+/// CoreText lists one name per family. Check the script of the active
+/// translation, which may differ from its built-in fallback.
+pub(crate) fn installed_families(_language: &str, sample: &str) -> Vec<Family> {
     let array = unsafe { CTFontManagerCopyAvailableFontFamilyNames() };
     if array.is_null() {
         return Vec::new();

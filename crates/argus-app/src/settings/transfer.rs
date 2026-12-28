@@ -35,6 +35,8 @@ pub const MAX_BYTES: u64 = 4 * 1024 * 1024;
 /// omits every excluded field; import passes the running machine's current
 /// `Settings` so local values survive untouched.
 pub fn keep_local(target: &mut Settings, local: &Settings) {
+    // The plugin itself is a file of this computer's.
+    target.language_plugin.clone_from(&local.language_plugin);
     target.onboarding = local.onboarding;
     target.seen_version.clone_from(&local.seen_version);
     target.history_dir.clone_from(&local.history_dir);
@@ -302,39 +304,7 @@ pub fn write_file(path: &Path, bytes: &[u8]) -> Result<(), TransferError> {
 }
 
 fn write_atomic(path: &Path, bytes: &[u8], stage: &mut &'static str) -> std::io::Result<()> {
-    let parent = path
-        .parent()
-        .filter(|dir| !dir.as_os_str().is_empty())
-        .unwrap_or_else(|| Path::new("."));
-    let pid = std::process::id();
-    let nanos = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.subsec_nanos());
-    let mut created = None;
-    for attempt in 0..64u32 {
-        let candidate = parent.join(format!(
-            ".argus-config-{pid}-{}-{attempt}.tmp",
-            nanos.wrapping_add(attempt)
-        ));
-        match std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&candidate)
-        {
-            Ok(file) => {
-                created = Some((candidate, file));
-                break;
-            }
-            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
-            Err(error) => return Err(error),
-        }
-    }
-    let Some((temp, mut file)) = created else {
-        return Err(std::io::Error::new(
-            std::io::ErrorKind::AlreadyExists,
-            "temporary file name exhausted",
-        ));
-    };
+    let (temp, mut file) = crate::staging::create_export(path)?;
     let written = (|| -> std::io::Result<()> {
         *stage = "write temporary config export file";
         file.write_all(bytes)?;
@@ -385,8 +355,42 @@ mod tests {
         dir
     }
 
+    #[test]
+    fn export_leaves_unrelated_files_in_the_destination_directory_alone() {
+        use std::fs;
+        use std::time::{Duration, SystemTime};
+
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("backup.json");
+        let other = dir.path().join("backup.json.2026-01.tmp");
+        fs::write(&other, b"keep").unwrap();
+        fs::File::options()
+            .write(true)
+            .open(&other)
+            .unwrap()
+            .set_modified(SystemTime::now() - Duration::from_secs(3600))
+            .unwrap();
+        fs::create_dir(&path).unwrap();
+        assert!(write_file(&path, b"config").is_err());
+        assert_eq!(fs::read(&other).unwrap(), b"keep");
+        fs::remove_dir(&path).unwrap();
+        write_file(&path, b"config").unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"config");
+        assert_eq!(fs::read(&other).unwrap(), b"keep");
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 2);
+    }
+
+    #[test]
+    fn export_supports_long_destination_names() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(format!("{}.json", "a".repeat(248)));
+        write_file(&path, b"config").unwrap();
+        assert_eq!(std::fs::read(path).unwrap(), b"config");
+    }
+
     fn custom_local_settings() -> Settings {
         let mut settings = Settings {
+            language_plugin: Some("contoso.nl".into()),
             onboarding: 3,
             seen_version: "0.8.0".into(),
             history_dir: Some(PathBuf::from(r"D:\LocalOnly\History")),
@@ -430,6 +434,7 @@ mod tests {
         assert_eq!(exported_settings["theme"], "dark");
         assert_eq!(exported_settings["closeToTray"], false);
         for key in [
+            "languagePlugin",
             "onboarding",
             "seenVersion",
             "historyDir",

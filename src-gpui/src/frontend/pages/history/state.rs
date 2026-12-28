@@ -480,7 +480,7 @@ pub(in crate::frontend) struct HistoryState {
     /// Restored from the preferences once.
     pub(super) restored: bool,
     /// Theme and language the readings' names and colours were made for.
-    pub(super) catalogue_key: (bool, u8),
+    pub(super) catalogue_key: (bool, argus_core::i18n::Revision),
     /// When each query was last sent, and what the table's answer is for.
     pub(super) channels_asked: Option<Instant>,
     pub(super) range_asked: Option<Instant>,
@@ -901,7 +901,7 @@ impl Default for HistoryState {
             last_glide_at: None,
             range_name: None,
             restored: false,
-            catalogue_key: (false, u8::MAX),
+            catalogue_key: (false, argus_core::i18n::Revision::default()),
             channels_asked: None,
             range_asked: None,
             points_asked: None,

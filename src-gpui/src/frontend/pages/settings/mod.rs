@@ -19,6 +19,7 @@ mod fonts;
 mod hotkey;
 mod language;
 mod name_marks;
+mod plugins;
 mod privilege;
 mod results;
 mod rules;
@@ -29,6 +30,7 @@ mod update;
 
 pub(in crate::frontend) use animation::AdapterListing;
 pub(in crate::frontend) use cards::BODY_INDENT;
+pub(in crate::frontend) use plugins::PluginPanel;
 
 /// Argus asks for no rights on macOS, so there are none to give it.
 #[cfg(target_os = "macos")]
@@ -110,6 +112,7 @@ impl Desktop {
             if FEATURES.graphics_choice {
                 self.read_graphics_adapters(cx);
             }
+            self.read_plugins(window, cx);
         }
         self.request(
             crate::app_command::AppCommand::RuleStats,
@@ -232,6 +235,7 @@ impl Desktop {
                     ),
                     [lang_title],
                 ));
+                cards.push(self.plugins_setting(cx));
                 let themes = ["system", "light", "dark"].map(|value| {
                     let key = if value == "system" && crate::frontend::theme::mac() {
                         "common.followSystem".to_owned()

@@ -4,11 +4,13 @@
 use super::super::section_rail::SectionCard;
 use super::*;
 use crate::app_command::{AppCommand, RequestMeta};
+use crate::frontend::file_picker::file_name_part;
 use crate::frontend::widgets::ButtonExt;
 use argus_app::settings::transfer::{self, ImportedConfig};
 use time::OffsetDateTime;
 
 fn suggested_export_name(stem: &str, now: OffsetDateTime) -> String {
+    let stem = file_name_part(stem);
     format!(
         "{stem} {}_{:02}-{:02}-{:02}.json",
         now.date(),

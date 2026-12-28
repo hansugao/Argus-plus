@@ -15,6 +15,7 @@ mod diagnostic_summary;
 mod dialogs;
 mod fade;
 mod featured;
+mod file_picker;
 mod fixture;
 mod flip;
 mod gpu_usage;
@@ -959,7 +960,11 @@ impl Desktop {
         this
     }
 }
-pub fn run(host: Host, options: Options) -> anyhow::Result<()> {
+pub(crate) fn run(
+    host: Host,
+    options: Options,
+    language_plugin: Option<crate::language_plugins::Loading>,
+) -> anyhow::Result<()> {
     let open_error: Arc<std::sync::Mutex<Option<anyhow::Error>>> =
         Arc::new(std::sync::Mutex::new(None));
     let run_open_error = open_error.clone();
@@ -1022,6 +1027,9 @@ pub fn run(host: Host, options: Options) -> anyhow::Result<()> {
         }
         let owner = host.clone();
         let opened = gpui_kit::open_window(opts, cx, move |window, cx| {
+            if let Some(plugin) = language_plugin {
+                plugin.settle(&host);
+            }
             window.set_window_title(&argus_app::config::app_title());
             let mut prefs = prefs::Prefs::load(
                 host.path()

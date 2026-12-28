@@ -80,13 +80,27 @@ pub fn manage_privileged_service(
 pub fn set_language(app: &Host, language: Language) -> (SettingsView, Unsaved) {
     let unsaved =
         app_commands::set_language(app.settings(), &HostShellPort(Some(app)), language, |loc| {
-            crate::catalog::set_locale(loc);
+            crate::language_plugins::leave(loc);
         });
     (settings_view(app), unsaved)
 }
 
-/// Switches the theme at once; the change is returned to save off the
-/// interface thread ([`save_change`]).
+/// Makes the language plugin with this id, whose texts already show, the one
+/// Argus starts with; none goes back to the built-in language. Save with
+/// [`save_change`].
+pub fn set_language_plugin(app: &Host, id: Option<String>) -> (SettingsView, Unsaved) {
+    let stop = id.is_none();
+    let unsaved = app
+        .settings()
+        .change(move |s| s.language_plugin.clone_from(&id));
+    if stop {
+        crate::language_plugins::show(app, None);
+    }
+    (settings_view(app), unsaved)
+}
+
+/// Applies the theme and returns the new view; save with [`save_change`].
+/// See [`app_commands::set_theme`].
 pub fn set_theme(app: &Host, theme: Theme) -> (SettingsView, Unsaved) {
     let unsaved = app_commands::set_theme(app.settings(), &HostShellPort(Some(app)), theme);
     (settings_view(app), unsaved)
