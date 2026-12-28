@@ -19,6 +19,8 @@ use std::sync::{Arc, Mutex, OnceLock};
 use arc_swap::ArcSwapOption;
 use serde::{Deserialize, Serialize};
 
+use crate::packed::Text;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Locale {
     #[serde(rename = "zh-CN")]
@@ -202,145 +204,56 @@ impl Locale {
         Self::EnUs
     }
 
-    fn catalog(self) -> &'static HashMap<String, String> {
-        static CATALOGS: [OnceLock<HashMap<String, String>>; Locale::ALL.len()] =
-            [const { OnceLock::new() }; Locale::ALL.len()];
-        CATALOGS[self as usize].get_or_init(|| {
-            let json = match self {
-                Locale::ZhCn => include_str!("../../../locales/zh-CN/native.json"),
-                Locale::ZhTw => include_str!("../../../locales/zh-TW/native.json"),
-                Locale::EnUs => include_str!("../../../locales/en-US/native.json"),
-                Locale::EsEs => include_str!("../../../locales/es-ES/native.json"),
-                Locale::DeDe => include_str!("../../../locales/de-DE/native.json"),
-                Locale::JaJp => include_str!("../../../locales/ja-JP/native.json"),
-                Locale::KoKr => include_str!("../../../locales/ko-KR/native.json"),
-                Locale::FrFr => include_str!("../../../locales/fr-FR/native.json"),
-                Locale::RuRu => include_str!("../../../locales/ru-RU/native.json"),
-                Locale::TrTr => include_str!("../../../locales/tr-TR/native.json"),
-                Locale::PtBr => include_str!("../../../locales/pt-BR/native.json"),
-                Locale::ItIt => include_str!("../../../locales/it-IT/native.json"),
-                Locale::HeIl => include_str!("../../../locales/he-IL/native.json"),
-                Locale::UkUa => include_str!("../../../locales/uk-UA/native.json"),
-                Locale::ArSa => include_str!("../../../locales/ar-SA/native.json"),
-            };
-            let mut map = HashMap::new();
-            // The catalogs are checked by scripts/i18n.mjs; a broken one only
-            // leaves keys showing.
-            if let Ok(value) = serde_json::from_str(json) {
-                flatten("", value, &mut map);
-            }
-            settle_variants(&mut map, cfg!(target_os = "macos"));
-            map
-        })
+    fn catalog(self) -> &'static Entries {
+        NATIVE.entries(self)
     }
-}
-
-/// Nested objects become dotted keys: `{"tray": {"quit": "…"}}` is `tray.quit`.
-fn flatten(prefix: &str, value: serde_json::Value, out: &mut HashMap<String, String>) {
-    match value {
-        serde_json::Value::Object(map) => {
-            for (key, value) in map {
-                let key = if prefix.is_empty() {
-                    key
-                } else {
-                    format!("{prefix}.{key}")
-                };
-                flatten(&key, value, out);
-            }
-        }
-        serde_json::Value::String(text) => {
-            out.insert(prefix.to_string(), text);
-        }
-        _ => {}
-    }
-}
-
-/// A text that reads differently on macOS has a second one beside it, named
-/// `<key>@mac`. It takes the first one's place there, and is dropped
-/// elsewhere, so that looking a text up needs to know nothing of it.
-///
-/// Either may have plural forms, each an entry of its own by now
-/// (`<key>@mac.one`), and the other none. The second one takes the place of
-/// the first with all its forms: one left behind would be found before it.
-fn settle_variants(entries: &mut Entries, mac: bool) {
-    const MAC: &str = "@mac";
-    const FORMS: [&str; 6] = ["zero", "one", "two", "few", "many", "other"];
-    let variants: Vec<(String, String)> = entries.extract_if(|key, _| key.contains(MAC)).collect();
-    if !mac {
-        return;
-    }
-    for (key, _) in &variants {
-        if let Some((replaced, _)) = key.split_once(MAC) {
-            entries.remove(replaced);
-            for form in FORMS {
-                entries.remove(&format!("{replaced}.{form}"));
-            }
-        }
-    }
-    entries.extend(
-        variants
-            .into_iter()
-            .map(|(key, text)| (key.replacen(MAC, "", 1), text)),
-    );
 }
 
 const UNSET: u8 = u8::MAX;
 static CURRENT: AtomicU8 = AtomicU8::new(UNSET);
 
-type Entries = HashMap<String, String>;
-type EmbeddedSections = &'static [(&'static str, &'static str)];
+type Entries = HashMap<&'static str, &'static str>;
 
-enum ApplicationCatalog {
-    Loaded(Entries),
-    Embedded {
-        sections: EmbeddedSections,
-        entries: OnceLock<Entries>,
-    },
+/// The catalogs of every language, packed by `build-support/packed-text.rs`:
+/// one list of keys, and for each language the list of its texts in the order
+/// of the keys. A language is unpacked when a text of it is first looked up.
+pub struct Catalogs {
+    keys: Text,
+    texts: [Text; Locale::ALL.len()],
+    entries: [OnceLock<Entries>; Locale::ALL.len()],
 }
 
-impl ApplicationCatalog {
-    fn entries(&self) -> &Entries {
-        match self {
-            Self::Loaded(entries) => entries,
-            Self::Embedded { sections, entries } => {
-                entries.get_or_init(|| parse_sections(sections))
-            }
+impl Catalogs {
+    /// `texts` in the order of [`Locale::ALL`].
+    pub const fn new(keys: Text, texts: [Text; Locale::ALL.len()]) -> Self {
+        Self {
+            keys,
+            texts,
+            entries: [const { OnceLock::new() }; Locale::ALL.len()],
         }
+    }
+
+    fn entries(&'static self, locale: Locale) -> &'static Entries {
+        self.entries[locale as usize].get_or_init(|| {
+            let texts = self.texts[locale as usize].read().split('\0');
+            self.keys
+                .read()
+                .split('\0')
+                .zip(texts)
+                // A plural form the language does not have.
+                .filter(|(_, text)| *text != "\u{1}")
+                .collect()
+        })
     }
 }
 
-fn parse_sections(sections: &[(&str, &str)]) -> Entries {
-    let mut entries = flattened(sections);
-    settle_variants(&mut entries, cfg!(target_os = "macos"));
-    entries
-}
+static NATIVE: Catalogs = include!(concat!(env!("OUT_DIR"), "/native.rs"));
+static APPLICATION: OnceLock<&'static Catalogs> = OnceLock::new();
 
-fn flattened(sections: &[(&str, &str)]) -> Entries {
-    let mut entries = HashMap::new();
-    for (namespace, json) in sections {
-        if let Ok(value) = serde_json::from_str(json) {
-            flatten(namespace, value, &mut entries);
-        }
-    }
-    entries
-}
-
-static APPLICATION_CATALOGS: [OnceLock<ApplicationCatalog>; Locale::ALL.len()] =
-    [const { OnceLock::new() }; Locale::ALL.len()];
-
-/// Registers additional application catalogs without coupling collectors or
+/// Registers the application's catalogs without coupling collectors or
 /// service executables to a particular user interface.
-pub fn register_catalog(locale: Locale, sections: &[(&str, &str)]) {
-    APPLICATION_CATALOGS[locale as usize]
-        .get_or_init(|| ApplicationCatalog::Loaded(parse_sections(sections)));
-}
-
-/// Registers static resources without parsing languages the application never looks up.
-pub fn register_embedded_catalog(locale: Locale, sections: EmbeddedSections) {
-    APPLICATION_CATALOGS[locale as usize].get_or_init(|| ApplicationCatalog::Embedded {
-        sections,
-        entries: OnceLock::new(),
-    });
+pub fn register_catalogs(catalogs: &'static Catalogs) {
+    let _ = APPLICATION.set(catalogs);
 }
 
 /// Set on a child process's command to have it use the parent's locale.
@@ -628,12 +541,8 @@ pub fn own_text(locale: Locale, key: &str) -> Option<&'static str> {
     locale
         .catalog()
         .get(key)
-        .or_else(|| {
-            APPLICATION_CATALOGS[locale as usize]
-                .get()
-                .and_then(|catalog| catalog.entries().get(key))
-        })
-        .map(String::as_str)
+        .or_else(|| APPLICATION.get()?.entries(locale).get(key))
+        .copied()
 }
 
 /// Every text in `locale`'s catalogs with its key: the core's and those the
@@ -641,15 +550,15 @@ pub fn own_text(locale: Locale, key: &str) -> Option<&'static str> {
 /// (`key.one`, `key.other`). Templates keep their `{placeholders}`. For tests
 /// that tell the interface's own text from data.
 pub fn texts(locale: Locale) -> impl Iterator<Item = (&'static str, &'static str)> {
-    let application = APPLICATION_CATALOGS[locale as usize]
+    let application = APPLICATION
         .get()
         .into_iter()
-        .flat_map(|catalog| catalog.entries().iter());
+        .flat_map(move |catalogs| catalogs.entries(locale));
     locale
         .catalog()
         .iter()
         .chain(application)
-        .map(|(key, text)| (key.as_str(), text.as_str()))
+        .map(|(key, text)| (*key, *text))
 }
 
 fn lookup(locale: Locale, key: &str) -> &str {
@@ -678,12 +587,33 @@ macro_rules! tr {
 }
 
 #[cfg(test)]
+#[allow(dead_code)]
+#[path = "../../../build-support/packed-text.rs"]
+mod packing;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
+    fn flattened(
+        sections: &[(&str, &str)],
+        mac: bool,
+    ) -> std::collections::BTreeMap<String, String> {
+        let mut entries = std::collections::BTreeMap::new();
+        for &(prefix, json) in sections {
+            packing::flatten(
+                prefix,
+                serde_json::from_str(json).unwrap(),
+                mac,
+                &mut entries,
+            );
+        }
+        entries
+    }
+
     #[test]
     fn catalogs_parse_and_share_keys() {
-        fn keys(catalog: &HashMap<String, String>) -> std::collections::BTreeSet<&str> {
+        fn keys(catalog: &'static Entries) -> std::collections::BTreeSet<&'static str> {
             catalog
                 .keys()
                 .map(|key| {
@@ -691,7 +621,7 @@ mod tests {
                         .filter(|(_, form)| {
                             matches!(*form, "zero" | "one" | "two" | "few" | "many" | "other")
                         })
-                        .map_or(key.as_str(), |(root, _)| root)
+                        .map_or(*key, |(root, _)| root)
                 })
                 .collect()
         }
@@ -710,8 +640,7 @@ mod tests {
             r#"{"b": {"c": "Recycle Bin", "c@mac": "Trash"}, "d": "x"}"#,
         )];
         for (mac, text) in [(true, "Trash"), (false, "Recycle Bin")] {
-            let mut entries = flattened(&sections);
-            settle_variants(&mut entries, mac);
+            let entries = flattened(&sections, mac);
             assert_eq!(entries["a.b.c"], text);
             assert_eq!((entries["a.d"].as_str(), entries.len()), ("x", 2));
         }
@@ -730,8 +659,7 @@ mod tests {
             }"#,
         )];
         let read = |mac| {
-            let mut entries = flattened(&sections);
-            settle_variants(&mut entries, mac);
+            let entries = flattened(&sections, mac);
             let mut read: Vec<_> = entries
                 .iter()
                 .map(|(key, text)| format!("{key}={text}"))
