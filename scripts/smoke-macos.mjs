@@ -390,6 +390,69 @@ async function checkListSearch() {
   });
 }
 
+async function checkRules() {
+  // Work in the hidden secondary window. The fixture records each write
+  // instead of applying it, so no process on the Mac receives a rule.
+  const ask = control => inspect({ in: "rules", ...control });
+  const click = name => ask({ clickAnchor: "rules-" + name });
+  const data = rules => ({ settings: { onboarding: 1, rules } });
+  await inspect({ dismiss: true, pointerOutside: true, language: "en-US", fontSize: 13, theme: "light" });
+  await inspect({ page: "settings", settingsSection: "rules", formValues: { settingsSearch: "" }, data: data([]) });
+  await audit("rules-settings");
+  const opened = await inspect({ clickAnchor: "rules-manage" });
+  assert.ok(opened.rules.open && opened.rules.adding);
+  await audit("rules-programs", 1);
+  await ask({ formValues: { ruleProgram: "/Applications/Editor.app/Contents/MacOS/Editor" } });
+  await audit("rules-typed", 1);
+  await click("program");
+  const made = await ask({ keys: ["enter"] });
+  assert.equal(made.skippedRequest.command, "set_rules");
+  assert.equal(made.skippedRequest.args.rules[0].name, "Editor");
+  assert.equal(made.skippedRequest.args.rules[0].priority, null);
+  assert.equal(made.skippedRequest.args.rules[0].efficiency, null);
+  const rules = [
+    { id: "editor", name: "Editor", enabled: true, priority: "normal" },
+    { id: "runtime", name: "node", enabled: true, efficiency: true },
+  ];
+  await inspect({ data: data(rules) });
+  await audit("rules-edit", 1);
+  assert.equal((await click("priority-idle")).skippedRequest.args.rules[0].priority, "idle");
+  assert.equal((await click("efficiency-on")).skippedRequest.args.rules[0].efficiency, true);
+  assert.equal((await click("row-runtime")).rules.shown, "node");
+  await audit("rules-shared", 1);
+  const removed = await click("delete");
+  assert.equal(removed.rules.removed, "node");
+  assert.equal(removed.skippedRequest.args.rules.length, 1);
+  await inspect({ data: data(rules.slice(0, 1)) });
+  await audit("rules-deleted", 1);
+  const restored = await click("undo");
+  assert.equal(restored.rules.removed, null);
+  assert.equal(restored.skippedRequest.args.rules[1].name, "node");
+  const more = Array.from({ length: 8 }, (_, i) => ({ id: "demo" + i, name: "Example" + i, enabled: true }));
+  await inspect({ data: data(rules.concat(more)) });
+  await audit("rules-many", 1);
+  await ask({ formValues: { ruleFilter: "example5" } });
+  await audit("rules-filtered", 1);
+  assert.equal((await click("row-demo5")).rules.shown, "Example5");
+  await click("add");
+  assert.equal((await ask({ keys: ["escape"] })).rules.adding, false);
+  await audit("rules-escape", 1);
+  // The focused text field just disappeared. The next shortcut should
+  // still open Add Program in this window, not Run Task on the main one.
+  const fresh = await ask({ keys: ["cmd-n"] });
+  assert.ok(fresh.rules.adding && !fresh.dialog);
+  assert.equal((await ask({ keys: ["cmd-w"] })).rules.open, false);
+  const reopened = await inspect({ page: "processes", dialog: "ruleScope", args: { name: "Editor" } });
+  assert.ok(reopened.rules.open && reopened.rules.shown === "Editor");
+  await audit("rules-reopen", 1);
+  assert.equal((await ask({ keys: ["cmd-w"] })).rules.open, false);
+  const shared = await inspect({ dialog: "ruleScope", args: { name: "python3" } });
+  assert.ok(!shared.rules.open && shared.dialog?.kind === "confirm");
+  await inspect({ dismiss: true });
+  assert.equal((await inspect({ keys: ["cmd-n"] })).dialog?.kind, "task");
+  await inspect({ dismiss: true });
+}
+
 async function checkMouseExit() {
   await inspect({
     view: "list", query: "", details: "closed", pointerOutside: true,
@@ -682,6 +745,7 @@ try {
   assert.equal((await inspect({ clickAnchor: "close-quit-exit" })).skippedRequest?.command, "quit");
   await checkOverview();
   if (args.includes("--layout")) await checkLayouts();
+  await checkRules();
   await checkDesktopMonitor();
   await checkLanguagePlugin();
   send({ exit: true });
