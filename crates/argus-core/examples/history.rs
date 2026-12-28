@@ -209,6 +209,12 @@ fn replay(
     print!("table 30d, 96 bins: ");
     let t = measure(|| history::table(&dir, base, end, "disk", 96));
     println!("{} instances, {} ms", t.processes.len(), t.recorded);
+    let pid = t.processes.first().map_or(0, |p| p.pid);
+    drop(t);
+    print!("one process 30d, 5 trends, 200 bins: ");
+    let trends = ["cpu", "mem", "disk", "net", "gpu"];
+    let bin = (end - base).unsigned_abs().div_ceil(200);
+    measure(|| history::tables_of_pid(&dir, base, end, &trends, bin, pid));
     print!("table 30d, cropped boundaries, 97 bins: ");
     measure(|| history::table(&dir, base + 1234, end - 2345, "cpu", 97));
     print!("channel catalog 30d: ");

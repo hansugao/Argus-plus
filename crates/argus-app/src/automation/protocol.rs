@@ -7,12 +7,12 @@
 //! `PROTOCOL` changes whenever a query or an answer changes shape (at most
 //! once between releases). An instance refuses unknown protocols before
 //! reading the query. A bridge still running after a Mac app update may
-//! also send the previous, keys-only request format.
+//! also send the v1 (keys-only) or v2 (keys or adapter) request format.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-pub const PROTOCOL: u32 = 2;
+pub const PROTOCOL: u32 = 3;
 /// The longest request the instance reads.
 pub const MAX_REQUEST: usize = 64 * 1024;
 /// The longest reply the bridge reads.
@@ -68,6 +68,14 @@ pub enum Query {
         sort: HistorySort,
         limit: usize,
     },
+    /// One process over time, whatever its rank.
+    ProcessHistory {
+        pid: u32,
+        metrics: Vec<ProcessMetric>,
+        from: i64,
+        to: i64,
+        points: usize,
+    },
     HistoryMoment {
         at: i64,
         limit: usize,
@@ -111,6 +119,9 @@ pub enum ProcessSort {
     Gpu,
 }
 
+/// What a process's history can be followed by: what the list sorts by.
+pub type ProcessMetric = ProcessSort;
+
 pub use argus_core::history::TableSort as HistorySort;
 
 /// The instance's reply: the answer, or why there is none.
@@ -148,10 +159,17 @@ pub fn read_request(bytes: &[u8]) -> Result<Request, Reply> {
         .map_err(|_| Reply::refused(Refusal::Invalid, "The request is not JSON."))?;
     match value.get("protocol").and_then(Value::as_u64) {
         Some(protocol) if protocol == u64::from(PROTOCOL) => {}
-        Some(1) if cfg!(target_os = "macos") => {
+        Some(version @ (1 | 2)) if cfg!(target_os = "macos") => {
+            if value["query"]["kind"] == "processHistory" {
+                return Err(Reply::refused(
+                    Refusal::Invalid,
+                    "Process history requires protocol 3.",
+                ));
+            }
             // The only changed request in v2 nests `keys` under `metrics`.
             // Keep the same strict field validation after translation.
-            if let Some(query) = value.get_mut("query").and_then(Value::as_object_mut)
+            if version == 1
+                && let Some(query) = value.get_mut("query").and_then(Value::as_object_mut)
                 && query.get("kind").and_then(Value::as_str) == Some("historySeries")
             {
                 if query.contains_key("metrics") {
@@ -276,6 +294,42 @@ mod tests {
         ));
         request["query"] = json!({"kind": "overview"});
         assert_eq!(read(&request).unwrap().query, Query::Overview);
+    }
+
+    #[test]
+    #[cfg(target_os = "macos")]
+    fn a_running_v2_bridge_can_still_read_an_adapter_but_process_history_needs_v3() {
+        let read = |value: &Value| read_request(&serde_json::to_vec(value).unwrap());
+        let mut request = json!({"protocol": 2, "query": {
+            "kind": "historySeries", "metrics": {"adapter": "Wi-Fi"}, "from": 0, "to": 10000, "points": 2
+        }});
+        assert_eq!(
+            read(&request).unwrap().query,
+            Query::HistorySeries {
+                metrics: SeriesMetrics::Adapter("Wi-Fi".into()),
+                from: 0,
+                to: 10000,
+                points: 2,
+            }
+        );
+        request["query"] = json!({
+            "kind": "processHistory", "pid": 7, "metrics": ["cpu"], "from": 0, "to": 10000, "points": 2
+        });
+        for version in [1, 2] {
+            request["protocol"] = json!(version);
+            assert!(matches!(
+                read(&request),
+                Err(Reply::Refused {
+                    reason: Refusal::Invalid,
+                    ..
+                })
+            ));
+        }
+        request["protocol"] = json!(PROTOCOL);
+        assert!(matches!(
+            read(&request).unwrap().query,
+            Query::ProcessHistory { pid: 7, .. }
+        ));
     }
 
     #[test]
