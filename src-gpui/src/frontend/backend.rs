@@ -1421,6 +1421,11 @@ impl Desktop {
                         self.table_chrome.held_order = false;
                     }
                     self.nav.located = None;
+                    // The history page's list is another element than the
+                    // other pages': the one left never says the pointer left it.
+                    if page == Page::History || self.nav.page == Page::History {
+                        self.table_chrome.pointer_in_table = false;
+                    }
                     self.nav.page_epoch = self.nav.page_epoch.wrapping_add(1);
                     if self.nav.page == Page::History {
                         // Release the table's cached trend pixels and atlas tiles

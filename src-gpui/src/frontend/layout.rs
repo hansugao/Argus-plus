@@ -1928,7 +1928,7 @@ impl Desktop {
         };
         let hint = label(&format!("shell.elevation.{privilege}Hint"));
         let startup = self.nav.page == Page::Startup;
-        let order_held = self.table_chrome.held_order
+        let order_held = self.order_held()
             && (startup
                 || (self.table_chrome.pointer_in_table
                     && self.hover_holds_order()

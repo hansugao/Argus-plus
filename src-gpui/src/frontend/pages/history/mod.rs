@@ -2319,6 +2319,7 @@ impl Desktop {
     /// The page's state for the test controls (`inspectLayout.history`).
     pub(in crate::frontend) fn history_inspect(&self, window: &Window, cx: &App) -> Value {
         let h = &self.perf.history;
+        let (groups, instances) = self.history_table_rows();
         json!({
             "page": h.source.as_str(),
             "follow": h.follow,
@@ -2336,6 +2337,9 @@ impl Desktop {
             "pin": h.pin,
             "selection": h.selection.map(|(a, b)| [a, b]),
             "tableSelected": h.selected,
+            "tableGroups": groups,
+            "tableInstances": instances,
+            "heldOrder": self.history_order_held(),
             "tableFocused": self.history_table_focused(window),
             "mode": if h.mode == TableMode::Range { "range" } else { "moment" },
             "lanes": h.live_lanes().map(|l| json!({"id": l.id, "reading": l.reading, "overlay": l.overlay, "weight": l.weight})).collect::<Vec<_>>(),

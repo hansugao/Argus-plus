@@ -364,6 +364,8 @@ impl Desktop {
         cx: &mut Context<Self>,
     ) {
         if self.set_history_page(next) && self.nav.page == Page::History {
+            // The process list goes, or comes anew, without a word of the pointer.
+            self.table_chrome.pointer_in_table = false;
             self.release_hidden_input_focus(window, cx);
             self.load_history(window, cx);
         }
@@ -586,6 +588,8 @@ impl Desktop {
                     self.rebuild_rows(self.holds_order(), cx);
                 } else if self.nav.page == Page::Startup {
                     self.schedule_startup_order(Duration::ZERO, cx);
+                } else if self.nav.page == Page::History {
+                    self.history_table_redraw(window, cx);
                 }
                 cx.notify();
                 return;
