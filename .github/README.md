@@ -7,7 +7,7 @@
 **任务管理器 [Argus](https://github.com/Ray-lea/Argus) 的 macOS 移植版**
 
 [![平台](https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-macOS%2013%2B%20(Apple%20%E8%8A%AF%E7%89%87)-1f2937)](#系统要求)
-[![Mac 正式版](https://img.shields.io/badge/macOS-v0.9.2-2f80ed)](https://github.com/omsd512-W/Argus-macos/releases/latest)
+[![Mac 正式版](https://img.shields.io/badge/macOS-v0.10.0-2f80ed)](https://github.com/omsd512-W/Argus-macos/releases/latest)
 [![许可证](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-AGPL--3.0--or--later-A42E2B?logo=gnu&logoColor=white)](../LICENSE)
 
 [功能](#功能) · [下载与安装](#下载与安装) · [从源码构建](#从源码构建) · [与 Windows 版的差别](#与-windows-版的差别) · [与上游的关系](#与上游的关系) · [English](#english)
