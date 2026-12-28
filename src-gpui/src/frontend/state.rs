@@ -31,6 +31,17 @@ pub(in crate::frontend) struct ProcessChromeMeasurement {
     pub top_navigation: bool,
 }
 
+#[derive(Default)]
+pub(in crate::frontend) struct VitalsState {
+    /// Pointer preview and last displayed height both include the gap.
+    pub preview: Option<f32>,
+    pub displayed: Pixels,
+    /// The chart and the hit targets have the same height, even mid-slide.
+    pub card: Pixels,
+    /// Shared with the chart layer painted outside the page's clip.
+    pub opacity: Rc<Cell<f32>>,
+}
+
 /// Process list state: rows, query/view/sort/folds, row selection/picks,
 /// details pane sizing, process icons, and window picker tracking.
 pub(in crate::frontend) struct ProcessPageState {
@@ -66,6 +77,7 @@ pub(in crate::frontend) struct ProcessPageState {
     /// Full process page height, independent of whether the overview band
     /// exists; `None` until the page area was first laid out.
     pub page_height: Rc<Cell<Option<Pixels>>>,
+    pub vitals: VitalsState,
     pub regular_chrome: Rc<Cell<Option<ProcessChromeMeasurement>>>,
     pub selected: HashMap<Page, String>,
     /// Process rows picked together with the selected one (`picks`).
@@ -78,7 +90,7 @@ pub(in crate::frontend) struct ProcessPageState {
     /// The row whose details were asked for while the pane is hidden: the
     /// pane shows while it stays selected, without changing the saved mode.
     pub details_peek: Option<String>,
-    pub details_width: f32,
+    pub details_width: PanelSize,
     /// What the details pane's overview of the machine showed when a sample
     /// last drew it (`Desktop::details_follow_sample`).
     pub overview_seen: Cell<Option<u64>>,
@@ -137,7 +149,7 @@ pub(in crate::frontend) struct PerformanceState {
     pub disk_raw_hex: bool,
     /// Currently open disk details subpage, if one is open.
     pub disk_details_open: Option<DiskDetailsOpen>,
-    pub sidebar_width: f32,
+    pub sidebar_width: PanelSize,
     /// Viewport height less performance card content height, as last laid out.
     pub card_chrome: Rc<Cell<Option<Pixels>>>,
     pub device_scroll: ScrollHandle,
@@ -258,8 +270,9 @@ pub(in crate::frontend) struct NavigationChromeState {
     pub render_count: Rc<Cell<u64>>,
     pub regions: regions::Regions,
     pub nav_top: bool,
-    pub nav_expanded: bool,
-    pub nav_width: f32,
+    pub side_nav: SideNav,
+    /// One width sampled by the desktop for all its regions this frame.
+    pub side_width: f32,
     pub mark: Cell<widgets::NavMark>,
     pub navigation_regions: Rc<RefCell<[Bounds<Pixels>; PAGES.len() + 1]>>,
     /// Title row's brand, search box, and the row itself.

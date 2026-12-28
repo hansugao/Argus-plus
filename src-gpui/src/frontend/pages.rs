@@ -31,6 +31,7 @@ impl Desktop {
         }
         match self.nav.page {
             Page::Processes => {
+                self.process.details_width.advance(window, cx);
                 if self.snapshot.is_none() {
                     return div()
                         .flex_1()
@@ -206,6 +207,7 @@ impl Desktop {
                                     .children(bar),
                             ),
                     )
+                    .child(self.vitals_splitter(window, cx))
                     .into_any_element()
             }
             Page::Performance => self.performance_view(window, cx),
@@ -721,7 +723,10 @@ impl Desktop {
                 }
             }
             "navPosition" => self.nav.nav_top = value.as_str() != Some("side"),
-            "navExpanded" => self.nav.nav_expanded = value.as_bool().unwrap_or(false),
+            "navExpanded" => self
+                .nav
+                .side_nav
+                .set_expanded(value.as_bool().unwrap_or(false)),
             "historyRange" => {
                 if let Some(id) = value.as_str() {
                     self.history_range_preference(id, window, cx);
