@@ -40,6 +40,7 @@ mod portable;
 mod prefs;
 mod pressure;
 mod process_icons;
+mod process_types;
 mod recorder;
 mod regions;
 mod release_notes;

@@ -661,6 +661,7 @@ impl Desktop {
                         self.user_grouping(),
                         self.process.user_folds.clone(),
                         self.featured_filter(),
+                        self.type_grouping(),
                     )
                 });
                 let leak_filter = self.leak_filter();
@@ -685,6 +686,7 @@ impl Desktop {
                                 featured: options.11.as_ref(),
                                 users: users.as_ref(),
                                 user_folds: &options.10,
+                                type_grouping: options.12,
                                 open: false,
                             },
                         )
