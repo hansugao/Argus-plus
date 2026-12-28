@@ -7,7 +7,7 @@
   "welcome": {
     "title": "Argus'a hoş geldiniz",
     "body": "Argus, Windows için modern bir görev yöneticisidir. İşlemleri, performansı, hizmetleri, başlangıç uygulamalarını ve ağ bağlantılarını gösterir; kaynak kullanımının geçmişini de tutar. Sonraki birkaç adımda temel ayarlar yapılır. Her adım atlanabilir ve her şey daha sonra Ayarlar'dan değiştirilebilir.",
-    "body@mac": "Argus, macOS için modern bir görev yöneticisidir. İşlemleri, performansı, hizmetleri, başlangıç uygulamalarını ve ağ bağlantılarını gösterir; kaynak kullanımının geçmişini de tutar. Sonraki birkaç adımda temel ayarlar yapılır. Her adım atlanabilir ve her şey daha sonra Ayarlar'dan değiştirilebilir.",
+    "body@mac": "Mac için Argus, topluluk tarafından sürdürülen ücretsiz ve açık kaynaklı bir yazılımdır. Projenin GitHub sürümleri sayfasından indirin. Bu adımları atlayabilir ve seçimlerinizi daha sonra Ayarlar'dan değiştirebilirsiniz.",
     "language": "Görüntüleme dili"
   },
   "portable": {

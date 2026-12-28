@@ -506,7 +506,7 @@
     }
   },
   "rules": {
-    "title": "Applica priorità, modalità efficienza e core CPU all'avvio di un programma",
+    "title": "Imposta la priorità o la modalità efficienza all'avvio di un programma",
     "desc": "Le regole salvate si applicano subito ai processi in esecuzione. È possibile aggiungere una regola anche facendo clic con il tasto destro su un processo nell'elenco e scegliendo «Aggiungi regola».",
     "desc@mac": "Le regole salvate si applicano subito ai processi in esecuzione. È possibile aggiungere una regola anche facendo clic con il tasto destro su un processo nell'elenco e scegliendo «Aggiungi regola». Su macOS solo root può aumentare la priorità. Per ripristinare una priorità ridotta da una regola, eliminare la regola e riavviare il programma.",
     "placeholder": "Nome del programma, ad esempio chrome.exe",

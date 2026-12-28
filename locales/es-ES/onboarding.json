@@ -7,7 +7,7 @@
   "welcome": {
     "title": "Bienvenido a Argus",
     "body": "Argus es un administrador de tareas moderno para Windows. Muestra procesos, rendimiento, servicios, aplicaciones de inicio y conexiones de red, y conserva el historial de uso de recursos. Los siguientes pasos permiten configurar las opciones principales. Todos pueden omitirse y modificarse después en Configuración.",
-    "body@mac": "Argus es un administrador de tareas moderno para macOS. Muestra procesos, rendimiento, servicios, aplicaciones de inicio y conexiones de red, y conserva el historial de uso de recursos. Los siguientes pasos permiten configurar las opciones principales. Todos pueden omitirse y modificarse después en Configuración.",
+    "body@mac": "Argus para Mac es gratuito, de código abierto y mantenido por la comunidad. Descárgalo desde la página de versiones del proyecto en GitHub. Puedes omitir estos pasos y cambiar las opciones en Ajustes.",
     "language": "Idioma de la interfaz"
   },
   "portable": {

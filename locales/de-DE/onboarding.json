@@ -7,7 +7,7 @@
   "welcome": {
     "title": "Willkommen bei Argus",
     "body": "Argus ist ein moderner Task-Manager für Windows. Er zeigt Prozesse, Leistung, Dienste, Autostart-Apps und Netzwerkverbindungen an und zeichnet die Ressourcennutzung auf. Die folgenden Schritte richten die wichtigsten Optionen ein. Jeder Schritt kann übersprungen und jede Einstellung später geändert werden.",
-    "body@mac": "Argus ist ein moderner Task-Manager für macOS. Er zeigt Prozesse, Leistung, Dienste, Autostart-Apps und Netzwerkverbindungen an und zeichnet die Ressourcennutzung auf. Die folgenden Schritte richten die wichtigsten Optionen ein. Jeder Schritt kann übersprungen und jede Einstellung später geändert werden.",
+    "body@mac": "Argus für Mac ist kostenlos, quelloffen und wird von der Community gepflegt. Der Download ist auf der Releases-Seite des Projekts auf GitHub verfügbar. Alle Schritte können übersprungen und die Einstellungen später geändert werden.",
     "language": "Anzeigesprache"
   },
   "portable": {

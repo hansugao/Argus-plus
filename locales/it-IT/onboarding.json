@@ -7,7 +7,7 @@
   "welcome": {
     "title": "Benvenuti in Argus",
     "body": "Argus è un moderno gestore attività per Windows. Mostra processi, prestazioni, servizi, app all'avvio e connessioni di rete e registra la cronologia di utilizzo delle risorse. I prossimi passaggi consentono di configurare le opzioni principali. È possibile saltarli e modificare tutto in seguito in Impostazioni.",
-    "body@mac": "Argus è un moderno gestore attività per macOS. Mostra processi, prestazioni, servizi, app all'avvio e connessioni di rete e registra la cronologia di utilizzo delle risorse. I prossimi passaggi consentono di configurare le opzioni principali. È possibile saltarli e modificare tutto in seguito in Impostazioni.",
+    "body@mac": "Argus per Mac è gratuito, open source e mantenuto dalla comunità. Scaricalo dalla pagina delle versioni del progetto su GitHub. Puoi saltare questi passaggi e modificare le opzioni nelle impostazioni.",
     "language": "Lingua di visualizzazione"
   },
   "portable": {

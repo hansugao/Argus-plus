@@ -550,6 +550,29 @@ impl Desktop {
                             .text_color(p.muted)
                             .child(label("onboarding.welcome.body")),
                     )
+                    .when(theme::mac(), |body| {
+                        body.child(
+                            div().flex().child(
+                                self.btn(
+                                    "onboarding-mac-download",
+                                    label("onboarding.portable.github"),
+                                    Some("GithubIcon"),
+                                    Tone::Plain,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _, window, cx| {
+                                        this.request(
+                                            crate::app_command::AppCommand::OpenDownloadPage,
+                                            None,
+                                            crate::app_command::RequestMeta::default(),
+                                            window,
+                                            cx,
+                                        );
+                                    },
+                                )),
+                            ),
+                        )
+                    })
                     .child(
                         self.onboarding_row(
                             self.title_with_plugin_links(
