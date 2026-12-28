@@ -89,7 +89,8 @@
     "metric": {
       "title": "Metrica visualizzata",
       "desc": "Tendenza, Quota e Numero cambiano colore in base alle soglie di questa metrica.",
-      "runner": "Più alto è il valore, più veloce è il corridore. Diventa color ambra al 70% di utilizzo della memoria e rosso al 90%."
+      "runner": "Più alto è il valore, più veloce è il corridore. Diventa color ambra al 70% di utilizzo della memoria e rosso al 90%.",
+      "desc@mac": "Mostra la metrica selezionata in percentuale nella barra dei menu."
     }
   },
   "metrics": {
@@ -498,7 +499,8 @@
       "networkUnavailable": "I dati sul traffico di rete per processo non sono disponibili.",
       "more": "Altre azioni",
       "performance": "Apri in Prestazioni",
-      "history": "Visualizza cronologia"
+      "history": "Visualizza cronologia",
+      "npuUnavailable": "Utilizzo della NPU per processo non disponibile."
     },
     "swap": {
       "label": "Swap the order",

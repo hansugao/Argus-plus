@@ -90,7 +90,8 @@
       "label": "Memory",
       "title": "Private working set: physical memory used by this process alone",
       "title@mac": "The physical footprint of the process can include compressed pages and shared mappings.",
-      "alternateTitle": "The header shows system memory usage. Each row shows the private working set as a percentage of total physical memory."
+      "alternateTitle": "The header shows system memory usage. Each row shows the private working set as a percentage of total physical memory.",
+      "alternateTitle@mac": "Physical footprint as a percentage of total memory."
     },
     "diskRead": {
       "label": "Disk read",
@@ -108,12 +109,15 @@
     "gpu": {
       "label": "GPU",
       "title": "Share of time the process uses its busiest GPU engine",
-      "alternateTitle": "Time per second spent on the busiest GPU engine."
+      "alternateTitle": "Time per second spent on the busiest GPU engine.",
+      "title@mac": "Share of time the process uses the GPU.",
+      "alternateTitle@mac": "GPU time used by the process per second."
     },
     "net": {
       "label": "Network",
       "title": "Bytes sent and received per second",
-      "alternateTitle": "Estimated from the process rate and the link speed of the busiest adapter, preferring physical adapters."
+      "alternateTitle": "Estimated from the process rate and the link speed of the busiest adapter, preferring physical adapters.",
+      "title@mac": "Bytes sent and received per second. Excludes local loopback traffic."
     },
     "threads": {
       "label": "Threads",
@@ -261,11 +265,13 @@
     },
     "netReceived": {
       "label": "Network receive",
-      "title": "Network traffic received by the process per second."
+      "title": "Network traffic received by the process per second.",
+      "title@mac": "Network traffic received by the process per second. Excludes local loopback traffic."
     },
     "netSent": {
       "label": "Network send",
-      "title": "Network traffic sent by the process per second."
+      "title": "Network traffic sent by the process per second.",
+      "title@mac": "Network traffic sent by the process per second. Excludes local loopback traffic."
     },
     "gpuEngine": {
       "label": "GPU engine",

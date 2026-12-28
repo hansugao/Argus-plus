@@ -90,7 +90,8 @@
       "label": "Bellek",
       "title": "Özel çalışma kümesi: yalnızca bu işlemin kullandığı fiziksel bellek",
       "title@mac": "İşlemin fiziksel bellek ayak izi sıkıştırılmış sayfaları ve paylaşılan eşlemeleri içerebilir.",
-      "alternateTitle": "Başlık sistemin bellek kullanımını, her satır ise özel çalışma kümesinin toplam fiziksel belleğe oranını gösterir."
+      "alternateTitle": "Başlık sistemin bellek kullanımını, her satır ise özel çalışma kümesinin toplam fiziksel belleğe oranını gösterir.",
+      "alternateTitle@mac": "İşlemin fiziksel bellek kullanımının toplam belleğe oranı."
     },
     "diskRead": {
       "label": "Disk okuma",
@@ -108,12 +109,15 @@
     "gpu": {
       "label": "GPU",
       "title": "İşlemin en yoğun GPU altyapısını kullandığı zamanın payı",
-      "alternateTitle": "En yoğun GPU altyapısında saniye başına harcanan süre."
+      "alternateTitle": "En yoğun GPU altyapısında saniye başına harcanan süre.",
+      "title@mac": "İşlemin GPU kullandığı zamanın oranı.",
+      "alternateTitle@mac": "İşlemin saniye başına GPU kullanım süresi."
     },
     "net": {
       "label": "Ağ",
       "title": "Saniyede gönderilen ve alınan bayt",
-      "alternateTitle": "İşlemin veri hızı ve en fazla trafiğe sahip bağdaştırıcının bağlantı hızına göre tahmin edilir. Fiziksel bağdaştırıcılara öncelik verilir."
+      "alternateTitle": "İşlemin veri hızı ve en fazla trafiğe sahip bağdaştırıcının bağlantı hızına göre tahmin edilir. Fiziksel bağdaştırıcılara öncelik verilir.",
+      "title@mac": "Saniyede gönderilen ve alınan bayt. Yerel geri döngü trafiği hariçtir."
     },
     "threads": {
       "label": "İş parçacıkları",
@@ -261,11 +265,13 @@
     },
     "netReceived": {
       "label": "Ağ alma",
-      "title": "İşlemin saniyede aldığı ağ trafiği."
+      "title": "İşlemin saniyede aldığı ağ trafiği.",
+      "title@mac": "İşlemin saniyede aldığı ağ trafiği. Yerel geri döngü trafiği hariçtir."
     },
     "netSent": {
       "label": "Ağ gönderme",
-      "title": "İşlemin saniyede gönderdiği ağ trafiği."
+      "title": "İşlemin saniyede gönderdiği ağ trafiği.",
+      "title@mac": "İşlemin saniyede gönderdiği ağ trafiği. Yerel geri döngü trafiği hariçtir."
     },
     "gpuEngine": {
       "label": "GPU altyapısı",

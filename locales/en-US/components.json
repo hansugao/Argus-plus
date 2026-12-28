@@ -89,7 +89,8 @@
     "metric": {
       "title": "Metric to show",
       "desc": "Trend, Share and Number change color at the thresholds for this metric.",
-      "runner": "Higher values make the runner faster. It turns amber at 70% memory usage and red at 90%."
+      "runner": "Higher values make the runner faster. It turns amber at 70% memory usage and red at 90%.",
+      "desc@mac": "Show the selected metric as a percentage in the menu bar."
     }
   },
   "metrics": {
@@ -495,7 +496,8 @@
       "networkUnavailable": "Per-process network traffic data is unavailable.",
       "more": "More actions",
       "performance": "Open in Performance",
-      "history": "View history"
+      "history": "View history",
+      "npuUnavailable": "Per-process NPU usage is unavailable."
     },
     "swap": {
       "label": "Swap the order",

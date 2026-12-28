@@ -89,7 +89,8 @@
     "metric": {
       "title": "Indicateur affiché",
       "desc": "Tendance, Part et Chiffre changent de couleur selon les seuils de cet indicateur.",
-      "runner": "Plus la valeur est élevée, plus le coureur va vite. Il passe à l’ambre à 70 % de mémoire utilisée et au rouge à 90 %."
+      "runner": "Plus la valeur est élevée, plus le coureur va vite. Il passe à l’ambre à 70 % de mémoire utilisée et au rouge à 90 %.",
+      "desc@mac": "Afficher le pourcentage de la mesure choisie dans la barre des menus."
     }
   },
   "metrics": {
@@ -498,7 +499,8 @@
       "networkUnavailable": "Les données de trafic réseau par processus sont indisponibles.",
       "more": "Plus d’actions",
       "performance": "Ouvrir dans Performances",
-      "history": "Voir l’historique"
+      "history": "Voir l’historique",
+      "npuUnavailable": "Utilisation du NPU par processus indisponible."
     },
     "swap": {
       "label": "Intervertir l’ordre",

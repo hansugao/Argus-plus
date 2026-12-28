@@ -92,7 +92,8 @@
       "label": "Mémoire",
       "title": "Plage de travail privée : mémoire physique utilisée par ce processus seul",
       "title@mac": "L’empreinte physique du processus peut inclure des pages compressées et des zones partagées.",
-      "alternateTitle": "L’en-tête indique l’utilisation de la mémoire du système. Chaque ligne indique le jeu de travail privé en pourcentage de la mémoire physique totale."
+      "alternateTitle": "L’en-tête indique l’utilisation de la mémoire du système. Chaque ligne indique le jeu de travail privé en pourcentage de la mémoire physique totale.",
+      "alternateTitle@mac": "Empreinte physique du processus en pourcentage de la mémoire totale."
     },
     "diskRead": {
       "label": "Lecture disque",
@@ -110,12 +111,15 @@
     "gpu": {
       "label": "GPU",
       "title": "Part du temps pendant lequel le processus utilise son moteur GPU le plus occupé",
-      "alternateTitle": "Temps passé par seconde sur le moteur GPU le plus sollicité."
+      "alternateTitle": "Temps passé par seconde sur le moteur GPU le plus sollicité.",
+      "title@mac": "Part du temps où le processus utilise le GPU.",
+      "alternateTitle@mac": "Temps GPU du processus par seconde."
     },
     "net": {
       "label": "Réseau",
       "title": "Octets envoyés et reçus par seconde",
-      "alternateTitle": "Estimation selon le débit du processus et la vitesse de liaison de la carte réseau la plus sollicitée, en privilégiant les cartes physiques."
+      "alternateTitle": "Estimation selon le débit du processus et la vitesse de liaison de la carte réseau la plus sollicitée, en privilégiant les cartes physiques.",
+      "title@mac": "Octets envoyés et reçus par seconde. Hors trafic de bouclage local."
     },
     "threads": {
       "label": "Threads",
@@ -263,11 +267,13 @@
     },
     "netReceived": {
       "label": "Réception réseau",
-      "title": "Trafic réseau reçu par le processus par seconde."
+      "title": "Trafic réseau reçu par le processus par seconde.",
+      "title@mac": "Trafic réseau reçu par le processus par seconde. Hors trafic de bouclage local."
     },
     "netSent": {
       "label": "Envoi réseau",
-      "title": "Trafic réseau envoyé par le processus par seconde."
+      "title": "Trafic réseau envoyé par le processus par seconde.",
+      "title@mac": "Trafic réseau envoyé par le processus par seconde. Hors trafic de bouclage local."
     },
     "gpuEngine": {
       "label": "Moteur GPU",

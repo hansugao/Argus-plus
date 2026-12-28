@@ -92,7 +92,8 @@
       "label": "Memoria",
       "title": "Working set privato: memoria fisica usata solo da questo processo",
       "title@mac": "The physical footprint of the process can include compressed pages and shared mappings.",
-      "alternateTitle": "L’intestazione mostra l’uso di memoria del sistema. Ogni riga mostra il working set privato in percentuale della memoria fisica totale."
+      "alternateTitle": "L’intestazione mostra l’uso di memoria del sistema. Ogni riga mostra il working set privato in percentuale della memoria fisica totale.",
+      "alternateTitle@mac": "Memoria fisica occupata dal processo in percentuale sulla memoria totale."
     },
     "diskRead": {
       "label": "Lettura disco",
@@ -110,12 +111,15 @@
     "gpu": {
       "label": "GPU",
       "title": "Quota di tempo in cui il processo usa il suo motore GPU più occupato",
-      "alternateTitle": "Tempo al secondo sul motore GPU più occupato."
+      "alternateTitle": "Tempo al secondo sul motore GPU più occupato.",
+      "title@mac": "Percentuale di tempo in cui il processo usa la GPU.",
+      "alternateTitle@mac": "Tempo di utilizzo della GPU al secondo per il processo."
     },
     "net": {
       "label": "Rete",
       "title": "Byte inviati e ricevuti al secondo, escluso il loopback",
-      "alternateTitle": "Stima in base alla velocità del processo e del collegamento della scheda di rete con più traffico, dando precedenza alle schede fisiche."
+      "alternateTitle": "Stima in base alla velocità del processo e del collegamento della scheda di rete con più traffico, dando precedenza alle schede fisiche.",
+      "title@mac": "Byte inviati e ricevuti al secondo, escluso il loopback. Esclude il traffico di loopback locale."
     },
     "threads": {
       "label": "Thread",
@@ -263,11 +267,13 @@
     },
     "netReceived": {
       "label": "Ricezione rete",
-      "title": "Traffico di rete ricevuto dal processo al secondo, escluso il loopback."
+      "title": "Traffico di rete ricevuto dal processo al secondo, escluso il loopback.",
+      "title@mac": "Traffico di rete ricevuto dal processo al secondo, escluso il loopback. Esclude il traffico di loopback locale."
     },
     "netSent": {
       "label": "Invio rete",
-      "title": "Traffico di rete inviato dal processo al secondo, escluso il loopback."
+      "title": "Traffico di rete inviato dal processo al secondo, escluso il loopback.",
+      "title@mac": "Traffico di rete inviato dal processo al secondo, escluso il loopback. Esclude il traffico di loopback locale."
     },
     "gpuEngine": {
       "label": "Motore GPU",

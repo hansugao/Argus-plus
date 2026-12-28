@@ -89,7 +89,8 @@
     "metric": {
       "title": "Angezeigter Messwert",
       "desc": "Verlauf, Anteil und Zahl wechseln die Farbe je nach den Schwellenwerten dieses Messwerts.",
-      "runner": "Je höher der Wert, desto schneller läuft der Läufer. Ab 70 % Speicherauslastung wird er bernsteinfarben, ab 90 % rot."
+      "runner": "Je höher der Wert, desto schneller läuft der Läufer. Ab 70 % Speicherauslastung wird er bernsteinfarben, ab 90 % rot.",
+      "desc@mac": "Zeigt den gewählten Wert als Prozentzahl in der Menüleiste an."
     }
   },
   "metrics": {
@@ -495,7 +496,8 @@
       "networkUnavailable": "Für den Netzwerkverkehr pro Prozess sind keine Daten verfügbar.",
       "more": "Weitere Aktionen",
       "performance": "In Leistung öffnen",
-      "history": "Verlauf anzeigen"
+      "history": "Verlauf anzeigen",
+      "npuUnavailable": "Die NPU-Auslastung pro Prozess ist nicht verfügbar."
     },
     "swap": {
       "label": "Reihenfolge tauschen",

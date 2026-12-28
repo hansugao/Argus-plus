@@ -84,7 +84,8 @@
       "label": "内存",
       "title": "专用工作集：进程独占的物理内存",
       "title@mac": "进程的物理占用，可含压缩页和共享映射。",
-      "alternateTitle": "表头显示整机内存占用率。各行显示专用工作集占总物理内存的比例。"
+      "alternateTitle": "表头显示整机内存占用率。各行显示专用工作集占总物理内存的比例。",
+      "alternateTitle@mac": "进程的物理占用占整机内存的比例。"
     },
     "diskRead": {
       "label": "磁盘读取",
@@ -102,12 +103,15 @@
     "gpu": {
       "label": "GPU",
       "title": "进程在最忙的 GPU 引擎上占用的时间比例",
-      "alternateTitle": "每秒占用最忙的 GPU 引擎的时间。"
+      "alternateTitle": "每秒占用最忙的 GPU 引擎的时间。",
+      "title@mac": "进程使用 GPU 的时间比例。",
+      "alternateTitle@mac": "进程每秒使用的 GPU 时间。"
     },
     "net": {
       "label": "网络",
       "title": "每秒发送和接收的字节数",
-      "alternateTitle": "按进程速率和流量最大的网卡的链路速度估算占用率，优先使用物理网卡。"
+      "alternateTitle": "按进程速率和流量最大的网卡的链路速度估算占用率，优先使用物理网卡。",
+      "title@mac": "每秒发送和接收的字节数。不计本机回环流量。"
     },
     "threads": {
       "label": "线程",
@@ -255,11 +259,13 @@
     },
     "netReceived": {
       "label": "网络接收",
-      "title": "进程每秒接收的网络流量。"
+      "title": "进程每秒接收的网络流量。",
+      "title@mac": "进程每秒接收的网络流量。不计本机回环流量。"
     },
     "netSent": {
       "label": "网络发送",
-      "title": "进程每秒发送的网络流量。"
+      "title": "进程每秒发送的网络流量。",
+      "title@mac": "进程每秒发送的网络流量。不计本机回环流量。"
     },
     "gpuEngine": {
       "label": "GPU 引擎",

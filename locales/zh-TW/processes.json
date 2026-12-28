@@ -66,7 +66,8 @@
       "label": "記憶體",
       "title": "專用工作集：處理程序獨占的實體記憶體",
       "title@mac": "程序的實體記憶體佔用量，可包含壓縮頁面和共用映射。",
-      "alternateTitle": "欄首顯示全機記憶體使用率。各列顯示私人工作集占實體記憶體總量的比例。"
+      "alternateTitle": "欄首顯示全機記憶體使用率。各列顯示私人工作集占實體記憶體總量的比例。",
+      "alternateTitle@mac": "行程的實體記憶體用量占總記憶體的比例。"
     },
     "diskRead": {
       "label": "磁碟讀取",
@@ -84,12 +85,15 @@
     "gpu": {
       "label": "GPU",
       "title": "處理程序在最忙碌的 GPU 引擎上佔用的時間比例",
-      "alternateTitle": "每秒使用最忙碌 GPU 引擎的時間。"
+      "alternateTitle": "每秒使用最忙碌 GPU 引擎的時間。",
+      "title@mac": "行程使用 GPU 的時間比例。",
+      "alternateTitle@mac": "行程每秒使用的 GPU 時間。"
     },
     "net": {
       "label": "網路",
       "title": "每秒傳送和接收的位元組數",
-      "alternateTitle": "依程序速率與流量最大之網路介面卡的連線速度估算使用率，優先採用實體介面卡。"
+      "alternateTitle": "依程序速率與流量最大之網路介面卡的連線速度估算使用率，優先採用實體介面卡。",
+      "title@mac": "每秒傳送和接收的位元組數。不含本機回送流量。"
     },
     "threads": {
       "label": "執行緒",
@@ -237,11 +241,13 @@
     },
     "netReceived": {
       "label": "網路接收",
-      "title": "處理程序每秒接收的網路流量。"
+      "title": "處理程序每秒接收的網路流量。",
+      "title@mac": "處理程序每秒接收的網路流量。不含本機回送流量。"
     },
     "netSent": {
       "label": "網路傳送",
-      "title": "處理程序每秒傳送的網路流量。"
+      "title": "處理程序每秒傳送的網路流量。",
+      "title@mac": "處理程序每秒傳送的網路流量。不含本機回送流量。"
     },
     "gpuEngine": {
       "label": "GPU 引擎",

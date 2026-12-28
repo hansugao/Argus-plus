@@ -92,7 +92,8 @@
       "label": "Memoria",
       "title": "Conjunto de trabajo privado: memoria física utilizada solo por este proceso",
       "title@mac": "La huella de memoria física del proceso puede incluir páginas comprimidas y mapeos compartidos.",
-      "alternateTitle": "El encabezado muestra el uso de memoria del sistema. Cada fila muestra el conjunto de trabajo privado como porcentaje de la memoria física total."
+      "alternateTitle": "El encabezado muestra el uso de memoria del sistema. Cada fila muestra el conjunto de trabajo privado como porcentaje de la memoria física total.",
+      "alternateTitle@mac": "Huella física del proceso como porcentaje de la memoria total."
     },
     "diskRead": {
       "label": "Lectura de disco",
@@ -110,12 +111,15 @@
     "gpu": {
       "label": "GPU",
       "title": "Porcentaje de tiempo que el proceso utiliza su motor GPU más ocupado",
-      "alternateTitle": "Tiempo por segundo en el motor de GPU más ocupado."
+      "alternateTitle": "Tiempo por segundo en el motor de GPU más ocupado.",
+      "title@mac": "Porcentaje de tiempo que el proceso usa la GPU.",
+      "alternateTitle@mac": "Tiempo de GPU del proceso por segundo."
     },
     "net": {
       "label": "Red",
       "title": "Bytes enviados y recibidos por segundo",
-      "alternateTitle": "Estimación según la tasa del proceso y la velocidad de enlace del adaptador con más tráfico, con preferencia por los adaptadores físicos."
+      "alternateTitle": "Estimación según la tasa del proceso y la velocidad de enlace del adaptador con más tráfico, con preferencia por los adaptadores físicos.",
+      "title@mac": "Bytes enviados y recibidos por segundo. Se excluye el tráfico de bucle local."
     },
     "threads": {
       "label": "Subprocesos",
@@ -263,11 +267,13 @@
     },
     "netReceived": {
       "label": "Recepción de red",
-      "title": "Tráfico de red recibido por el proceso por segundo."
+      "title": "Tráfico de red recibido por el proceso por segundo.",
+      "title@mac": "Tráfico de red recibido por el proceso por segundo. Se excluye el tráfico de bucle local."
     },
     "netSent": {
       "label": "Envío de red",
-      "title": "Tráfico de red enviado por el proceso por segundo."
+      "title": "Tráfico de red enviado por el proceso por segundo.",
+      "title@mac": "Tráfico de red enviado por el proceso por segundo. Se excluye el tráfico de bucle local."
     },
     "gpuEngine": {
       "label": "Motor de GPU",

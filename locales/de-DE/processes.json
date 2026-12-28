@@ -90,7 +90,8 @@
       "label": "Arbeitsspeicher",
       "title": "Privater Arbeitssatz: physischer Speicher, der nur von diesem Prozess verwendet wird",
       "title@mac": "Der physische Speicherbedarf des Prozesses kann komprimierte Seiten und gemeinsam genutzte Speicherbereiche enthalten.",
-      "alternateTitle": "Der Spaltenkopf zeigt die Speicherauslastung des Systems. Jede Zeile zeigt den privaten Arbeitssatz in Prozent des gesamten physischen Speichers."
+      "alternateTitle": "Der Spaltenkopf zeigt die Speicherauslastung des Systems. Jede Zeile zeigt den privaten Arbeitssatz in Prozent des gesamten physischen Speichers.",
+      "alternateTitle@mac": "Physischer Speicherbedarf des Prozesses in Prozent des Gesamtspeichers."
     },
     "diskRead": {
       "label": "Datenträger lesen",
@@ -108,12 +109,15 @@
     "gpu": {
       "label": "GPU",
       "title": "Anteil der Zeit, in der der Prozess seine am stärksten ausgelastete GPU-Engine verwendet",
-      "alternateTitle": "Zeit pro Sekunde auf dem am stärksten ausgelasteten GPU-Modul."
+      "alternateTitle": "Zeit pro Sekunde auf dem am stärksten ausgelasteten GPU-Modul.",
+      "title@mac": "Zeitanteil, in dem der Prozess die GPU nutzt.",
+      "alternateTitle@mac": "GPU-Zeit des Prozesses pro Sekunde."
     },
     "net": {
       "label": "Netzwerk",
       "title": "Gesendete und empfangene Bytes pro Sekunde",
-      "alternateTitle": "Schätzung anhand der Datenrate des Prozesses und der Verbindungsgeschwindigkeit des Netzwerkadapters mit dem meisten Datenverkehr. Physische Adapter haben Vorrang."
+      "alternateTitle": "Schätzung anhand der Datenrate des Prozesses und der Verbindungsgeschwindigkeit des Netzwerkadapters mit dem meisten Datenverkehr. Physische Adapter haben Vorrang.",
+      "title@mac": "Gesendete und empfangene Bytes pro Sekunde. Ohne lokalen Loopback-Verkehr."
     },
     "threads": {
       "label": "Threads",
@@ -261,11 +265,13 @@
     },
     "netReceived": {
       "label": "Netzwerkempfang",
-      "title": "Vom Prozess pro Sekunde empfangener Netzwerkverkehr."
+      "title": "Vom Prozess pro Sekunde empfangener Netzwerkverkehr.",
+      "title@mac": "Vom Prozess pro Sekunde empfangener Netzwerkverkehr. Ohne lokalen Loopback-Verkehr."
     },
     "netSent": {
       "label": "Netzwerkversand",
-      "title": "Vom Prozess pro Sekunde gesendeter Netzwerkverkehr."
+      "title": "Vom Prozess pro Sekunde gesendeter Netzwerkverkehr.",
+      "title@mac": "Vom Prozess pro Sekunde gesendeter Netzwerkverkehr. Ohne lokalen Loopback-Verkehr."
     },
     "gpuEngine": {
       "label": "GPU-Engine",

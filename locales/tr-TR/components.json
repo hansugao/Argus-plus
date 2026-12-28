@@ -89,7 +89,8 @@
     "metric": {
       "title": "Gösterilen ölçüm",
       "desc": "Eğilim, Pay ve Sayı, seçilen ölçümün eşiklerine göre renk değiştirir.",
-      "runner": "Değer yükseldikçe koşucu hızlanır. Bellek kullanımı %70’e ulaştığında kehribar rengine, %90’a ulaştığında kırmızıya döner."
+      "runner": "Değer yükseldikçe koşucu hızlanır. Bellek kullanımı %70’e ulaştığında kehribar rengine, %90’a ulaştığında kırmızıya döner.",
+      "desc@mac": "Seçili ölçümü menü çubuğunda yüzde olarak göster."
     }
   },
   "metrics": {
@@ -495,7 +496,8 @@
       "networkUnavailable": "İşlem başına ağ trafiği verisi kullanılamıyor.",
       "more": "Diğer eylemler",
       "performance": "Performans'ta aç",
-      "history": "Geçmişi görüntüle"
+      "history": "Geçmişi görüntüle",
+      "npuUnavailable": "İşlem başına NPU kullanımı verisi yok."
     },
     "swap": {
       "label": "Sırayı değiştir",
