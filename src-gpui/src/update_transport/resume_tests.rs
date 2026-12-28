@@ -2,7 +2,7 @@
 use super::*;
 use crate::update_signature::tests::{DATA, DATA_SIG, keys, pq_key};
 use std::io::{BufRead, BufReader, Write};
-use std::net::TcpListener;
+use std::net::{TcpListener, TcpStream};
 use std::path::Path;
 use std::thread;
 
@@ -69,6 +69,18 @@ fn suffix(start: usize) -> Vec<u8> {
     )
 }
 
+fn request(stream: &TcpStream) -> String {
+    stream
+        .set_read_timeout(Some(Duration::from_secs(4)))
+        .unwrap();
+    let mut reader = BufReader::new(stream);
+    let mut header = String::new();
+    while !header.ends_with("\r\n\r\n") {
+        assert_ne!(reader.read_line(&mut header).unwrap(), 0);
+    }
+    header.to_ascii_lowercase()
+}
+
 fn server(replies: Vec<Vec<u8>>) -> (Url, thread::JoinHandle<Vec<String>>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let url = Url::parse(&format!("http://{}/setup", listener.local_addr().unwrap())).unwrap();
@@ -76,15 +88,7 @@ fn server(replies: Vec<Vec<u8>>) -> (Url, thread::JoinHandle<Vec<String>>) {
         let mut seen = Vec::new();
         for reply in replies {
             let (mut stream, _) = listener.accept().unwrap();
-            stream
-                .set_read_timeout(Some(Duration::from_secs(4)))
-                .unwrap();
-            let mut reader = BufReader::new(&stream);
-            let mut header = String::new();
-            while !header.ends_with("\r\n\r\n") {
-                assert_ne!(reader.read_line(&mut header).unwrap(), 0);
-            }
-            seen.push(header.to_ascii_lowercase());
+            seen.push(request(&stream));
             stream.write_all(&reply).unwrap();
         }
         seen
@@ -156,6 +160,68 @@ fn restart_and_switch_source_reuses_a_matching_prefix_but_no_foreign_etag() {
     assert!(!seen[0].contains("if-range:"));
     partial.clear();
     assert!(!path.exists());
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn a_route_change_drops_a_stalled_response_and_resumes_the_buffered_prefix() {
+    use crate::native_runtime::Host;
+    use crate::settings::{UpdateChannel, UpdateRoute};
+    use crate::update_state::Inner;
+    use crate::updater::{UpdateStatus, check_with, status};
+    use std::io::Read;
+
+    let temp = tempfile::tempdir().unwrap();
+    let app = Host::for_test("dev.argus.taskmanager.test.switch-download", temp.path());
+    *app.updates().0.lock().unwrap() = Inner::new(UpdateStatus::default());
+    app.updates().1.send_replace(true);
+    let path = temp.path().join("part");
+    let stalled = TcpListener::bind("127.0.0.1:0").unwrap();
+    let original =
+        offer(Url::parse(&format!("http://{}/first", stalled.local_addr().unwrap())).unwrap());
+    let disconnected = thread::spawn(move || {
+        let (mut stream, _) = stalled.accept().unwrap();
+        assert!(!request(&stream).contains("\r\nrange:"));
+        // Keep the response incomplete until the downloader hangs up.
+        stream.write_all(&broken()).unwrap();
+        match stream.read(&mut [0]) {
+            Ok(n) => assert_eq!(n, 0),
+            Err(e) => assert_eq!(e.kind(), std::io::ErrorKind::ConnectionReset),
+        }
+    });
+    let (next, requests) = server(vec![suffix(5)]);
+    let attempt = async |app: &Host, _: u64| {
+        let mut update = original.clone();
+        let resumed = app.settings().get().update_route == UpdateRoute::Direct;
+        if resumed {
+            update.download_url = next.clone();
+        }
+        let mut part = Partial::open(Some(path.clone()), &update, false);
+        assert_eq!(part.len(), if resumed { 10 } else { 0 });
+        let downloaded = update
+            .download_with(&local_client(), &mut part, ONLY, |received, _| {
+                if !resumed && received == 10 {
+                    crate::commands::set_update_settings(
+                        app,
+                        false,
+                        UpdateChannel::Stable,
+                        UpdateRoute::Direct,
+                        "https://proxy.example/".into(),
+                    )
+                    .unwrap();
+                }
+            })
+            .await
+            .unwrap();
+        assert!(resumed);
+        assert_eq!(downloaded, DATA);
+    };
+    runtime().block_on(check_with(&app, attempt));
+    disconnected.join().unwrap();
+    let seen = requests.join().unwrap();
+    assert!(seen[0].contains("\r\nrange: bytes=5-\r\n"));
+    assert!(!seen[0].contains("if-range:"));
+    assert_eq!(status(&app).checks_ended, 1);
 }
 
 #[test]

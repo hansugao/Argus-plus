@@ -37,6 +37,7 @@ use crate::update_transport::{Error, Update};
 use argus_core::features::FEATURES;
 use argus_core::tr;
 use argus_update_signature::Artifact;
+use futures_util::future::{Either, select};
 use serde::{Deserialize, Serialize};
 
 use crate::settings::{UpdateChannel, UpdateRoute};
@@ -353,6 +354,12 @@ pub fn reset(app: &Host) {
     if forgot {
         discard(app);
     }
+}
+
+/// Cancel outstanding requests. A change of route does not invalidate a
+/// verified download or the checkpoint of a transfer in progress.
+pub fn reroute(app: &Host) {
+    app.updates().0.lock().unwrap().reroute.send_replace(());
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -723,6 +730,12 @@ fn offers(channel: UpdateChannel, version: &str) -> bool {
 /// dropped; it looks again only if a check was asked for since
 /// (`Inner::begin_check`). Nothing it finds changes a starting install.
 pub async fn check(app: &Host) {
+    check_with(app, check_once).await;
+}
+
+/// Runs one logical check, including any retries after a route change.
+/// Transport tests supply a loopback transfer in place of the release feed.
+pub(crate) async fn check_with(app: &Host, mut attempt: impl AsyncFnMut(&Host, u64)) {
     restored(app.updates()).await;
     // A quiet check leaves the state as it is, so the state alone cannot keep
     // two checks from running at once. Release builds abort on a panic, so
@@ -742,7 +755,34 @@ pub async fn check(app: &Host) {
         return;
     };
     loop {
-        check_once(app, generation).await;
+        // Subscribe before the pass reads its settings. Cancelling the pass
+        // drops the response and flushes its buffered checkpoint before the
+        // next one reopens the file and checks for the same signed offer.
+        let (mut changed, previous) = {
+            let inner = app.updates().0.lock().unwrap();
+            (
+                inner.reroute.subscribe(),
+                inner.ready.as_ref().map(|_| inner.status.clone()),
+            )
+        };
+        let interrupted = {
+            let cancel = std::pin::pin!(changed.changed());
+            let pass = std::pin::pin!(attempt(app, generation));
+            matches!(select(cancel, pass).await, Either::Left(_))
+        };
+        if interrupted {
+            let mut inner = app.updates().0.lock().unwrap();
+            if inner.current(generation) {
+                // A newer offer may already have replaced the displayed
+                // status. Keep the earlier ZIP available during a quiet retry.
+                if let Some(status) = previous
+                    && inner.ready.is_some()
+                {
+                    inner.status = status;
+                }
+                continue;
+            }
+        }
         // Told even when nothing else changed: a check asked for knows by
         // the count that it has ended (`UpdateStatus::checks_ended`).
         let mut again = None;
@@ -2682,6 +2722,103 @@ mod tests {
 #[cfg(test)]
 mod mac_tests {
     use super::*;
+
+    #[test]
+    fn changing_an_active_proxy_or_route_retries_one_check_and_keeps_the_ready_zip() {
+        use futures_util::FutureExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        let app = Host::for_test("dev.argus.taskmanager.test.reroute", dir.path());
+        let set_route = |route, proxy: &str| {
+            crate::commands::set_update_settings(
+                &app,
+                false,
+                UpdateChannel::Stable,
+                route,
+                proxy.into(),
+            )
+            .unwrap();
+        };
+        set_route(UpdateRoute::Proxy, "https://first.example");
+        let archive = dir.path().join("kept.zip");
+        fs::write(&archive, b"cached").unwrap();
+        let mut inner = Inner::new(UpdateStatus {
+            state: UpdatePhase::Ready,
+            version: Some("9.8.7".into()),
+            ..Default::default()
+        });
+        inner.ready = Some(Ready {
+            version: "9.8.7".into(),
+            path: archive.clone(),
+            signature: "previous".into(),
+            pq_signature: None,
+        });
+        *app.updates().0.lock().unwrap() = inner;
+        app.updates().1.send_replace(true);
+
+        let mut tried = Vec::new();
+        {
+            let attempt = async |app: &Host, generation: u64| {
+                // Even if the interrupted pass was downloading a newer ZIP,
+                // its old, verified offer must still be available on retry.
+                let offered = status(app);
+                assert_eq!(offered.state, UpdatePhase::Ready);
+                assert_eq!(offered.version.as_deref(), Some("9.8.7"));
+                assert_eq!(offered.checks_ended, 0);
+                let settings = app.settings().get();
+                tried.extend(sources(settings.update_route, &settings.update_proxy));
+                if settings.update_route == UpdateRoute::Proxy {
+                    update_found(app, generation, |inner| {
+                        let found = UpdateStatus {
+                            version: Some("9.8.8".into()),
+                            ..Default::default()
+                        };
+                        assert!(take_up(inner, found, "next").download);
+                    });
+                    std::future::pending::<()>().await;
+                }
+            };
+            let mut checking = std::pin::pin!(check_with(&app, attempt));
+            assert!(checking.as_mut().now_or_never().is_none());
+            set_route(UpdateRoute::Proxy, "https://first.example/");
+            assert!(checking.as_mut().now_or_never().is_none());
+            set_route(UpdateRoute::Proxy, "https://second.example");
+            assert!(checking.as_mut().now_or_never().is_none());
+            set_route(UpdateRoute::Direct, "https://second.example");
+            assert_eq!(checking.as_mut().now_or_never(), Some(()));
+        }
+        assert_eq!(
+            tried,
+            [
+                ReleaseSource::Proxy("https://first.example/".into()),
+                ReleaseSource::Proxy("https://second.example/".into()),
+                ReleaseSource::GitHub,
+            ]
+        );
+        assert_eq!(status(&app).checks_ended, 1);
+        assert_eq!(status(&app).state, UpdatePhase::Ready);
+        let ready = app.updates().0.lock().unwrap().start_install().unwrap();
+        assert_eq!(ready.path, archive);
+        assert_eq!(ready.signature, "previous");
+        assert_eq!(fs::read(&archive).unwrap(), b"cached");
+    }
+
+    #[test]
+    fn switching_a_channel_cancels_the_check_without_retrying_the_old_one() {
+        use futures_util::FutureExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        let app = Host::for_test("dev.argus.taskmanager.test.reset", dir.path());
+        *app.updates().0.lock().unwrap() = Inner::new(UpdateStatus::default());
+        app.updates().1.send_replace(true);
+        let attempt = async |_: &Host, _: u64| std::future::pending::<()>().await;
+        let mut checking = std::pin::pin!(check_with(&app, attempt));
+        assert!(checking.as_mut().now_or_never().is_none());
+        assert!(app.updates().0.lock().unwrap().reset());
+        assert_eq!(checking.as_mut().now_or_never(), Some(()));
+        assert_eq!(status(&app).checks_ended, 1);
+        assert_eq!(status(&app).state, UpdatePhase::Idle);
+    }
 
     #[test]
     fn missing_manifests_do_not_withdraw_a_ready_update() {
