@@ -58,6 +58,8 @@ pub(super) struct Field {
     pub(super) key: &'static str,
     pub(super) label: String,
     pub(super) kind: CellKind,
+    /// The same sample's unit conversion, shared by cells, copy and CSV.
+    pub(super) scale: Option<columns::ResourceScale>,
     pub(super) track: Track,
     pub(super) end: bool,
 }
@@ -173,6 +175,7 @@ pub(super) fn fields(page: Page, sources: columns::Sources, _available: f32) -> 
             key,
             label: label(title),
             kind,
+            scale: None,
             track,
             end: matches!(
                 kind,
@@ -213,6 +216,7 @@ pub(super) fn process_fields(
                 key: column.key,
                 label: label(&format!("processes.column.{}.label", column.key)),
                 kind,
+                scale: None,
                 // Automatic widths are settled in `NativeTable::configure`;
                 // until then a column takes its designed width.
                 track: Track::Fixed(if preferences.auto_width {

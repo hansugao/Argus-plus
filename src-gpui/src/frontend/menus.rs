@@ -1,6 +1,8 @@
 //! Context menu geometry, entries and keyboard/pointer interaction.
 use super::*;
 
+mod tabs;
+
 /// `.menu-item`: row height, and its padding and the gap between icon, label and hint.
 const ROW: f32 = 30.;
 const GAP: f32 = 10.;
@@ -33,6 +35,7 @@ const ENTER_SCALE: f32 = 0.96;
 enum MenuFocus {
     None,
     Top(usize),
+    Tab,
     Sub(usize),
 }
 
@@ -46,6 +49,7 @@ enum Entry {
 struct Submenu {
     /// The item of the menu that owns it.
     owner: usize,
+    tab: usize,
     opened: Instant,
     viewport_origin: Cell<Option<Point<Pixels>>>,
     retained_origin: Option<Point<Pixels>>,
@@ -58,6 +62,7 @@ impl Submenu {
     fn new(owner: usize) -> Self {
         Self {
             owner,
+            tab: 0,
             opened: Instant::now(),
             viewport_origin: Cell::new(None),
             retained_origin: None,
@@ -133,10 +138,15 @@ pub(super) struct Popup {
 
 impl Popup {
     fn children(&self) -> &[MenuItem] {
-        self.sub
-            .as_ref()
-            .and_then(|sub| self.items.get(sub.owner))
-            .map_or(&[], |owner| &owner.children)
+        let Some(sub) = &self.sub else { return &[] };
+        let Some(owner) = self.items.get(sub.owner) else {
+            return &[];
+        };
+        if owner.tabbed {
+            owner.children.get(sub.tab).map_or(&[], |tab| &tab.children)
+        } else {
+            &owner.children
+        }
     }
     fn item(&self, entry: Entry) -> Option<&MenuItem> {
         match entry {
@@ -146,7 +156,7 @@ impl Popup {
     }
     /// Whether the keyboard is in the submenu.
     fn in_sub(&self) -> bool {
-        matches!(self.focus, MenuFocus::Sub(_)) && self.sub.is_some()
+        matches!(self.focus, MenuFocus::Tab | MenuFocus::Sub(_)) && self.sub.is_some()
     }
 }
 
@@ -754,9 +764,14 @@ impl Desktop {
         let (place, index) = match popup.focus {
             MenuFocus::None => ("none", None),
             MenuFocus::Top(index) => ("menu", Some(index)),
+            MenuFocus::Tab => ("tab", popup.sub.as_ref().map(|sub| sub.tab)),
             MenuFocus::Sub(index) => ("submenu", Some(index)),
         };
         let focused = index.and_then(|index| match popup.focus {
+            MenuFocus::Tab => popup
+                .tabs()
+                .get(index)
+                .map(|tab| json!({"label":tab.label, "checked":true})),
             MenuFocus::Sub(_) => item(popup.children(), index),
             _ => item(&popup.items, index),
         });
@@ -853,11 +868,25 @@ impl Desktop {
         };
         if popup.sub.as_ref().is_none_or(|sub| sub.owner != owner) {
             // Another item's submenu gives way to this one.
+            if popup.in_sub() {
+                popup.focus = MenuFocus::Top(owner);
+            }
             popup.submenu_scroll.set_offset(point(px(0.), px(0.)));
-            popup.sub = Some(Submenu::new(owner));
+            let mut sub = Submenu::new(owner);
+            let item = &popup.items[owner];
+            if item.tabbed {
+                sub.tab = item
+                    .children
+                    .iter()
+                    .position(|tab| tab.checked)
+                    .unwrap_or(0);
+            }
+            popup.sub = Some(sub);
         }
         let first = enabled(popup.children()).next();
-        if focus && let Some(first) = first {
+        if focus && popup.items[owner].tabbed {
+            popup.focus = MenuFocus::Tab;
+        } else if focus && let Some(first) = first {
             popup.focus = MenuFocus::Sub(first);
         }
         if popup.items[owner].scrollable
@@ -877,7 +906,9 @@ impl Desktop {
         match (refocus, owner) {
             (true, Some(owner)) => popup.focus = MenuFocus::Top(owner),
             // The item that had the keyboard is gone.
-            _ if matches!(popup.focus, MenuFocus::Sub(_)) => popup.focus = MenuFocus::None,
+            _ if matches!(popup.focus, MenuFocus::Tab | MenuFocus::Sub(_)) => {
+                popup.focus = MenuFocus::None
+            }
             _ => {}
         }
     }
@@ -988,6 +1019,11 @@ impl Desktop {
             return;
         };
         let in_sub = popup.in_sub();
+        if in_sub && popup.tab_key(key) {
+            window.refresh();
+            cx.notify();
+            return;
+        }
         // Inside the open submenu or on its owner, left and right follow the
         // side it was placed on, which is the other one when only that side
         // had room; elsewhere the side the interface reads to, as another
@@ -1157,7 +1193,11 @@ impl Desktop {
             .as_ref()
             .and_then(|sub| Some((sub, popup.items.get(sub.owner)?)))
         {
-            let mut sub_layout = measure(&owner.children, window, cx);
+            let mut sub_layout = if owner.tabbed {
+                tabs::measure_panel(&owner.children, window, cx)
+            } else {
+                measure(&owner.children, window, cx)
+            };
             constrain_menu_layout(&mut sub_layout, viewport, owner.scrollable);
             let parent_scroll = popup
                 .menu_scroll
@@ -1178,7 +1218,7 @@ impl Desktop {
             surfaces.push(
                 self.menu_surface(
                     popup,
-                    &owner.children,
+                    popup.children(),
                     Part::Submenu,
                     sub_origin,
                     &sub_layout,
@@ -1377,6 +1417,9 @@ impl Desktop {
             .line_height(relative(1.4))
             .whitespace_nowrap()
             .when(!sub, |d| d.track_focus(&popup.focus_handle))
+            .when(sub && !popup.tabs().is_empty(), |d| {
+                d.child(self.menu_tabs(popup, cx))
+            })
             .occlude()
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
@@ -1444,6 +1487,11 @@ impl MenuItem {
     pub(super) fn submenu(mut self, children: Vec<MenuItem>) -> Self {
         self.children = children;
         self
+    }
+    /// A checked tab opens first. With none checked, start at the first tab.
+    pub(super) fn tabbed(mut self, tabs: Vec<MenuItem>) -> Self {
+        self.tabbed = true;
+        self.submenu(tabs)
     }
     pub(super) fn detail(mut self, detail: impl Into<String>) -> Self {
         self.detail = Some(detail.into());

@@ -180,6 +180,8 @@ pub(in crate::frontend) enum FrontendAction {
     FitProcessColumn(String),
     /// Resets process columns to defaults.
     ProcessColumnsReset,
+    /// Changes the unit of one primary resource column.
+    ResourcePercentage(columns::ProcessColumn, bool),
     /// Orders the process list by a column, in the direction given.
     ProcessSort {
         column: columns::ProcessColumn,
@@ -312,6 +314,8 @@ pub(in crate::frontend) struct MenuItem {
     /// A check that toggles in place: the menu stays open for the next one.
     stay: bool,
     separator: bool,
+    /// Children are tab headers, each with its own list of choices.
+    tabbed: bool,
     children: Vec<MenuItem>,
 }
 impl MenuItem {
@@ -329,6 +333,7 @@ impl MenuItem {
             scrollable: false,
             stay: false,
             separator: false,
+            tabbed: false,
             children: Vec::new(),
         }
     }
