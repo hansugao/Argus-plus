@@ -20,6 +20,9 @@
 | --- | --- |
 | `page` | 切换页面 |
 | `theme`、`language` | 经设置命令切换主题、界面语言 |
+| `languagePlugin` | 用 `add`、`follow` 或 `template` 指定隔离测试的文件路径，分别模拟选择插件、实时预览与导出模板 |
+| `in` | 目标窗口。省略时发往主窗口，`rules` 发往进程规则窗口，`editor` 发往监控编辑窗口 |
+| `desktopMonitorStretch` | 通过 `edge`、`width` 和 `done` 模拟拖动桌面监控的左边或右边、目标宽度与松手 |
 | `view` | 切换进程页的视图 |
 | `treemapMode` | 切换分布视图的度量 |
 | `connectionView` | 切换连接页的视图 |
@@ -323,6 +326,12 @@
 | 字段 | 内容 |
 | --- | --- |
 | `page` | 当前页面，取值同 `page` 控制 |
+| `sideNav` | 侧栏可见性、文字展开状态与当前宽度 |
+| `typeGroups` | 进程分组方式、各分组标题、计数与展开状态 |
+| `detailsFade` | 进程详情淡入淡出的目标与透明度 |
+| `rules` | 规则窗口是否打开、当前程序、添加状态和可撤销的删除项 |
+| `editor` | 监控编辑器的窗口、当前选项卡、设备和预览区状态 |
+| `languagePlugins` | 使用中的语言插件、已安装列表、试用和实时预览状态、载入错误 |
 | `keyboardFocus` | 键盘焦点：标题栏搜索框为 `titleSearch`，各页搜索框为 `<页面>Search`，页面本身为 `page`，其他为 `other`，无焦点为 `null` |
 | `selectedRow` | 当前页选中行的标题，未选中时为 `null` |
 | `inspector` | 仅模拟快照：`opening` 窗口序号、`rows` 行数、`selectedRow` 选中索引、`columnWidths` 列宽；覆盖时保留，关闭后为 `null` |
