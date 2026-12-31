@@ -953,6 +953,15 @@ pub fn set_tray(
             if let Some(metric) = patch.metric {
                 s.tray_metric = metric;
             }
+            if let Some(direction) = patch.network_direction {
+                s.tray_network_direction = direction;
+            }
+            if let Some(style) = patch.menu_bar_style {
+                s.menu_bar_style = style;
+            }
+            if let Some(color) = patch.runner_color {
+                s.runner_color = color;
+            }
             if let Some(card) = patch.card {
                 s.tray_card = card;
             }

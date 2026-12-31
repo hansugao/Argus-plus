@@ -56,7 +56,10 @@
     "quit": "خروج",
     "update": "التحديث إلى {version}…",
     "tooltip": "CPU {cpu}%  الذاكرة {memory}%",
-    "title": "CPU {cpu}%"
+    "title": "CPU {cpu}%",
+    "networkTooltip": "التنزيل {download}  الرفع {upload}",
+    "runnerTooltip": "يركض: CPU {cpu}  اللون حسب: {metric} {value}",
+    "runnerMono": "يركض: CPU {cpu}  أحادي اللون"
   },
   "startup": {
     "managed": "لا يسمح هذا التطبيق بإجراء تغييرات يدوية على مهمة بدء التشغيل هذه.",

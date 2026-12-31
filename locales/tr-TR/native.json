@@ -52,7 +52,10 @@
     "quit": "Çık",
     "update": "{version} sürümüne güncelle…",
     "tooltip": "CPU %{cpu}  Bellek %{memory}",
-    "title": "CPU %{cpu}"
+    "title": "CPU %{cpu}",
+    "networkTooltip": "İndirme {download}  Yükleme {upload}",
+    "runnerTooltip": "Koşuyor: CPU {cpu}  Renk ölçütü: {metric} {value}",
+    "runnerMono": "Koşuyor: CPU {cpu}  Tek renk"
   },
   "startup": {
     "managed": "Bu uygulama, bu başlangıç görevinde elle değişiklik yapılmasına izin vermiyor.",

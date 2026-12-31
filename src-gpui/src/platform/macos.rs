@@ -104,7 +104,9 @@ pub(crate) fn attach_window(host: &Host, options: &Options, window: &mut Window,
         })));
     if !options.test {
         crate::shell::hotkey::init(host);
-        let _ = crate::shell::build_tray(host);
+        if let Err(error) = crate::shell::build_tray(host) {
+            log::warn!("menu bar item could not be created: {error:#}");
+        }
     }
     if options.hidden {
         crate::shell::started_hidden(host.app().task_manager_start);

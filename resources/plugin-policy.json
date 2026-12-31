@@ -481,7 +481,10 @@
     "startup.toggle.",
     "startup.trigger.",
     "startup.unavailable",
+    "tray.networkTooltip",
     "tray.quit",
+    "tray.runnerMono",
+    "tray.runnerTooltip",
     "tray.show",
     "tray.tooltip"
   ],

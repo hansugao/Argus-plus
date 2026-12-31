@@ -53,7 +53,10 @@
     "quit": "Quitter",
     "update": "Mise à jour vers {version}…",
     "tooltip": "CPU {cpu} % Mémoire {memory} %",
-    "title": "CPU {cpu}%"
+    "title": "CPU {cpu}%",
+    "networkTooltip": "Téléchargement {download}  Envoi {upload}",
+    "runnerTooltip": "Course : CPU {cpu}  Couleur selon : {metric} {value}",
+    "runnerMono": "Course : CPU {cpu}  Monochrome"
   },
   "startup": {
     "managed": "Cette application n’autorise pas les modifications manuelles de cette tâche de démarrage.",

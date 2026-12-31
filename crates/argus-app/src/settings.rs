@@ -142,14 +142,15 @@ impl From<TrayIcon> for String {
     }
 }
 
-/// Percentage readings supported by every live tray style. Older settings
-/// and unknown choices keep the original CPU reading.
+/// Readings the menu bar's text item can show. Older settings and unknown
+/// choices keep the original CPU reading.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum TrayMetric {
     Memory,
     Gpu,
     GpuMemory,
+    Network,
     DiskActive,
     Npu,
     #[default]
@@ -158,11 +159,12 @@ pub enum TrayMetric {
 }
 
 impl TrayMetric {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Cpu,
         Self::Memory,
         Self::Gpu,
         Self::GpuMemory,
+        Self::Network,
         Self::DiskActive,
         Self::Npu,
     ];
@@ -175,7 +177,111 @@ impl TrayMetric {
             Self::Gpu => Metric::Gpu,
             Self::Npu => Metric::Npu,
             Self::GpuMemory => Metric::GpuMemory,
+            Self::Network => Metric::Network,
             Self::DiskActive => Metric::DiskActive,
+        }
+    }
+}
+
+/// Which directions the menu bar's network speed shows. Stored as its name;
+/// an unknown choice reads as both directions.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(from = "String", into = "String")]
+pub enum TrayNetworkDirection {
+    /// Download above upload, each on its own line.
+    #[default]
+    Both,
+    /// Download only.
+    Download,
+    /// Upload only.
+    Upload,
+}
+
+impl From<String> for TrayNetworkDirection {
+    fn from(name: String) -> Self {
+        match name.as_str() {
+            "download" => Self::Download,
+            "upload" => Self::Upload,
+            _ => Self::Both,
+        }
+    }
+}
+
+impl From<TrayNetworkDirection> for String {
+    fn from(direction: TrayNetworkDirection) -> Self {
+        match direction {
+            TrayNetworkDirection::Both => "both",
+            TrayNetworkDirection::Download => "download",
+            TrayNetworkDirection::Upload => "upload",
+        }
+        .into()
+    }
+}
+
+/// What the macOS menu bar shows. Stored as its name; an unknown choice
+/// reads as text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(from = "String", into = "String")]
+pub enum MenuBarStyle {
+    #[default]
+    Text,
+    Runner,
+    Mixed,
+}
+
+impl From<String> for MenuBarStyle {
+    fn from(name: String) -> Self {
+        match name.as_str() {
+            "runner" => Self::Runner,
+            "mixed" => Self::Mixed,
+            _ => Self::Text,
+        }
+    }
+}
+
+impl From<MenuBarStyle> for String {
+    fn from(style: MenuBarStyle) -> Self {
+        match style {
+            MenuBarStyle::Text => "text",
+            MenuBarStyle::Runner => "runner",
+            MenuBarStyle::Mixed => "mixed",
+        }
+        .into()
+    }
+}
+
+/// The reading whose thresholds colour the runner. Stored as the metric's
+/// name, or `monochrome`; unknown or unlimited readings fall back to memory.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(from = "String", into = "String")]
+pub enum RunnerColor {
+    Monochrome,
+    Metric(Metric),
+}
+
+impl Default for RunnerColor {
+    fn default() -> Self {
+        Self::Metric(Metric::Memory)
+    }
+}
+
+impl From<String> for RunnerColor {
+    fn from(name: String) -> Self {
+        if name == "monochrome" {
+            return Self::Monochrome;
+        }
+        serde_json::from_value::<Metric>(serde_json::Value::String(name))
+            .ok()
+            .filter(|metric| Metric::LIMITED.contains(metric))
+            .map_or_else(Self::default, Self::Metric)
+    }
+}
+
+impl From<RunnerColor> for String {
+    fn from(color: RunnerColor) -> Self {
+        match color {
+            RunnerColor::Monochrome => "monochrome".into(),
+            RunnerColor::Metric(metric) => metric.name(),
         }
     }
 }
@@ -220,6 +326,9 @@ pub struct TrayPatch {
     pub visible: Option<bool>,
     pub icon: Option<TrayIcon>,
     pub metric: Option<TrayMetric>,
+    pub network_direction: Option<TrayNetworkDirection>,
+    pub menu_bar_style: Option<MenuBarStyle>,
+    pub runner_color: Option<RunnerColor>,
     pub card: Option<bool>,
     pub menu: Option<TrayMenu>,
 }
@@ -289,6 +398,12 @@ pub struct Settings {
     pub tray_icon: TrayIcon,
     /// The selected reading is kept even while the app icon is shown.
     pub tray_metric: TrayMetric,
+    /// Which directions the menu bar's network speed shows.
+    pub tray_network_direction: TrayNetworkDirection,
+    /// What the macOS menu bar shows: text, the running cat, or both.
+    pub menu_bar_style: MenuBarStyle,
+    /// The reading whose thresholds colour the runner.
+    pub runner_color: RunnerColor,
     /// Hovering the tray icon shows a card of live readings; off, the
     /// system tooltip shows them.
     pub tray_card: bool,
@@ -368,6 +483,9 @@ impl Default for Settings {
             tray_visible: true,
             tray_icon: TrayIcon::default(),
             tray_metric: TrayMetric::default(),
+            tray_network_direction: TrayNetworkDirection::default(),
+            menu_bar_style: MenuBarStyle::default(),
+            runner_color: RunnerColor::default(),
             tray_card: true,
             tray_menu: TrayMenu::default(),
             minimized_interval: DEFAULT_BACKGROUND_INTERVAL,
@@ -738,6 +856,9 @@ mod tests {
         assert!(settings.tray_visible);
         assert_eq!(settings.tray_icon, TrayIcon::Logo);
         assert_eq!(settings.tray_metric, TrayMetric::Cpu);
+        assert_eq!(settings.tray_network_direction, TrayNetworkDirection::Both);
+        assert_eq!(settings.menu_bar_style, MenuBarStyle::Text);
+        assert_eq!(settings.runner_color, RunnerColor::Metric(Metric::Memory));
         assert!(settings.tray_card);
         assert_eq!(settings.tray_menu, TrayMenu::Panel);
         let hidden = Settings {
@@ -749,11 +870,14 @@ mod tests {
         assert!(!read.tray_visible);
         // Names from a newer version keep the other settings.
         let settings: Settings = serde_json::from_str(
-            r#"{"trayIcon":"sparkline","trayMetric":"power","trayMenu":"wheel","closeToTray":false}"#,
+            r#"{"trayIcon":"sparkline","trayMetric":"power","trayNetworkDirection":"sideways","menuBarStyle":"video","runnerColor":"frameRate","trayMenu":"wheel","closeToTray":false}"#,
         )
         .unwrap();
         assert_eq!(settings.tray_icon, TrayIcon::Logo);
         assert_eq!(settings.tray_metric, TrayMetric::Cpu);
+        assert_eq!(settings.tray_network_direction, TrayNetworkDirection::Both);
+        assert_eq!(settings.menu_bar_style, MenuBarStyle::Text);
+        assert_eq!(settings.runner_color, RunnerColor::Metric(Metric::Memory));
         assert_eq!(settings.tray_menu, TrayMenu::Panel);
         assert!(!settings.close_to_tray);
         for metric in TrayMetric::ALL {
@@ -768,6 +892,55 @@ mod tests {
                     .unwrap()
                     .tray_metric,
                 metric
+            );
+        }
+        for direction in [
+            TrayNetworkDirection::Both,
+            TrayNetworkDirection::Download,
+            TrayNetworkDirection::Upload,
+        ] {
+            let settings = Settings {
+                tray_network_direction: direction,
+                ..Default::default()
+            };
+            let written = serde_json::to_value(&settings).unwrap();
+            assert_eq!(
+                serde_json::from_value::<Settings>(written)
+                    .unwrap()
+                    .tray_network_direction,
+                direction
+            );
+        }
+        for style in [
+            MenuBarStyle::Text,
+            MenuBarStyle::Runner,
+            MenuBarStyle::Mixed,
+        ] {
+            let settings = Settings {
+                menu_bar_style: style,
+                ..Default::default()
+            };
+            let written = serde_json::to_value(&settings).unwrap();
+            assert_eq!(
+                serde_json::from_value::<Settings>(written)
+                    .unwrap()
+                    .menu_bar_style,
+                style
+            );
+        }
+        for color in std::iter::once(RunnerColor::Monochrome)
+            .chain(Metric::LIMITED.into_iter().map(RunnerColor::Metric))
+        {
+            let settings = Settings {
+                runner_color: color,
+                ..Default::default()
+            };
+            let written = serde_json::to_value(&settings).unwrap();
+            assert_eq!(
+                serde_json::from_value::<Settings>(written)
+                    .unwrap()
+                    .runner_color,
+                color
             );
         }
         for icon in [

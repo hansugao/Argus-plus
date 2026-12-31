@@ -49,7 +49,10 @@
     "quit": "退出",
     "update": "更新到 {version}…",
     "tooltip": "CPU {cpu}%  内存 {memory}%",
-    "title": "CPU {cpu}%"
+    "title": "CPU {cpu}%",
+    "networkTooltip": "下载 {download}  上传 {upload}",
+    "runnerTooltip": "奔跑：CPU {cpu}  颜色依据：{metric} {value}",
+    "runnerMono": "奔跑：CPU {cpu}  单色"
   },
   "startup": {
     "managed": "此应用不允许手动更改该启动任务。",

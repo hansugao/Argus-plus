@@ -52,7 +52,10 @@
     "quit": "Beenden",
     "update": "Update auf {version}…",
     "tooltip": "CPU {cpu} % Speicher {memory} %",
-    "title": "CPU {cpu}%"
+    "title": "CPU {cpu}%",
+    "networkTooltip": "Download {download}  Upload {upload}",
+    "runnerTooltip": "Läuft: CPU {cpu}  Farbe nach: {metric} {value}",
+    "runnerMono": "Läuft: CPU {cpu}  Einfarbig"
   },
   "startup": {
     "managed": "Diese App erlaubt keine manuellen Änderungen an dieser Startaufgabe.",

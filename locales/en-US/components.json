@@ -90,7 +90,27 @@
       "title": "Metric to show",
       "desc": "Trend, Share and Number change color at the thresholds for this metric.",
       "runner": "Higher values make the runner faster. It turns amber at 70% memory usage and red at 90%.",
-      "desc@mac": "Show the selected metric as a percentage in the menu bar."
+      "desc@mac": "Show the selected metric as a percentage in the menu bar; Network speed shows download and upload rates.",
+      "network": "Network speed"
+    },
+    "direction": {
+      "title": "Show direction",
+      "desc": "Download above upload; one line when only one direction is shown.",
+      "both": "Download and upload",
+      "download": "Download only",
+      "upload": "Upload only"
+    },
+    "display": {
+      "title": "Display",
+      "desc": "Text shows the selected reading and network rate; the running cat moves with CPU usage; Cat + text shows both side by side.",
+      "text": "Text",
+      "runner": "Running cat",
+      "mixed": "Cat + text"
+    },
+    "runner": {
+      "title": "Color based on",
+      "desc": "Running speed follows CPU usage. Color follows the high and critical thresholds for this reading under Components → Thresholds; without thresholds it stays normal.",
+      "monochrome": "Monochrome"
     }
   },
   "metrics": {

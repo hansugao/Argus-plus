@@ -90,7 +90,27 @@
       "title": "Métrica exibida",
       "desc": "Tendência, Proporção e Número mudam de cor conforme os limites da métrica selecionada.",
       "runner": "Quanto maior o valor, mais rápida a corrida. A cor muda para âmbar com 70% de uso da memória e para vermelho com 90%.",
-      "desc@mac": "Mostrar a métrica selecionada como porcentagem na barra de menus."
+      "desc@mac": "Mostrar a métrica selecionada como porcentagem na barra de menus; Velocidade da rede mostra as velocidades de download e upload.",
+      "network": "Velocidade da rede"
+    },
+    "direction": {
+      "title": "Direção exibida",
+      "desc": "Download em cima e upload embaixo; ocupa uma linha quando apenas uma direção é exibida.",
+      "both": "Download e upload",
+      "download": "Somente download",
+      "upload": "Somente upload"
+    },
+    "display": {
+      "title": "Exibição",
+      "desc": "O texto mostra a leitura e a velocidade de rede selecionadas; o gato correndo se move conforme o uso da CPU; Gato + texto mostra os dois lado a lado.",
+      "text": "Texto",
+      "runner": "Gato correndo",
+      "mixed": "Gato + texto"
+    },
+    "runner": {
+      "title": "Cor baseada em",
+      "desc": "A velocidade segue o uso da CPU. A cor segue os limites alto e crítico desta leitura em “Componentes → Limites”; sem limites, permanece normal.",
+      "monochrome": "Monocromático"
     }
   },
   "metrics": {

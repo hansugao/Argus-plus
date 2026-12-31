@@ -53,7 +53,10 @@
     "quit": "Sair",
     "update": "Atualizar para {version}…",
     "tooltip": "CPU {cpu}%  Memória {memory}%",
-    "title": "CPU {cpu}%"
+    "title": "CPU {cpu}%",
+    "networkTooltip": "Download {download}  Upload {upload}",
+    "runnerTooltip": "Correndo: CPU {cpu}  Cor baseada em: {metric} {value}",
+    "runnerMono": "Correndo: CPU {cpu}  Monocromático"
   },
   "startup": {
     "managed": "Este aplicativo não permite alterações manuais nesta tarefa de inicialização.",

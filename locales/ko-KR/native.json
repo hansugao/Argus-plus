@@ -49,7 +49,10 @@
     "quit": "종료",
     "update": "{version} 버전으로 업데이트…",
     "tooltip": "CPU {cpu}%  메모리 {memory}%",
-    "title": "CPU {cpu}%"
+    "title": "CPU {cpu}%",
+    "networkTooltip": "다운로드 {download}  업로드 {upload}",
+    "runnerTooltip": "달리는 중: CPU {cpu}  색상 기준: {metric} {value}",
+    "runnerMono": "달리는 중: CPU {cpu}  단색"
   },
   "startup": {
     "managed": "이 앱에서는 시작 작업을 직접 변경할 수 없습니다.",

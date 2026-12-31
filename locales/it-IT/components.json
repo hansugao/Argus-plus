@@ -90,7 +90,27 @@
       "title": "Metrica visualizzata",
       "desc": "Tendenza, Quota e Numero cambiano colore in base alle soglie di questa metrica.",
       "runner": "Più alto è il valore, più veloce è il corridore. Diventa color ambra al 70% di utilizzo della memoria e rosso al 90%.",
-      "desc@mac": "Mostra la metrica selezionata in percentuale nella barra dei menu."
+      "desc@mac": "Mostra la metrica selezionata in percentuale nella barra dei menu; Velocità di rete mostra le velocità di download e upload.",
+      "network": "Velocità di rete"
+    },
+    "direction": {
+      "title": "Direzione mostrata",
+      "desc": "Download in alto, upload in basso; una sola riga se è mostrata una sola direzione.",
+      "both": "Download e upload",
+      "download": "Solo download",
+      "upload": "Solo upload"
+    },
+    "display": {
+      "title": "Visualizzazione",
+      "desc": "Il testo mostra la lettura e la velocità di rete selezionate; il gatto che corre segue l’utilizzo della CPU; Gatto + testo mostra entrambi affiancati.",
+      "text": "Testo",
+      "runner": "Gatto che corre",
+      "mixed": "Gatto + testo"
+    },
+    "runner": {
+      "title": "Colore in base a",
+      "desc": "La velocità segue l’utilizzo della CPU. Il colore segue le soglie alta e critica di questa lettura in «Componenti → Soglie»; senza soglie resta normale.",
+      "monochrome": "Monocromatico"
     }
   },
   "metrics": {

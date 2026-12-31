@@ -53,7 +53,10 @@
     "quit": "יציאה",
     "update": "עדכן לגרסה {version}…",
     "tooltip": "CPU {cpu}%  זיכרון {memory}%",
-    "title": "CPU {cpu}%"
+    "title": "CPU {cpu}%",
+    "networkTooltip": "הורדה {download}  העלאה {upload}",
+    "runnerTooltip": "רץ: CPU {cpu}  צבע לפי: {metric} {value}",
+    "runnerMono": "רץ: CPU {cpu}  חד־צבעי"
   },
   "startup": {
     "managed": "אפליקציה זו אינה מאפשרת שינויים ידניים במשימת אתחול זו.",

@@ -49,7 +49,10 @@
     "quit": "結束",
     "update": "更新至 {version}…",
     "tooltip": "CPU {cpu}%  記憶體 {memory}%",
-    "title": "CPU {cpu}%"
+    "title": "CPU {cpu}%",
+    "networkTooltip": "下載 {download}  上傳 {upload}",
+    "runnerTooltip": "奔跑：CPU {cpu}  顏色依據：{metric} {value}",
+    "runnerMono": "奔跑：CPU {cpu}  單色"
   },
   "startup": {
     "managed": "此應用程式不允許手動變更該啟動工作。",

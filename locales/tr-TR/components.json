@@ -90,7 +90,27 @@
       "title": "Gösterilen ölçüm",
       "desc": "Eğilim, Pay ve Sayı, seçilen ölçümün eşiklerine göre renk değiştirir.",
       "runner": "Değer yükseldikçe koşucu hızlanır. Bellek kullanımı %70’e ulaştığında kehribar rengine, %90’a ulaştığında kırmızıya döner.",
-      "desc@mac": "Seçili ölçümü menü çubuğunda yüzde olarak göster."
+      "desc@mac": "Seçili ölçümü menü çubuğunda yüzde olarak göster; Ağ hızı indirme ve yükleme hızlarını gösterir.",
+      "network": "Ağ hızı"
+    },
+    "direction": {
+      "title": "Gösterilen yön",
+      "desc": "İndirme üstte, yükleme altta; yalnızca bir yön gösterilirse tek satır.",
+      "both": "İndirme ve yükleme",
+      "download": "Yalnızca indirme",
+      "upload": "Yalnızca yükleme"
+    },
+    "display": {
+      "title": "Görünüm",
+      "desc": "Metin, seçilen değeri ve ağ hızını gösterir; koşan kedi CPU kullanımına göre hareket eder; Kedi + metin ikisini yan yana gösterir.",
+      "text": "Metin",
+      "runner": "Koşan kedi",
+      "mixed": "Kedi + metin"
+    },
+    "runner": {
+      "title": "Renk ölçütü",
+      "desc": "Koşu hızı CPU kullanımını izler. Renk, “Bileşenler → Eşikler” altında bu ölçüm için belirlenen yüksek ve kritik eşikleri izler; eşik yoksa normal renkte kalır.",
+      "monochrome": "Tek renk"
     }
   },
   "metrics": {

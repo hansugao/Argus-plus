@@ -54,7 +54,10 @@
     "quit": "Вийти",
     "update": "Оновити до {version}…",
     "tooltip": "CPU {cpu}%  Пам’ять {memory}%",
-    "title": "CPU {cpu}%"
+    "title": "CPU {cpu}%",
+    "networkTooltip": "Завантаження {download}  Вивантаження {upload}",
+    "runnerTooltip": "Біжить: CPU {cpu}  Колір за показником: {metric} {value}",
+    "runnerMono": "Біжить: CPU {cpu}  Монохромний"
   },
   "startup": {
     "managed": "Ця програма не дозволяє вручну змінювати це завдання автозапуску.",

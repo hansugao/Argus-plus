@@ -90,7 +90,27 @@
       "title": "Angezeigter Messwert",
       "desc": "Verlauf, Anteil und Zahl wechseln die Farbe je nach den Schwellenwerten dieses Messwerts.",
       "runner": "Je höher der Wert, desto schneller läuft der Läufer. Ab 70 % Speicherauslastung wird er bernsteinfarben, ab 90 % rot.",
-      "desc@mac": "Zeigt den gewählten Wert als Prozentzahl in der Menüleiste an."
+      "desc@mac": "Zeigt den gewählten Wert als Prozentzahl in der Menüleiste an; Netzwerkgeschwindigkeit zeigt Download- und Uploadraten.",
+      "network": "Netzwerkgeschwindigkeit"
+    },
+    "direction": {
+      "title": "Angezeigte Richtung",
+      "desc": "Download oben, Upload unten; bei nur einer Richtung erscheint eine Zeile.",
+      "both": "Download und Upload",
+      "download": "Nur Download",
+      "upload": "Nur Upload"
+    },
+    "display": {
+      "title": "Anzeige",
+      "desc": "Text zeigt den gewählten Messwert und die Netzwerkrate; die laufende Katze bewegt sich mit der CPU-Auslastung; Katze + Text zeigt beides nebeneinander.",
+      "text": "Text",
+      "runner": "Laufende Katze",
+      "mixed": "Katze + Text"
+    },
+    "runner": {
+      "title": "Farbe nach",
+      "desc": "Das Lauftempo folgt der CPU-Auslastung. Die Farbe folgt den Schwellenwerten „Hoch“ und „Kritisch“ dieses Messwerts unter „Komponenten → Schwellenwerte“; ohne Schwellenwerte bleibt sie normal.",
+      "monochrome": "Einfarbig"
     }
   },
   "metrics": {

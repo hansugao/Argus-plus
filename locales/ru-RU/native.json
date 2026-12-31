@@ -54,7 +54,10 @@
     "quit": "Выход",
     "update": "Обновление до {version}…",
     "tooltip": "CPU {cpu} % Память {memory} %",
-    "title": "CPU {cpu}%"
+    "title": "CPU {cpu}%",
+    "networkTooltip": "Загрузка {download}  Отдача {upload}",
+    "runnerTooltip": "Бежит: CPU {cpu}  Цвет по показателю: {metric} {value}",
+    "runnerMono": "Бежит: CPU {cpu}  Монохромный"
   },
   "startup": {
     "managed": "Приложение не разрешает вручную изменять этот элемент автозагрузки.",

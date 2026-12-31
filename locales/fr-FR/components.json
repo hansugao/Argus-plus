@@ -90,7 +90,27 @@
       "title": "Indicateur affiché",
       "desc": "Tendance, Part et Chiffre changent de couleur selon les seuils de cet indicateur.",
       "runner": "Plus la valeur est élevée, plus le coureur va vite. Il passe à l’ambre à 70 % de mémoire utilisée et au rouge à 90 %.",
-      "desc@mac": "Afficher le pourcentage de la mesure choisie dans la barre des menus."
+      "desc@mac": "Afficher le pourcentage de la mesure choisie dans la barre des menus ; Débit réseau affiche les débits de téléchargement et d’envoi.",
+      "network": "Débit réseau"
+    },
+    "direction": {
+      "title": "Sens affiché",
+      "desc": "Téléchargement en haut, envoi en bas ; une seule ligne lorsqu’un seul sens est affiché.",
+      "both": "Téléchargement et envoi",
+      "download": "Téléchargement uniquement",
+      "upload": "Envoi uniquement"
+    },
+    "display": {
+      "title": "Affichage",
+      "desc": "Le texte affiche la mesure et le débit réseau choisis ; le chat qui court suit l’utilisation du CPU ; Chat + texte affiche les deux côte à côte.",
+      "text": "Texte",
+      "runner": "Chat qui court",
+      "mixed": "Chat + texte"
+    },
+    "runner": {
+      "title": "Couleur selon",
+      "desc": "La vitesse suit l’utilisation du CPU. La couleur suit les seuils élevé et critique de cette mesure dans « Composants → Seuils » ; sans seuils, elle reste normale.",
+      "monochrome": "Monochrome"
     }
   },
   "metrics": {

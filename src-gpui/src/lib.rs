@@ -40,6 +40,8 @@ mod leftovers;
 mod logging;
 #[cfg(target_os = "macos")]
 mod macos_native;
+#[cfg(target_os = "macos")]
+mod macos_runner;
 #[cfg(target_os = "windows")]
 mod memory_pressure;
 #[cfg(target_os = "macos")]
@@ -512,6 +514,7 @@ pub fn run() -> anyhow::Result<()> {
         let failures_heard = AtomicU64::new(argus_core::history::write_failures_begun());
         let failure_changes_heard = AtomicU64::new(argus_core::history::write_failures_changed());
         move |snapshot: Snapshot| {
+            let snapshot = Arc::new(snapshot);
             host.app().signatures.set_cpu_load(snapshot.system.cpu);
             diagnostics::log_hardware_once(&snapshot);
             if !test || shell::test_tray_delay().is_some() {
@@ -525,7 +528,7 @@ pub fn run() -> anyhow::Result<()> {
                     shell::set_tray_reading(f64::from(snapshot.system.cpu), mem);
                 }
             }
-            *host.latest().0.write().unwrap() = Some(Arc::new(snapshot));
+            *host.latest().0.write().unwrap() = Some(snapshot);
             let begun = argus_core::history::write_failures_begun();
             let changed = argus_core::history::write_failures_changed();
             let began = failures_heard.swap(begun, Ordering::AcqRel) != begun;

@@ -12,18 +12,24 @@
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use crate::macos_runner;
 use gpui_kit::gpui::Window;
 use objc2::rc::Retained;
+use objc2::runtime::AnyObject;
 use objc2::{AllocAnyThread, DefinedClass, define_class, msg_send, sel};
 use objc2_app_kit::{
-    NSApplication, NSApplicationActivationPolicy, NSColor, NSColorSpace, NSEvent, NSEventMask,
-    NSEventModifierFlags, NSEventType, NSFloatingWindowLevel, NSFont, NSFontWeightRegular, NSMenu,
-    NSMenuItem, NSNormalWindowLevel, NSScreen, NSStatusBar, NSStatusBarButton, NSStatusItem,
-    NSSystemColorsDidChangeNotification, NSView, NSWindow, NSWindowStyleMask, NSWorkspace,
+    NSApplication, NSApplicationActivationPolicy, NSAttributedStringNSStringDrawing,
+    NSCellImagePosition, NSColor, NSColorSpace, NSCompositingOperation, NSEvent, NSEventMask,
+    NSEventModifierFlags, NSEventType, NSFloatingWindowLevel, NSFont, NSFontAttributeName,
+    NSFontWeightRegular, NSFontWeightSemibold, NSForegroundColorAttributeName, NSImage, NSMenu,
+    NSMenuItem, NSMutableParagraphStyle, NSNormalWindowLevel, NSParagraphStyleAttributeName,
+    NSScreen, NSStatusBar, NSStatusBarButton, NSStatusItem, NSSystemColorsDidChangeNotification,
+    NSTextAlignment, NSView, NSWindow, NSWindowStyleMask, NSWorkspace,
     NSWorkspaceDidWakeNotification, NSWorkspaceWillSleepNotification,
 };
 use objc2_foundation::{
-    NSNotificationCenter, NSObject, NSObjectProtocol, NSPoint, NSRect, NSSize, NSString,
+    NSAttributedString, NSData, NSMutableAttributedString, NSNotificationCenter, NSObject,
+    NSObjectProtocol, NSPoint, NSRange, NSRect, NSSize, NSString,
 };
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
@@ -39,6 +45,10 @@ thread_local! {
     /// for the application's lifetime and never outlives it.
     static MAIN_WINDOW: RefCell<Option<Retained<NSWindow>>> = const { RefCell::new(None) };
     static STATUS_ITEM: RefCell<Option<StatusItem>> = const { RefCell::new(None) };
+    static STATUS_IMAGE: RefCell<Option<Retained<NSImage>>> = const { RefCell::new(None) };
+    static ACTIVE_FRAMES: RefCell<Option<Vec<Retained<NSImage>>>> = const { RefCell::new(None) };
+    static RUNNER_FRAMES: RefCell<Option<RunnerFrames>> = const { RefCell::new(None) };
+    static RUNNER_ACTIVE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// What the main window last reported, for readers that are not on the
@@ -51,6 +61,12 @@ struct StatusItem {
     item: Retained<NSStatusItem>,
     // AppKit stores targets weakly; the item must not outlive its target.
     _target: Retained<StatusTarget>,
+}
+
+struct RunnerFrames {
+    level: u8,
+    dark: bool,
+    images: Vec<Retained<NSImage>>,
 }
 
 struct StatusTargetIvars {
@@ -487,6 +503,284 @@ pub(crate) fn name_windows_menu(title: &str) {
     }
 }
 
+/// The native-width rate items: 70 pt for one direction and 60 pt for two,
+/// with a little room to grow when a reading is wider than usual.
+const RATE_ONE_LINE_LENGTH: f64 = 70.0;
+const RATE_TWO_LINES_LENGTH: f64 = 60.0;
+
+fn as_object(object: &NSObject) -> &AnyObject {
+    <NSObject as objc2::ClassType>::as_super(object)
+}
+
+fn attributed_title(text: &str, font: &NSFont, color: &NSColor) -> Retained<NSAttributedString> {
+    let title = NSString::from_str(text);
+    let attributed =
+        NSMutableAttributedString::initWithString(NSMutableAttributedString::alloc(), &title);
+    let range = NSRange::new(0, attributed.length());
+    let paragraph = NSMutableParagraphStyle::new();
+    paragraph.setLineSpacing(0.0);
+    paragraph.setAlignment(NSTextAlignment::Center);
+    // SAFETY: each value has the type its attribute name requires.
+    unsafe {
+        attributed.addAttribute_value_range(NSFontAttributeName, as_object(font), range);
+        attributed.addAttribute_value_range(
+            NSParagraphStyleAttributeName,
+            as_object(&paragraph),
+            range,
+        );
+        attributed.addAttribute_value_range(
+            NSForegroundColorAttributeName,
+            as_object(color),
+            range,
+        );
+    }
+    attributed.into_super()
+}
+
+/// Draws a title into an image of the menu bar's height: two centred lines
+/// at 9 pt semibold for a pair of rates, or one line at 12 pt for a single
+/// rate and at the menu bar font for other readings.
+#[allow(deprecated)] // The synchronous drawing context keeps lines pixel-aligned.
+fn text_image(
+    title: &str,
+    rate: bool,
+    color: &NSColor,
+    template: bool,
+) -> (f64, Retained<NSImage>) {
+    let height = NSStatusBar::systemStatusBar().thickness();
+    if rate && let Some((top, bottom)) = title.split_once('\n') {
+        // SAFETY: semibold is a constant weight defined by AppKit.
+        let weight = unsafe { NSFontWeightSemibold };
+        let font = NSFont::monospacedDigitSystemFontOfSize_weight(9.0, weight);
+        let top = attributed_title(top, &font, color);
+        let bottom = attributed_title(bottom, &font, color);
+        let (top_size, bottom_size) = (top.size(), bottom.size());
+        let width = RATE_TWO_LINES_LENGTH.max(top_size.width.max(bottom_size.width) + 3.0);
+        let image = NSImage::initWithSize(NSImage::alloc(), NSSize::new(width, height));
+        image.lockFocus();
+        top.drawAtPoint(NSPoint::new(
+            (width - top_size.width) / 2.0,
+            height - top_size.height,
+        ));
+        bottom.drawAtPoint(NSPoint::new((width - bottom_size.width) / 2.0, 0.0));
+        image.unlockFocus();
+        image.setTemplate(template);
+        return (width, image);
+    }
+    let size = if rate {
+        12.0
+    } else {
+        NSFont::menuBarFontOfSize(0.).pointSize()
+    };
+    // SAFETY: regular is a constant weight defined by AppKit.
+    let weight = unsafe { NSFontWeightRegular };
+    let font = NSFont::monospacedDigitSystemFontOfSize_weight(size, weight);
+    let text = attributed_title(title, &font, color);
+    let text_size = text.size();
+    let width = if rate {
+        RATE_ONE_LINE_LENGTH.max(text_size.width + 1.0)
+    } else {
+        (text_size.width + 10.0).max(24.0)
+    };
+    let image = NSImage::initWithSize(NSImage::alloc(), NSSize::new(width, height));
+    image.lockFocus();
+    text.drawAtPoint(NSPoint::new(
+        (width - text_size.width) / 2.0,
+        (height - text_size.height) / 2.0,
+    ));
+    image.unlockFocus();
+    image.setTemplate(template);
+    (width, image)
+}
+
+/// Sets the item's text or rate image, using the tight width of a native
+/// network meter and growing only for readings wider than the usual fit.
+fn set_status_title(item: &NSStatusItem, button: &NSStatusBarButton, title: &str, rate: bool) {
+    RUNNER_ACTIVE.with(|active| active.set(false));
+    ACTIVE_FRAMES.with(|frames| *frames.borrow_mut() = None);
+    let (width, image) = text_image(title, rate, &NSColor::labelColor(), true);
+    button.setTitle(&NSString::from_str(""));
+    button.setImagePosition(NSCellImagePosition::ImageOnly);
+    button.setImage(Some(&image));
+    STATUS_IMAGE.with(|slot| *slot.borrow_mut() = Some(image));
+    item.setLength(width);
+}
+
+/// The status item's width around the cat image: 24 pt of cat and 2 pt on
+/// either side before AppKit's own two-point slop.
+const RUNNER_ITEM_LENGTH: f64 = 28.0;
+
+fn runner_frames(level: u8, dark: bool) -> Option<()> {
+    let cached = RUNNER_FRAMES.with(|slot| {
+        slot.borrow()
+            .as_ref()
+            .is_some_and(|frames| frames.level == level && frames.dark == dark)
+    });
+    if cached {
+        return Some(());
+    }
+    let warning = macos_runner::warning_color(level, dark);
+    let template = warning.is_none();
+    let color = warning.unwrap_or(macos_runner::INK);
+    let mut images = Vec::with_capacity(macos_runner::FRAMES);
+    for frame in 0..macos_runner::FRAMES as u8 {
+        let bytes = macos_runner::frame_png(frame, color)?;
+        let data = NSData::with_bytes(&bytes);
+        let image = NSImage::initWithData(NSImage::alloc(), &data)?;
+        image.setSize(NSSize::new(
+            macos_runner::POINT_WIDTH,
+            macos_runner::POINT_HEIGHT,
+        ));
+        image.setTemplate(template);
+        images.push(image);
+    }
+    RUNNER_FRAMES.with(|slot| {
+        *slot.borrow_mut() = Some(RunnerFrames {
+            level,
+            dark,
+            images,
+        });
+    });
+    Some(())
+}
+
+const MIXED_ITEM_GAP: f64 = 2.0;
+
+/// Composes the cat at each frame beside the current reading's image. The
+/// cat keeps its threshold colour while the text adapts to the menu bar.
+#[allow(deprecated)] // The synchronous drawing context aligns the two images.
+fn mixed_frame_images(
+    title: &str,
+    rate: bool,
+    level: u8,
+    dark: bool,
+) -> Option<(f64, Vec<Retained<NSImage>>)> {
+    let template = macos_runner::warning_color(level, dark).is_none();
+    let color = if template {
+        NSColor::labelColor()
+    } else if dark {
+        NSColor::whiteColor()
+    } else {
+        NSColor::blackColor()
+    };
+    let (text_width, text) = text_image(title, rate, &color, template);
+    runner_frames(level, dark)?;
+    let cat_width = macos_runner::POINT_WIDTH;
+    let height = NSStatusBar::systemStatusBar().thickness();
+    let width = cat_width + MIXED_ITEM_GAP + text_width;
+    let mut frames = Vec::with_capacity(macos_runner::FRAMES);
+    for frame in 0..macos_runner::FRAMES {
+        let cat = RUNNER_FRAMES.with(|slot| {
+            slot.borrow()
+                .as_ref()
+                .map(|frames| frames.images[frame].clone())
+        })?;
+        let image = NSImage::initWithSize(NSImage::alloc(), NSSize::new(width, height));
+        image.lockFocus();
+        cat.drawAtPoint_fromRect_operation_fraction(
+            NSPoint::new(0.0, 0.0),
+            NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(cat_width, height)),
+            NSCompositingOperation::SourceOver,
+            1.0,
+        );
+        text.drawAtPoint_fromRect_operation_fraction(
+            NSPoint::new(cat_width + MIXED_ITEM_GAP, 0.0),
+            NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(text_width, height)),
+            NSCompositingOperation::SourceOver,
+            1.0,
+        );
+        image.unlockFocus();
+        image.setTemplate(template);
+        frames.push(image);
+    }
+    Some((width, frames))
+}
+
+/// Shows the cat beside a text reading, both centred in one menu bar item.
+pub(crate) fn update_status_mixed(
+    tooltip: &str,
+    title: &str,
+    rate: bool,
+    frame: u8,
+    level: u8,
+    dark: bool,
+) {
+    let Some(marker) = objc2::MainThreadMarker::new() else {
+        return;
+    };
+    let Some((width, images)) = mixed_frame_images(title, rate, level, dark) else {
+        return;
+    };
+    RUNNER_ACTIVE.with(|active| active.set(true));
+    STATUS_IMAGE.with(|slot| *slot.borrow_mut() = None);
+    let index = usize::from(frame) % images.len();
+    STATUS_ITEM.with(|slot| {
+        if let Some(status) = slot.borrow().as_ref()
+            && let Some(button) = status.item.button(marker)
+        {
+            button.setTitle(&NSString::from_str(""));
+            button.setImagePosition(NSCellImagePosition::ImageOnly);
+            button.setImage(Some(&images[index]));
+            button.setToolTip(Some(&NSString::from_str(tooltip)));
+            status.item.setLength(width);
+        }
+    });
+    ACTIVE_FRAMES.with(|slot| *slot.borrow_mut() = Some(images));
+}
+
+/// Shows the running cat in the menu bar at `frame`, tinted at `level` for
+/// the current menu bar appearance.
+pub(crate) fn update_status_runner(tooltip: &str, frame: u8, level: u8, dark: bool) {
+    let Some(marker) = objc2::MainThreadMarker::new() else {
+        return;
+    };
+    if runner_frames(level, dark).is_none() {
+        return;
+    }
+    let images =
+        RUNNER_FRAMES.with(|slot| slot.borrow().as_ref().map(|frames| frames.images.clone()));
+    let Some(images) = images else {
+        return;
+    };
+    RUNNER_ACTIVE.with(|active| active.set(true));
+    STATUS_IMAGE.with(|slot| *slot.borrow_mut() = None);
+    let index = usize::from(frame) % images.len();
+    STATUS_ITEM.with(|slot| {
+        if let Some(status) = slot.borrow().as_ref()
+            && let Some(button) = status.item.button(marker)
+        {
+            button.setTitle(&NSString::from_str(""));
+            button.setImagePosition(NSCellImagePosition::ImageOnly);
+            button.setImage(Some(&images[index]));
+            button.setToolTip(Some(&NSString::from_str(tooltip)));
+            status.item.setLength(RUNNER_ITEM_LENGTH);
+        }
+    });
+    ACTIVE_FRAMES.with(|slot| *slot.borrow_mut() = Some(images));
+}
+
+/// Advances the cat without touching the tooltip or rebuilding its frames.
+pub(crate) fn advance_status_runner(frame: u8) {
+    if !RUNNER_ACTIVE.with(|active| active.get()) {
+        return;
+    }
+    let Some(marker) = objc2::MainThreadMarker::new() else {
+        return;
+    };
+    STATUS_ITEM.with(|slot| {
+        if let Some(status) = slot.borrow().as_ref()
+            && let Some(button) = status.item.button(marker)
+        {
+            ACTIVE_FRAMES.with(|frames| {
+                if let Some(frames) = frames.borrow().as_ref() {
+                    let index = usize::from(frame) % frames.len();
+                    button.setImage(Some(&frames[index]));
+                }
+            });
+        }
+    });
+}
+
 /// Creates the menu bar item. `clicked` and `menu`, which tells what a
 /// secondary click offers, run on the main thread.
 pub(crate) fn install_status_item(
@@ -494,6 +788,7 @@ pub(crate) fn install_status_item(
     menu: Box<dyn Fn() -> Vec<StatusMenuItem>>,
     title: &str,
     tooltip: &str,
+    rate: bool,
 ) -> anyhow::Result<()> {
     if STATUS_ITEM.with(|slot| slot.borrow().is_some()) {
         return Ok(());
@@ -508,15 +803,7 @@ pub(crate) fn install_status_item(
     let button = item
         .button(marker)
         .ok_or_else(|| anyhow::anyhow!("the menu bar item has no button"))?;
-    // Digits of one width: the items beside it stay where they are while the
-    // reading changes.
-    // SAFETY: reads a number the system has had since OS X 10.11.
-    let weight = unsafe { NSFontWeightRegular };
-    button.setFont(Some(&NSFont::monospacedDigitSystemFontOfSize_weight(
-        NSFont::menuBarFontOfSize(0.).pointSize(),
-        weight,
-    )));
-    button.setTitle(&NSString::from_str(title));
+    set_status_title(&item, &button, title, rate);
     button.setToolTip(Some(&NSString::from_str(tooltip)));
     let target = StatusTarget::new(clicked, menu);
     // The class's superclass chain ends at `AnyObject`; AppKit stores the
@@ -539,7 +826,7 @@ pub(crate) fn install_status_item(
 }
 
 /// Replaces the menu bar item's text and tooltip; called on the main thread.
-pub(crate) fn update_status_item(title: &str, tooltip: &str) {
+pub(crate) fn update_status_item(title: &str, tooltip: &str, rate: bool) {
     let Some(marker) = objc2::MainThreadMarker::new() else {
         return;
     };
@@ -547,7 +834,7 @@ pub(crate) fn update_status_item(title: &str, tooltip: &str) {
         if let Some(status) = slot.borrow().as_ref()
             && let Some(button) = status.item.button(marker)
         {
-            button.setTitle(&NSString::from_str(title));
+            set_status_title(&status.item, &button, title, rate);
             button.setToolTip(Some(&NSString::from_str(tooltip)));
         }
     });
@@ -560,6 +847,10 @@ pub(crate) fn remove_status_item() {
     }
     STATUS_ITEM.with(|slot| {
         if let Some(status) = slot.borrow_mut().take() {
+            RUNNER_ACTIVE.with(|active| active.set(false));
+            RUNNER_FRAMES.with(|frames| *frames.borrow_mut() = None);
+            STATUS_IMAGE.with(|slot| *slot.borrow_mut() = None);
+            ACTIVE_FRAMES.with(|slot| *slot.borrow_mut() = None);
             NSStatusBar::systemStatusBar().removeStatusItem(&status.item);
         }
     });

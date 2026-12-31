@@ -90,7 +90,27 @@
       "title": "Métrica mostrada",
       "desc": "Tendencia, Proporción y Cifra cambian de color según los umbrales de esta métrica.",
       "runner": "Cuanto mayor sea el valor, más rápido corre el corredor. Se vuelve ámbar al 70 % de uso de memoria y rojo al 90 %.",
-      "desc@mac": "Mostrar la métrica seleccionada como porcentaje en la barra de menús."
+      "desc@mac": "Mostrar la métrica seleccionada como porcentaje en la barra de menús; Velocidad de red muestra las velocidades de descarga y subida.",
+      "network": "Velocidad de red"
+    },
+    "direction": {
+      "title": "Dirección mostrada",
+      "desc": "Descarga arriba y subida abajo; ocupa una línea si solo se muestra una dirección.",
+      "both": "Descarga y subida",
+      "download": "Solo descarga",
+      "upload": "Solo subida"
+    },
+    "display": {
+      "title": "Visualización",
+      "desc": "El texto muestra la lectura y la velocidad de red seleccionadas; el gato corriendo se mueve según el uso de CPU; Gato + texto muestra ambos lado a lado.",
+      "text": "Texto",
+      "runner": "Gato corriendo",
+      "mixed": "Gato + texto"
+    },
+    "runner": {
+      "title": "Color según",
+      "desc": "La velocidad sigue el uso de CPU. El color sigue los umbrales alto y crítico de esta lectura en «Componentes → Umbrales»; sin umbrales permanece normal.",
+      "monochrome": "Monocromo"
     }
   },
   "metrics": {

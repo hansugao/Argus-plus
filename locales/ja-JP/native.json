@@ -51,7 +51,10 @@
     "quit": "終了",
     "update": "{version} にアップデート…",
     "tooltip": "CPU {cpu}% メモリ {memory}%",
-    "title": "CPU {cpu}%"
+    "title": "CPU {cpu}%",
+    "networkTooltip": "ダウンロード {download}  アップロード {upload}",
+    "runnerTooltip": "走行中：CPU {cpu}  色の基準：{metric} {value}",
+    "runnerMono": "走行中：CPU {cpu}  単色"
   },
   "startup": {
     "managed": "このアプリでは、この起動タスクを手動で変更することはできません。",

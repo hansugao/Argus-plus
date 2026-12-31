@@ -16,7 +16,10 @@ use crate::frontend::monitors::{
     metric_color, metric_key, offered,
 };
 use crate::frontend::widgets::Tone;
-use crate::settings::{Metric, Reading, TrayIcon, TrayMenu, TrayMetric, TrayPatch};
+use crate::settings::{
+    MenuBarStyle, Metric, Reading, RunnerColor, TrayIcon, TrayMenu, TrayMetric,
+    TrayNetworkDirection, TrayPatch,
+};
 
 const TRAY_LOOKS: [(&str, TrayIcon); 5] = [
     ("logo", TrayIcon::Logo),
@@ -27,6 +30,9 @@ const TRAY_LOOKS: [(&str, TrayIcon); 5] = [
 ];
 
 fn tray_metric_name(metric: TrayMetric) -> String {
+    if metric == TrayMetric::Network {
+        return label("components.tray.metric.network");
+    }
     label(&format!(
         "components.metric.{}.name",
         metric_key(metric.metric())
@@ -289,6 +295,108 @@ impl Desktop {
         )
     }
 
+    /// The directions the menu bar's network speed shows, offered only while
+    /// network speed is the selected reading.
+    fn tray_network_direction_select(&self, prefix: &str, cx: &Context<Self>) -> AnyElement {
+        let direction = self.held.settings.tray_network_direction;
+        self.segments(
+            format!("{prefix}-trayNetworkDirection"),
+            [
+                ("both", TrayNetworkDirection::Both),
+                ("download", TrayNetworkDirection::Download),
+                ("upload", TrayNetworkDirection::Upload),
+            ]
+            .iter()
+            .map(|&(name, value)| {
+                (
+                    label(&format!("components.tray.direction.{name}")),
+                    None,
+                    FrontendAction::Invoke(crate::app_command::UiCommand::SetTray(TrayPatch {
+                        network_direction: Some(value),
+                        ..TrayPatch::default()
+                    })),
+                    direction == value,
+                )
+            })
+            .collect(),
+            cx,
+        )
+    }
+
+    /// What the macOS menu bar shows: text, the running cat, or both.
+    fn tray_menu_style_select(&self, prefix: &str, cx: &Context<Self>) -> AnyElement {
+        let style = self.held.settings.menu_bar_style;
+        self.segments(
+            format!("{prefix}-trayStyle"),
+            [
+                ("text", MenuBarStyle::Text),
+                ("runner", MenuBarStyle::Runner),
+                ("mixed", MenuBarStyle::Mixed),
+            ]
+            .iter()
+            .map(|&(name, value)| {
+                (
+                    label(&format!("components.tray.display.{name}")),
+                    None,
+                    FrontendAction::Invoke(crate::app_command::UiCommand::SetTray(TrayPatch {
+                        menu_bar_style: Some(value),
+                        ..TrayPatch::default()
+                    })),
+                    style == value,
+                )
+            })
+            .collect(),
+            cx,
+        )
+    }
+
+    /// The thresholds reading that colours the running cat, or monochrome.
+    fn runner_color_select(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let current = self.held.settings.runner_color;
+        let mut metrics: Vec<Metric> = Metric::LIMITED
+            .into_iter()
+            .filter(|metric| metric.has_source())
+            .collect();
+        if let RunnerColor::Metric(chosen) = current
+            && !metrics.contains(&chosen)
+        {
+            metrics.push(chosen);
+        }
+        let mut colors = vec![RunnerColor::Monochrome];
+        colors.extend(metrics.into_iter().map(RunnerColor::Metric));
+        let labels = colors
+            .iter()
+            .map(|color| match color {
+                RunnerColor::Monochrome => label("components.tray.runner.monochrome"),
+                RunnerColor::Metric(metric) => {
+                    label(&format!("components.metric.{}.name", metric_key(*metric)))
+                }
+            })
+            .collect();
+        let selected = colors.iter().position(|color| *color == current);
+        let choices = colors;
+        self.select(
+            "setting-runnerColor",
+            label("components.tray.runner.title"),
+            labels,
+            selected,
+            false,
+            move |this, index, window, cx| {
+                this.request(
+                    crate::app_command::AppCommand::SetTray(TrayPatch {
+                        runner_color: Some(choices[index]),
+                        ..TrayPatch::default()
+                    }),
+                    Some(Answer::Settings),
+                    crate::app_command::RequestMeta::default(),
+                    window,
+                    cx,
+                );
+            },
+            cx,
+        )
+    }
+
     /// Whether the tray icon shows, its look, reading, hover card, what a right
     /// click opens, and whether closing the window keeps Argus running in
     /// the background. Hiding the icon asks first (`hideTray`) only when
@@ -296,14 +404,20 @@ impl Desktop {
     /// hidden the settings that go with it fold away. The descriptions of
     /// the icon and of closing the window say what closing does as set.
     fn tray_cards(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<SectionCard> {
-        let settings = &self.held.settings;
-        let (visible, look, menu, card, resident) = (
-            settings.tray_visible,
-            settings.tray_icon,
-            settings.tray_menu,
-            settings.tray_card,
-            settings.close_to_tray,
-        );
+        let (visible, look, menu, card, resident, style, metric_choice) = {
+            let settings = &self.held.settings;
+            (
+                settings.tray_visible,
+                settings.tray_icon,
+                settings.tray_menu,
+                settings.tray_card,
+                settings.close_to_tray,
+                settings.menu_bar_style,
+                settings.tray_metric,
+            )
+        };
+        let mac = theme::mac();
+        let text_mode = !mac || style != MenuBarStyle::Runner;
         let hidden = !visible;
         let shown = self.toggle(
             "trayVisible",
@@ -329,8 +443,12 @@ impl Desktop {
             window,
             cx,
         );
-        let icon = self.tray_icon_select(cx);
-        let metric = self.tray_metric_select("setting", cx);
+        let icon = (!mac).then(|| self.tray_icon_select(cx));
+        let style_control = mac.then(|| self.tray_menu_style_select("setting", cx));
+        let metric = text_mode.then(|| self.tray_metric_select("setting", cx));
+        let direction = (text_mode && metric_choice == TrayMetric::Network)
+            .then(|| self.tray_network_direction_select("setting", cx));
+        let color = (mac && style != MenuBarStyle::Text).then(|| self.runner_color_select(cx));
         let menu = self.segments(
             "setting-trayMenu",
             [("panel", TrayMenu::Panel), ("menu", TrayMenu::Menu)]
@@ -378,16 +496,42 @@ impl Desktop {
             window,
             cx,
         );
-        // Keep both controls in reach when searching for a style or a metric.
-        let icon_terms: Vec<_> = TRAY_LOOKS
-            .iter()
-            .map(|(name, _)| label(&format!("components.tray.icon.{name}")))
-            .chain(TrayMetric::ALL.into_iter().map(tray_metric_name))
-            .chain([
-                label("components.tray.icon.title"),
-                label("components.tray.metric.title"),
-            ])
+        // Keep the controls in reach when searching for a style or a metric.
+        let mut icon_terms: Vec<_> = TrayMetric::ALL
+            .into_iter()
+            .map(tray_metric_name)
+            .chain([label("components.tray.metric.title")])
+            .chain(
+                ["title", "desc", "both", "download", "upload"]
+                    .into_iter()
+                    .map(|name| label(&format!("components.tray.direction.{name}"))),
+            )
             .collect();
+        if mac {
+            icon_terms.extend(
+                ["title", "desc", "text", "runner", "mixed"]
+                    .into_iter()
+                    .map(|name| label(&format!("components.tray.display.{name}"))),
+            );
+            icon_terms.extend(
+                ["title", "desc", "monochrome"]
+                    .into_iter()
+                    .map(|name| label(&format!("components.tray.runner.{name}"))),
+            );
+            icon_terms.extend(
+                Metric::LIMITED
+                    .into_iter()
+                    .filter(|metric| metric.has_source())
+                    .map(|metric| label(&format!("components.metric.{}.name", metric_key(metric)))),
+            );
+        } else {
+            icon_terms.extend(
+                TRAY_LOOKS
+                    .iter()
+                    .map(|(name, _)| label(&format!("components.tray.icon.{name}")))
+                    .chain([label("components.tray.icon.title")]),
+            );
+        }
         let shown_title = label("components.tray.show.title");
         // Argus runs on without the icon, though in the background only
         // while closing the window keeps it running.
@@ -409,31 +553,73 @@ impl Desktop {
             [shown_title, shown_desc],
         )
         .named("trayVisible");
-        // The menu bar always displays a number, independent of the
-        // Windows tray preferences in an imported configuration.
-        vec![
-            shown,
-            self.setting_text(
-                "trayIcon",
-                "TrayIcon",
-                "components.tray.icon.title",
-                "components.tray.icon.desc",
-                vec![icon],
-            )
-            .with_terms(icon_terms.iter().cloned())
-            .folded("trayIcon", visible),
-            self.setting_text(
-                "trayMetric",
-                "PulseIcon",
-                "components.tray.metric.title",
-                if !theme::mac() && look == TrayIcon::Runner {
-                    "components.tray.metric.runner"
-                } else {
-                    "components.tray.metric.desc"
-                },
-                vec![metric],
-            )
-            .with_terms(icon_terms),
+        let mut cards = vec![shown];
+        if let Some(style_control) = style_control {
+            cards.push(
+                self.setting_text(
+                    "trayDisplay",
+                    "TrayIcon",
+                    "components.tray.display.title",
+                    "components.tray.display.desc",
+                    vec![style_control],
+                )
+                .with_terms(icon_terms.iter().cloned())
+                .folded("trayDisplay", visible),
+            );
+        } else if let Some(icon) = icon {
+            cards.push(
+                self.setting_text(
+                    "trayIcon",
+                    "TrayIcon",
+                    "components.tray.icon.title",
+                    "components.tray.icon.desc",
+                    vec![icon],
+                )
+                .with_terms(icon_terms.iter().cloned())
+                .folded("trayIcon", visible),
+            );
+        }
+        if let Some(metric) = metric {
+            cards.push(
+                self.setting_text(
+                    "trayMetric",
+                    "PulseIcon",
+                    "components.tray.metric.title",
+                    if !mac && look == TrayIcon::Runner {
+                        "components.tray.metric.runner"
+                    } else {
+                        "components.tray.metric.desc"
+                    },
+                    vec![metric],
+                )
+                .with_terms(icon_terms.clone()),
+            );
+        }
+        if let Some(direction) = direction {
+            cards.push(
+                self.setting_text(
+                    "trayNetworkDirection",
+                    "TransferIcon",
+                    "components.tray.direction.title",
+                    "components.tray.direction.desc",
+                    vec![direction],
+                )
+                .with_terms(icon_terms.clone()),
+            );
+        }
+        if let Some(color) = color {
+            cards.push(
+                self.setting_text(
+                    "trayRunnerColor",
+                    "SparkleIcon",
+                    "components.tray.runner.title",
+                    "components.tray.runner.desc",
+                    vec![color],
+                )
+                .with_terms(icon_terms),
+            );
+        }
+        cards.extend([
             self.setting_text(
                 "trayCard",
                 "PointerIcon",
@@ -465,7 +651,8 @@ impl Desktop {
             self.dock_icon_setting(window, cx),
             self.tray_page_setting(cx),
             interval,
-        ]
+        ]);
+        cards
     }
 
     /// Closing to quit disables the switch but keeps its saved choice.

@@ -53,7 +53,10 @@
     "quit": "Salir",
     "update": "Actualizar a {version}…",
     "tooltip": "CPU {cpu} % Memoria {memory} %",
-    "title": "CPU {cpu}%"
+    "title": "CPU {cpu}%",
+    "networkTooltip": "Descarga {download}  Subida {upload}",
+    "runnerTooltip": "Corriendo: CPU {cpu}  Color según: {metric} {value}",
+    "runnerMono": "Corriendo: CPU {cpu}  Monocromo"
   },
   "startup": {
     "managed": "Esta aplicación no permite cambios manuales en esta tarea de inicio.",
