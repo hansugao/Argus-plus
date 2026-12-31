@@ -1061,6 +1061,8 @@ pub(crate) fn run(
             // Test instances stay at the bottom of the desktop (`keep_on_top`).
             let on_top = prefs.get(caption::KEEP_ON_TOP, false) && !options.test;
             let view = cx.new(|cx| Desktop::new(host.clone(), options.clone(), prefs, window, cx));
+            #[cfg(target_os = "macos")]
+            crate::shell::apply_tray_units(view.read(cx).bits());
             // Editors draw the same state. Keep async updates on the main window.
             cx.keep_in_window(view.entity_id(), window.window_handle().window_id());
             // The rows carry the counters of the saved columns from the start.

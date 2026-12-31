@@ -1642,7 +1642,7 @@ impl Desktop {
                 self.paused = !self.paused;
                 #[cfg(target_os = "macos")]
                 {
-                    crate::shell::note_paused(self.paused);
+                    crate::shell::note_paused(self.paused, self.control_paused);
                     crate::platform::rebuild_app_menu(cx);
                 }
                 self.charts
@@ -2400,6 +2400,8 @@ impl Desktop {
     fn set_control_paused(&mut self, paused: bool, window: &mut Window, cx: &mut Context<Self>) {
         if self.control_paused != paused {
             self.control_paused = paused;
+            #[cfg(target_os = "macos")]
+            crate::shell::note_paused(self.paused, paused);
             self.charts
                 .clock
                 .borrow_mut()

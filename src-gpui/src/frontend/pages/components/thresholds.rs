@@ -296,14 +296,16 @@ impl Desktop {
     /// The thresholds section: the table of limits.
     pub(super) fn threshold_cards(
         &mut self,
+        gauges: &[Gauge],
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Vec<super::super::section_rail::SectionCard> {
         if self.monitors.threshold_rate_scales != Some(self.threshold_rate_scales()) {
             self.refill_limit_boxes(window, cx);
         }
-        let body = self.threshold_table(window, cx);
-        let metric_terms = self.limited_metrics().into_iter().flat_map(|metric| {
+        let body = self.threshold_table(gauges, window, cx);
+        let metric_terms = gauges.iter().flat_map(|gauge| {
+            let metric = gauge.reading.metric;
             let (device, option) = reading_names(metric);
             [
                 label(&format!("components.metric.{}.name", metric_key(metric))),
@@ -325,19 +327,21 @@ impl Desktop {
     /// The metrics the table lists: those with limits, but for the readings
     /// this computer does not report, unless one has limits set or a monitor
     /// shows it.
-    fn limited_metrics(&self) -> Vec<Metric> {
+    pub(super) fn threshold_gauges(&self) -> Vec<Gauge> {
         let settings = &self.held.settings;
         let chosen = |readings: &[Reading], metric: Metric| {
             readings.iter().any(|reading| reading.metric == metric)
         };
-        limited()
+        let readings = limited()
             .filter(|&metric| {
                 offered(self.snapshot.as_deref(), metric, None)
                     || self.set_limit(metric) != Limit::default()
                     || chosen(&settings.desktop_monitor.metrics, metric)
                     || chosen(&settings.taskbar_monitor.metrics, metric)
             })
-            .collect()
+            .map(Reading::from)
+            .collect::<Vec<_>>();
+        self.preview_gauges(&readings)
     }
 
     /// A metric's limits as set: the default (the built-in ones) when none.
@@ -698,18 +702,20 @@ impl Desktop {
 
     /// The limits' table: a header, a row for each metric with limits, and
     /// a line of notes with the button that puts back every limit.
-    fn threshold_table(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    fn threshold_table(
+        &mut self,
+        gauges: &[Gauge],
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let p = self.nav.palette;
-        let metrics = self.limited_metrics();
-        let readings = metrics.iter().copied().map(Reading::from);
-        let now = self.preview_gauges(&readings.collect::<Vec<_>>());
         // Room for the longest name: where it does not fit beside the
         // limits, every row's limits go on a line of their own (in some
         // languages already at the window's default width) rather than the
         // name being cut.
         let font = theme::font(13.);
-        let name_width = metrics.iter().fold(NAME, |width, metric| {
-            let (device, option) = reading_names(*metric);
+        let name_width = gauges.iter().fold(NAME, |width, gauge| {
+            let (device, option) = reading_names(gauge.reading.metric);
             let text = theme::text_width(&device, font, window, cx)
                 + theme::text_width(&option, font, window, cx);
             width.max(DOT + 2. * GAP + f32::from(text.ceil()))
@@ -756,10 +762,9 @@ impl Desktop {
                 ],
                 compact,
             ));
-        let rows = metrics
-            .into_iter()
-            .zip(&now)
-            .map(|(metric, gauge)| self.threshold_row(metric, gauge, name_width, window, cx))
+        let rows = gauges
+            .iter()
+            .map(|gauge| self.threshold_row(gauge.reading.metric, gauge, name_width, window, cx))
             .collect::<Vec<_>>();
         let any_set = !self.held.settings.thresholds.0.is_empty();
         let reset_label = label("components.thresholds.resetAll");

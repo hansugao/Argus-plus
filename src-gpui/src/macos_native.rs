@@ -11,6 +11,7 @@
 
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
 
 use crate::macos_runner;
 use gpui_kit::gpui::Window;
@@ -18,6 +19,7 @@ use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
 use objc2::{AllocAnyThread, DefinedClass, define_class, msg_send, sel};
 use objc2_app_kit::{
+    NSAccessibility, NSAppearanceCustomization, NSAppearanceNameAqua, NSAppearanceNameDarkAqua,
     NSApplication, NSApplicationActivationPolicy, NSAttributedStringNSStringDrawing,
     NSCellImagePosition, NSColor, NSColorSpace, NSCompositingOperation, NSEvent, NSEventMask,
     NSEventModifierFlags, NSEventType, NSFloatingWindowLevel, NSFont, NSFontAttributeName,
@@ -25,11 +27,13 @@ use objc2_app_kit::{
     NSMenuItem, NSMutableParagraphStyle, NSNormalWindowLevel, NSParagraphStyleAttributeName,
     NSScreen, NSStatusBar, NSStatusBarButton, NSStatusItem, NSSystemColorsDidChangeNotification,
     NSTextAlignment, NSView, NSWindow, NSWindowStyleMask, NSWorkspace,
-    NSWorkspaceDidWakeNotification, NSWorkspaceWillSleepNotification,
+    NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification, NSWorkspaceDidWakeNotification,
+    NSWorkspaceWillSleepNotification,
 };
 use objc2_foundation::{
-    NSAttributedString, NSData, NSMutableAttributedString, NSNotificationCenter, NSObject,
-    NSObjectProtocol, NSPoint, NSRange, NSRect, NSSize, NSString,
+    NSArray, NSAttributedString, NSData, NSDate, NSMutableAttributedString, NSNotificationCenter,
+    NSObject, NSObjectProtocol, NSPoint, NSRange, NSRect, NSRunLoop, NSRunLoopCommonModes, NSSize,
+    NSString, NSTimer,
 };
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
@@ -45,10 +49,7 @@ thread_local! {
     /// for the application's lifetime and never outlives it.
     static MAIN_WINDOW: RefCell<Option<Retained<NSWindow>>> = const { RefCell::new(None) };
     static STATUS_ITEM: RefCell<Option<StatusItem>> = const { RefCell::new(None) };
-    static STATUS_IMAGE: RefCell<Option<Retained<NSImage>>> = const { RefCell::new(None) };
-    static ACTIVE_FRAMES: RefCell<Option<Vec<Retained<NSImage>>>> = const { RefCell::new(None) };
     static RUNNER_FRAMES: RefCell<Option<RunnerFrames>> = const { RefCell::new(None) };
-    static RUNNER_ACTIVE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// What the main window last reported, for readers that are not on the
@@ -60,7 +61,11 @@ static MAIN_MINIMIZED: AtomicBool = AtomicBool::new(false);
 struct StatusItem {
     item: Retained<NSStatusItem>,
     // AppKit stores targets weakly; the item must not outlive its target.
-    _target: Retained<StatusTarget>,
+    target: Retained<StatusTarget>,
+    frames: Vec<Retained<NSImage>>,
+    frame: usize,
+    timer: Option<(Duration, Retained<NSTimer>)>,
+    last_step: Option<Instant>,
 }
 
 struct RunnerFrames {
@@ -88,6 +93,15 @@ define_class!(
     unsafe impl NSObjectProtocol for StatusTarget {}
 
     impl StatusTarget {
+        #[unsafe(method(advanceRunner:))]
+        fn advance_runner(&self, _timer: &NSTimer) {
+            STATUS_ITEM.with_borrow_mut(|slot| {
+                if let Some(status) = slot {
+                    status.advance();
+                }
+            });
+        }
+
         #[unsafe(method(statusItemClicked:))]
         fn status_item_clicked(&self, _sender: &NSStatusBarButton) {
             if secondary_click() {
@@ -164,7 +178,7 @@ fn show_status_menu(entries: Vec<StatusMenuItem>) {
     let Some((item, target)) = STATUS_ITEM.with(|slot| {
         let slot = slot.borrow();
         let status = slot.as_ref()?;
-        Some((status.item.clone(), status._target.clone()))
+        Some((status.item.clone(), status.target.clone()))
     }) else {
         return;
     };
@@ -226,6 +240,12 @@ pub(crate) fn on_system_colors(changed: Box<dyn Fn()>) {
                     None,
                 );
                 let center = NSWorkspace::sharedWorkspace().notificationCenter();
+                center.addObserver_selector_name_object(
+                    &observer,
+                    sel!(systemColorsChanged:),
+                    Some(NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification),
+                    None,
+                );
                 center.addObserver_selector_name_object(
                     &observer,
                     sel!(workspaceSleeping:),
@@ -593,17 +613,24 @@ fn text_image(
     (width, image)
 }
 
-/// Sets the item's text or rate image, using the tight width of a native
-/// network meter and growing only for readings wider than the usual fit.
-fn set_status_title(item: &NSStatusItem, button: &NSStatusBarButton, title: &str, rate: bool) {
-    RUNNER_ACTIVE.with(|active| active.set(false));
-    ACTIVE_FRAMES.with(|frames| *frames.borrow_mut() = None);
-    let (width, image) = text_image(title, rate, &NSColor::labelColor(), true);
-    button.setTitle(&NSString::from_str(""));
-    button.setImagePosition(NSCellImagePosition::ImageOnly);
-    button.setImage(Some(&image));
-    STATUS_IMAGE.with(|slot| *slot.borrow_mut() = Some(image));
-    item.setLength(width);
+/// A menu bar may have a different appearance from the main window.
+fn status_dark(button: &NSStatusBarButton) -> bool {
+    // SAFETY: both constants are provided by AppKit on all supported versions.
+    let (light, dark) = unsafe { (NSAppearanceNameAqua, NSAppearanceNameDarkAqua) };
+    button
+        .effectiveAppearance()
+        .bestMatchFromAppearancesWithNames(&NSArray::from_slice(&[light, dark]))
+        .as_deref()
+        == Some(dark)
+}
+
+/// Image-only buttons have no implicit accessibility title. Update the
+/// reading once per sample, independently of the animated image.
+fn describe_status(button: &NSStatusBarButton, reading: &str, tooltip: &str) {
+    let label = NSString::from_str(reading);
+    button.setAccessibilityTitle(Some(&label));
+    button.setAccessibilityLabel(Some(&label));
+    button.setToolTip(Some(&NSString::from_str(tooltip)));
 }
 
 /// The status item's width around the cat image: 24 pt of cat and 2 pt on
@@ -696,88 +723,95 @@ fn mixed_frame_images(
     Some((width, frames))
 }
 
-/// Shows the cat beside a text reading, both centred in one menu bar item.
-pub(crate) fn update_status_mixed(
+impl StatusItem {
+    /// A repeating run-loop timer skips missed firings when AppKit is busy.
+    /// No background thread or queue of old frames survives a pause.
+    fn schedule(&mut self, interval: Option<Duration>) {
+        if self.timer.as_ref().map(|(period, _)| *period) == interval {
+            return;
+        }
+        if let Some((_, timer)) = self.timer.take() {
+            timer.invalidate();
+        }
+        let Some(interval) = interval else {
+            self.last_step = None;
+            return;
+        };
+        // Preserve time already spent on this frame when the load changes.
+        let elapsed = self.last_step.get_or_insert_with(Instant::now).elapsed();
+        let remaining = interval.saturating_sub(elapsed);
+        // SAFETY: StatusTarget implements advanceRunner: with one NSTimer
+        // parameter. Creation, delivery and invalidation are on the main loop.
+        let timer = unsafe {
+            let timer = NSTimer::timerWithTimeInterval_target_selector_userInfo_repeats(
+                interval.as_secs_f64(),
+                as_object(&self.target),
+                sel!(advanceRunner:),
+                None,
+                true,
+            );
+            timer.setFireDate(&NSDate::dateWithTimeIntervalSinceNow(
+                remaining.as_secs_f64(),
+            ));
+            NSRunLoop::mainRunLoop().addTimer_forMode(&timer, NSRunLoopCommonModes);
+            timer
+        };
+        self.timer = Some((interval, timer));
+    }
+
+    fn advance(&mut self) {
+        let Some(marker) = objc2::MainThreadMarker::new() else {
+            return;
+        };
+        if self.timer.is_some()
+            && let Some(button) = self.item.button(marker)
+        {
+            self.frame = macos_runner::next_frame(self.frame);
+            self.last_step = Some(Instant::now());
+            button.setImage(Some(&self.frames[self.frame]));
+        }
+    }
+}
+
+/// The same timer and five-frame cycle serve both runner styles.
+pub(crate) fn update_status_runner(
+    title: Option<&str>,
     tooltip: &str,
-    title: &str,
     rate: bool,
-    frame: u8,
     level: u8,
-    dark: bool,
+    interval: Option<Duration>,
 ) {
     let Some(marker) = objc2::MainThreadMarker::new() else {
         return;
     };
-    let Some((width, images)) = mixed_frame_images(title, rate, level, dark) else {
-        return;
-    };
-    RUNNER_ACTIVE.with(|active| active.set(true));
-    STATUS_IMAGE.with(|slot| *slot.borrow_mut() = None);
-    let index = usize::from(frame) % images.len();
-    STATUS_ITEM.with(|slot| {
-        if let Some(status) = slot.borrow().as_ref()
-            && let Some(button) = status.item.button(marker)
-        {
-            button.setTitle(&NSString::from_str(""));
-            button.setImagePosition(NSCellImagePosition::ImageOnly);
-            button.setImage(Some(&images[index]));
-            button.setToolTip(Some(&NSString::from_str(tooltip)));
-            status.item.setLength(width);
-        }
-    });
-    ACTIVE_FRAMES.with(|slot| *slot.borrow_mut() = Some(images));
-}
-
-/// Shows the running cat in the menu bar at `frame`, tinted at `level` for
-/// the current menu bar appearance.
-pub(crate) fn update_status_runner(tooltip: &str, frame: u8, level: u8, dark: bool) {
-    let Some(marker) = objc2::MainThreadMarker::new() else {
-        return;
-    };
-    if runner_frames(level, dark).is_none() {
-        return;
-    }
-    let images =
-        RUNNER_FRAMES.with(|slot| slot.borrow().as_ref().map(|frames| frames.images.clone()));
-    let Some(images) = images else {
-        return;
-    };
-    RUNNER_ACTIVE.with(|active| active.set(true));
-    STATUS_IMAGE.with(|slot| *slot.borrow_mut() = None);
-    let index = usize::from(frame) % images.len();
-    STATUS_ITEM.with(|slot| {
-        if let Some(status) = slot.borrow().as_ref()
-            && let Some(button) = status.item.button(marker)
-        {
-            button.setTitle(&NSString::from_str(""));
-            button.setImagePosition(NSCellImagePosition::ImageOnly);
-            button.setImage(Some(&images[index]));
-            button.setToolTip(Some(&NSString::from_str(tooltip)));
-            status.item.setLength(RUNNER_ITEM_LENGTH);
-        }
-    });
-    ACTIVE_FRAMES.with(|slot| *slot.borrow_mut() = Some(images));
-}
-
-/// Advances the cat without touching the tooltip or rebuilding its frames.
-pub(crate) fn advance_status_runner(frame: u8) {
-    if !RUNNER_ACTIVE.with(|active| active.get()) {
-        return;
-    }
-    let Some(marker) = objc2::MainThreadMarker::new() else {
-        return;
-    };
-    STATUS_ITEM.with(|slot| {
-        if let Some(status) = slot.borrow().as_ref()
-            && let Some(button) = status.item.button(marker)
-        {
-            ACTIVE_FRAMES.with(|frames| {
-                if let Some(frames) = frames.borrow().as_ref() {
-                    let index = usize::from(frame) % frames.len();
-                    button.setImage(Some(&frames[index]));
-                }
-            });
-        }
+    STATUS_ITEM.with_borrow_mut(|slot| {
+        let Some(status) = slot else { return };
+        let Some(button) = status.item.button(marker) else {
+            return;
+        };
+        let dark = status_dark(&button);
+        let images = if let Some(title) = title {
+            mixed_frame_images(title, rate, level, dark)
+        } else {
+            runner_frames(level, dark).and_then(|()| {
+                RUNNER_FRAMES.with_borrow(|cached| {
+                    cached
+                        .as_ref()
+                        .map(|f| (RUNNER_ITEM_LENGTH, f.images.clone()))
+                })
+            })
+        };
+        let Some((width, frames)) = images else {
+            status.schedule(None);
+            return;
+        };
+        status.frames = frames;
+        button.setTitle(&NSString::from_str(""));
+        button.setImagePosition(NSCellImagePosition::ImageOnly);
+        button.setImage(Some(&status.frames[status.frame]));
+        describe_status(&button, title.unwrap_or(tooltip), tooltip);
+        status.item.setLength(width);
+        status.schedule(interval);
     });
 }
 
@@ -786,9 +820,6 @@ pub(crate) fn advance_status_runner(frame: u8) {
 pub(crate) fn install_status_item(
     clicked: Box<dyn Fn()>,
     menu: Box<dyn Fn() -> Vec<StatusMenuItem>>,
-    title: &str,
-    tooltip: &str,
-    rate: bool,
 ) -> anyhow::Result<()> {
     if STATUS_ITEM.with(|slot| slot.borrow().is_some()) {
         return Ok(());
@@ -803,8 +834,12 @@ pub(crate) fn install_status_item(
     let button = item
         .button(marker)
         .ok_or_else(|| anyhow::anyhow!("the menu bar item has no button"))?;
-    set_status_title(&item, &button, title, rate);
-    button.setToolTip(Some(&NSString::from_str(tooltip)));
+    // SAFETY: the standard weight is available on all supported versions.
+    let weight = unsafe { NSFontWeightRegular };
+    button.setFont(Some(&NSFont::monospacedDigitSystemFontOfSize_weight(
+        NSFont::menuBarFontOfSize(0.).pointSize(),
+        weight,
+    )));
     let target = StatusTarget::new(clicked, menu);
     // The class's superclass chain ends at `AnyObject`; AppKit stores the
     // target weakly and the item keeps it alive beside this.
@@ -819,7 +854,11 @@ pub(crate) fn install_status_item(
     STATUS_ITEM.with(|slot| {
         *slot.borrow_mut() = Some(StatusItem {
             item,
-            _target: target,
+            target,
+            frames: Vec::new(),
+            frame: 0,
+            timer: None,
+            last_step: None,
         })
     });
     Ok(())
@@ -830,12 +869,26 @@ pub(crate) fn update_status_item(title: &str, tooltip: &str, rate: bool) {
     let Some(marker) = objc2::MainThreadMarker::new() else {
         return;
     };
-    STATUS_ITEM.with(|slot| {
-        if let Some(status) = slot.borrow().as_ref()
-            && let Some(button) = status.item.button(marker)
-        {
-            set_status_title(&status.item, &button, title, rate);
-            button.setToolTip(Some(&NSString::from_str(tooltip)));
+    STATUS_ITEM.with_borrow_mut(|slot| {
+        let Some(status) = slot else { return };
+        status.schedule(None);
+        status.frame = 0;
+        status.frames.clear();
+        if let Some(button) = status.item.button(marker) {
+            if rate {
+                let (width, image) = text_image(title, true, &NSColor::labelColor(), true);
+                button.setTitle(&NSString::from_str(""));
+                button.setImagePosition(NSCellImagePosition::ImageOnly);
+                button.setImage(Some(&image));
+                status.item.setLength(width);
+            } else {
+                // Keep ordinary percentage readings as native menu bar text.
+                button.setImage(None);
+                button.setImagePosition(NSCellImagePosition::NoImage);
+                button.setTitle(&NSString::from_str(title));
+                status.item.setLength(-1.);
+            }
+            describe_status(&button, title, tooltip);
         }
     });
 }
@@ -846,11 +899,9 @@ pub(crate) fn remove_status_item() {
         return;
     }
     STATUS_ITEM.with(|slot| {
-        if let Some(status) = slot.borrow_mut().take() {
-            RUNNER_ACTIVE.with(|active| active.set(false));
+        if let Some(mut status) = slot.borrow_mut().take() {
+            status.schedule(None);
             RUNNER_FRAMES.with(|frames| *frames.borrow_mut() = None);
-            STATUS_IMAGE.with(|slot| *slot.borrow_mut() = None);
-            ACTIVE_FRAMES.with(|slot| *slot.borrow_mut() = None);
             NSStatusBar::systemStatusBar().removeStatusItem(&status.item);
         }
     });

@@ -9,7 +9,7 @@
 //! runs, and those that would change something outside the main window do
 //! nothing rather than pretending to have worked.
 use std::sync::{
-    Arc, Condvar, Mutex, OnceLock,
+    Arc, LazyLock, Mutex, OnceLock,
     atomic::{AtomicBool, AtomicU8, Ordering},
 };
 use std::time::{Duration, Instant};
@@ -19,11 +19,11 @@ use crate::macos_runner;
 use crate::native_runtime::{HWND, Host, HostEvent, RestoredInfo};
 use crate::sampler::WindowState;
 use crate::settings::{
-    Decimals, MenuBarStyle, Metric, Reading, RunnerColor, Settings, TaskbarMonitor, Theme,
-    Thresholds, TrayMetric, TrayNetworkDirection, ValueFormat,
+    Decimals, MenuBarStyle, Reading, RunnerColor, Settings, TaskbarMonitor, Theme, Thresholds,
+    TrayMetric, TrayNetworkDirection, ValueFormat,
 };
 use argus_view_logic::heat::{Heat, Level};
-use argus_view_logic::units::{ByteUnit, GIGA, KILO, MEGA};
+use argus_view_logic::units::{ByteUnit, KILO, TERA};
 use argus_view_logic::value_format::{self, Figure, Unit};
 
 pub(crate) use crate::tray_anchor::Anchor;
@@ -44,47 +44,70 @@ static MOTION: AtomicBool = AtomicBool::new(true);
 static SYSTEM_DARK: AtomicBool = AtomicBool::new(false);
 /// The appearance the interface last applied: 0 unknown, 1 light, 2 dark.
 static APPLIED_DARK: AtomicU8 = AtomicU8::new(0);
-#[derive(Clone)]
+
+#[derive(Default)]
 struct TrayState {
     metric: TrayMetric,
     direction: TrayNetworkDirection,
     style: MenuBarStyle,
     color: RunnerColor,
     sample: Option<TraySample>,
+    bits: bool,
+    paused: bool,
+    thresholds: Thresholds,
+    heat: Heat,
 }
 
 impl TrayState {
-    const fn new() -> Self {
-        Self {
-            metric: TrayMetric::Cpu,
-            direction: TrayNetworkDirection::Both,
-            style: MenuBarStyle::Text,
-            color: RunnerColor::Metric(Metric::Memory),
-            sample: None,
+    fn apply(&mut self, settings: &Settings) {
+        if self.color != settings.runner_color
+            || (self.style == MenuBarStyle::Text) != (settings.menu_bar_style == MenuBarStyle::Text)
+        {
+            self.reset_hold();
         }
+        self.metric = settings.tray_metric;
+        self.direction = settings.tray_network_direction;
+        self.style = settings.menu_bar_style;
+        self.color = settings.runner_color;
+    }
+
+    fn apply_limits(&mut self, thresholds: &Thresholds) {
+        if let RunnerColor::Metric(metric) = self.color
+            && self.thresholds.limit(metric) != thresholds.limit(metric)
+        {
+            self.reset_hold();
+        }
+        self.thresholds.clone_from(thresholds);
+    }
+
+    fn reset_hold(&mut self) {
+        self.heat = Heat::default();
+        if let Some(sample) = &mut self.sample {
+            sample.at = Instant::now();
+        }
+    }
+
+    fn set_paused(&mut self, paused: bool) {
+        if self.paused && !paused {
+            // The missing interval cannot count towards a sustained alert.
+            self.reset_hold();
+        }
+        self.paused = paused;
+    }
+
+    fn interval(&self) -> Option<Duration> {
+        (self.style != MenuBarStyle::Text && !self.paused).then(|| {
+            Duration::from_millis(macos_runner::interval_ms(
+                self.sample.as_ref().and_then(|s| s.cpu),
+            ))
+        })
     }
 }
 
 /// Keep the latest readings together so changing the choice, language or
 /// update notice takes effect even between background samples.
-static TRAY: Mutex<TrayState> = Mutex::new(TrayState::new());
-static RUNNER_FRAME: AtomicU8 = AtomicU8::new(0);
-static RUNNER_HEAT: OnceLock<Mutex<Heat>> = OnceLock::new();
-static RUNNER_TICKER: OnceLock<()> = OnceLock::new();
-
-#[derive(Default)]
-struct RunnerSchedule {
-    interval: Option<Duration>,
-    generation: u64,
-    closed: bool,
-}
-
-static RUNNER_SCHEDULE: OnceLock<(Mutex<RunnerSchedule>, Condvar)> = OnceLock::new();
-
-fn runner_schedule() -> &'static (Mutex<RunnerSchedule>, Condvar) {
-    RUNNER_SCHEDULE.get_or_init(|| (Mutex::new(RunnerSchedule::default()), Condvar::new()))
-}
-/// Whether the interface holds its readings.
+static TRAY: LazyLock<Mutex<TrayState>> = LazyLock::new(Default::default);
+/// The menu reflects the explicit toggle, even during a temporary key hold.
 static PAUSED: AtomicBool = AtomicBool::new(false);
 /// Set when the menu bar item exists, so the sampling thread hands text
 /// updates to the main thread through the host.
@@ -340,6 +363,8 @@ pub fn apply_theme(app: &Host, theme: Theme) {
 /// skipping the wakeup when the interface already draws it.
 pub(crate) fn sync_system_theme(app: &Host) {
     if app.settings().get().theme != Theme::System {
+        // The status item follows the menu bar even with a fixed app theme.
+        refresh_tray_text();
         return;
     }
     let is_dark = dark(Theme::System);
@@ -359,6 +384,8 @@ pub fn apply_language(app: &Host) {
 
 #[derive(Clone)]
 struct TraySample {
+    // Repainting the same sample must not advance the threshold hold.
+    at: Instant,
     cpu: Option<u8>,
     memory: Option<u8>,
     gpu: Option<u8>,
@@ -382,6 +409,7 @@ impl TraySample {
                 .then(|| value.round().clamp(0., 100.) as u8)
         };
         Self {
+            at: Instant::now(),
             cpu: percent(f64::from(system.cpu)),
             memory: percent(system.mem_used as f64 / system.mem_total as f64 * 100.),
             gpu: main_gpu(hw).and_then(|gpu| percent(f64::from(gpu.util))),
@@ -417,15 +445,22 @@ impl TraySample {
 }
 
 /// A rate as the monitors write it, or the missing marker.
-fn tray_rate(bytes: Option<f64>, missing: &str, units: ByteUnit) -> String {
+fn tray_rate(bytes: Option<f64>, missing: &str, units: ByteUnit, bits: bool) -> String {
     let Some(bytes) = bytes.filter(|bytes| bytes.is_finite() && *bytes >= 0.) else {
         return missing.to_owned();
     };
+    // Select precision in the displayed unit. Bit rates always use SI;
+    // the shared formatter converts the original byte rate exactly once.
+    let base = if bits { 1000. } else { units.multiple(KILO) };
+    let mut amount = if bits { bytes * 8. } else { bytes / base };
+    for _ in (if bits { 0 } else { KILO })..TERA {
+        if amount < base {
+            break;
+        }
+        amount /= base;
+    }
     let format = ValueFormat {
-        decimals: if bytes < 100. * units.multiple(KILO)
-            || (bytes >= units.multiple(MEGA) && bytes < 100. * units.multiple(MEGA))
-            || bytes >= units.multiple(GIGA)
-        {
+        decimals: if amount < 100. {
             Decimals::One
         } else {
             Decimals::None
@@ -434,7 +469,7 @@ fn tray_rate(bytes: Option<f64>, missing: &str, units: ByteUnit) -> String {
     };
     value_format::write(
         Figure {
-            unit: Unit::Rate { bits: false },
+            unit: Unit::Rate { bits },
             value: bytes,
         },
         &format,
@@ -449,11 +484,12 @@ fn network_title(
     rates: Option<[f64; 2]>,
     missing: &str,
     units: ByteUnit,
+    bits: bool,
 ) -> String {
     let line = |arrow: char, at: usize| {
         format!(
             "{arrow} {}",
-            tray_rate(rates.map(|rates| rates[at]), missing, units)
+            tray_rate(rates.map(|rates| rates[at]), missing, units, bits)
         )
     };
     match direction {
@@ -463,57 +499,49 @@ fn network_title(
     }
 }
 
-fn runner_level(
-    sample: Option<&TraySample>,
-    color: RunnerColor,
-    thresholds: &Thresholds,
-    now: Instant,
-) -> (u8, Option<(String, String)>) {
-    let heat = RUNNER_HEAT.get_or_init(|| Mutex::new(Heat::default()));
-    runner_level_with(sample, color, thresholds, now, &mut heat.lock().unwrap())
-}
-
-fn runner_level_with(
-    sample: Option<&TraySample>,
-    color: RunnerColor,
-    thresholds: &Thresholds,
-    now: Instant,
-    heat: &mut Heat,
-) -> (u8, Option<(String, String)>) {
-    let RunnerColor::Metric(metric) = color else {
-        return (0, None);
-    };
-    let readings = [Reading::from(metric)];
-    let mut gauges = argus_view_logic::monitor_projection::gauges(
-        sample.map(|sample| &*sample.snapshot),
-        &readings,
-        false,
-        thresholds,
-    );
-    let Some(gauge) = gauges.first_mut() else {
-        return (0, None);
-    };
-    argus_view_logic::monitor_projection::settle(heat, std::slice::from_mut(gauge), now);
-    let level = match gauge.level {
-        Level::Normal => 0,
-        Level::High => 1,
-        Level::Critical => 2,
-    };
-    let key = argus_view_logic::monitor_projection::metric_key(metric);
-    let name = argus_core::i18n::text(&format!("components.metric.{key}.name"));
-    let value = gauge
-        .parts
-        .iter()
-        .map(|part| {
-            if part.mark.is_empty() {
-                part.text.clone()
-            } else {
-                format!("{} {}", part.mark, part.text)
-            }
-        })
-        .collect::<Vec<_>>()
-        .join("  ");
-    (level, Some((name, value)))
+impl TrayState {
+    fn runner_level(&mut self) -> (u8, Option<(String, String)>) {
+        let RunnerColor::Metric(metric) = self.color else {
+            return (0, None);
+        };
+        let sample = self.sample.as_ref();
+        let readings = [Reading::from(metric)];
+        let mut gauges = argus_view_logic::monitor_projection::gauges(
+            sample.map(|sample| &*sample.snapshot),
+            &readings,
+            self.bits,
+            &self.thresholds,
+        );
+        let Some(gauge) = gauges.first_mut() else {
+            return (0, None);
+        };
+        let at = sample.map_or_else(Instant::now, |s| s.at);
+        argus_view_logic::monitor_projection::settle(
+            &mut self.heat,
+            std::slice::from_mut(gauge),
+            at,
+        );
+        let level = match gauge.level {
+            Level::Normal => 0,
+            Level::High => 1,
+            Level::Critical => 2,
+        };
+        let key = argus_view_logic::monitor_projection::metric_key(metric);
+        let name = argus_core::i18n::text(&format!("components.metric.{key}.name"));
+        let value = gauge
+            .parts
+            .iter()
+            .map(|part| {
+                if part.mark.is_empty() {
+                    part.text.clone()
+                } else {
+                    format!("{} {}", part.mark, part.text)
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("  ");
+        (level, Some((name, value)))
+    }
 }
 
 fn tray_tooltip(sample: Option<&TraySample>) -> String {
@@ -540,108 +568,23 @@ fn append_tray_update(tooltip: &mut String) {
     }
 }
 
-/// Changes the pace at which the runner advances frames. A transition into or
-/// out of animation resets the clock; `reset` also starts a fresh gait.
-fn schedule_runner(interval: Option<Duration>, reset: bool) {
-    let (lock, wake) = runner_schedule();
-    let mut schedule = lock.lock().unwrap();
-    let changed = schedule.interval != interval;
-    if reset {
-        RUNNER_FRAME.store(0, Ordering::Release);
-    }
-    if changed || reset {
-        schedule.interval = interval;
-        schedule.generation = schedule.generation.wrapping_add(1);
-        wake.notify_all();
-    }
-}
-
-fn runner_tick_loop() {
-    let (lock, wake) = runner_schedule();
-    let mut generation = 0u64;
-    let mut last = Instant::now();
-    loop {
-        let (current_generation, interval) = {
-            let mut schedule = lock.lock().unwrap();
-            loop {
-                if schedule.closed {
-                    return;
-                }
-                if let Some(interval) = schedule.interval {
-                    break (schedule.generation, interval);
-                }
-                schedule = wake.wait(schedule).unwrap();
-            }
-        };
-        if current_generation != generation {
-            generation = current_generation;
-            last = Instant::now();
-        }
-        let due = last + interval;
-        let mut schedule = lock.lock().unwrap();
-        let mut fire = false;
-        while !schedule.closed && schedule.generation == current_generation {
-            let now = Instant::now();
-            if now >= due {
-                fire = true;
-                break;
-            }
-            let (next, _) = wake
-                .wait_timeout(schedule, due.saturating_duration_since(now))
-                .unwrap();
-            schedule = next;
-        }
-        let closed = schedule.closed;
-        drop(schedule);
-        if closed {
-            return;
-        }
-        if fire {
-            last = Instant::now();
-            let frame = RUNNER_FRAME.fetch_add(1, Ordering::AcqRel).wrapping_add(1);
-            if let Some(app) = TRAY_HOST.get() {
-                let _ = app.run_on_main_thread(move || macos_native::advance_status_runner(frame));
-            }
-        }
-    }
-}
-
-fn start_runner_ticker() {
-    let _ = RUNNER_TICKER.get_or_init(|| {
-        if let Err(error) = std::thread::Builder::new()
-            .name("argus-runner".into())
-            .spawn(runner_tick_loop)
-        {
-            log::warn!("runner animation thread failed: {error}");
-        }
-    });
-}
-
-fn stop_runner_ticker() {
-    let (lock, wake) = runner_schedule();
-    lock.lock().unwrap().closed = true;
-    wake.notify_all();
-}
-
 /// The menu bar item's text, running cat or both follow the setting. The
 /// tooltip keeps the CPU and memory readings accessible alongside it, and
 /// spells out network rates and the runner's colour basis.
 fn refresh_tray_text() {
-    let state = TRAY.lock().unwrap().clone();
-    let thresholds = TRAY_HOST
-        .get()
-        .map(|app| app.settings().get().thresholds.clone())
-        .unwrap_or_default();
-    let sample = state.sample.as_ref();
-    let style = state.style;
-    let text_mode = style != MenuBarStyle::Runner;
-    let runner_mode = style != MenuBarStyle::Text;
-    let mut tooltip = tray_tooltip(sample);
+    if TRAY_HOST.get().is_none() {
+        return;
+    }
+    let mut state = TRAY.lock().unwrap();
+    let text_mode = state.style != MenuBarStyle::Runner;
+    let runner_mode = state.style != MenuBarStyle::Text;
     let (level, info) = if runner_mode {
-        runner_level(sample, state.color, &thresholds, Instant::now())
+        state.runner_level()
     } else {
         (0, None)
     };
+    let sample = state.sample.as_ref();
+    let mut tooltip = tray_tooltip(sample);
     if runner_mode {
         let cpu = sample.and_then(|sample| sample.cpu).map_or_else(
             || argus_core::i18n::text("format.missing"),
@@ -668,7 +611,7 @@ fn refresh_tray_text() {
             }
         }
     }
-    let title = text_mode.then(|| tray_title(state.metric, state.direction, state.sample.clone()));
+    let title = text_mode.then(|| tray_title(state.metric, state.direction, sample, state.bits));
     let rate = state.metric == TrayMetric::Network;
     if text_mode && rate {
         let missing = argus_core::i18n::text("format.missing");
@@ -677,46 +620,18 @@ fn refresh_tray_text() {
         tooltip.push('\n');
         tooltip.push_str(&argus_core::tr!(
             "tray.networkTooltip",
-            download = tray_rate(rates.map(|rates| rates[0]), &missing, units),
-            upload = tray_rate(rates.map(|rates| rates[1]), &missing, units)
+            download = tray_rate(rates.map(|rates| rates[0]), &missing, units, state.bits),
+            upload = tray_rate(rates.map(|rates| rates[1]), &missing, units, state.bits)
         ));
     }
+    let interval = state.interval();
+    drop(state);
     append_tray_update(&mut tooltip);
-    let interval = if runner_mode && !macos_native::reduce_motion() {
-        Some(Duration::from_millis(macos_runner::interval_ms(
-            sample.and_then(|sample| sample.cpu),
-        )))
+    if runner_mode {
+        let interval = interval.filter(|_| !macos_native::reduce_motion());
+        macos_native::update_status_runner(title.as_deref(), &tooltip, rate, level, interval);
     } else {
-        None
-    };
-    schedule_runner(interval, false);
-    let theme = TRAY_HOST
-        .get()
-        .map(|app| app.settings().get().theme)
-        .unwrap_or(Theme::System);
-    let dark = dark(theme);
-    match style {
-        MenuBarStyle::Text => {
-            macos_native::update_status_item(title.as_deref().unwrap_or_default(), &tooltip, rate);
-        }
-        MenuBarStyle::Runner => {
-            macos_native::update_status_runner(
-                &tooltip,
-                RUNNER_FRAME.load(Ordering::Acquire),
-                level,
-                dark,
-            );
-        }
-        MenuBarStyle::Mixed => {
-            macos_native::update_status_mixed(
-                &tooltip,
-                title.as_deref().unwrap_or_default(),
-                rate,
-                RUNNER_FRAME.load(Ordering::Acquire),
-                level,
-                dark,
-            );
-        }
+        macos_native::update_status_item(title.as_deref().unwrap_or_default(), &tooltip, rate);
     }
 }
 
@@ -724,7 +639,8 @@ fn refresh_tray_text() {
 fn tray_title(
     metric: TrayMetric,
     direction: TrayNetworkDirection,
-    sample: Option<TraySample>,
+    sample: Option<&TraySample>,
+    bits: bool,
 ) -> String {
     if metric == TrayMetric::Network {
         return network_title(
@@ -732,6 +648,7 @@ fn tray_title(
             sample.and_then(|sample| sample.network),
             &argus_core::i18n::text("format.missing"),
             ByteUnit::current(),
+            bits,
         );
     }
     let reading = sample.and_then(|sample| sample.reading(metric));
@@ -747,10 +664,18 @@ fn tray_title(
     format!("{name} {value}")
 }
 
-/// Notes whether the interface holds its readings, for the menu to offer the
-/// other.
-pub(crate) fn note_paused(paused: bool) {
+/// An explicit pause and the temporary keyboard hold both stop animation.
+pub(crate) fn note_paused(paused: bool, held: bool) {
     PAUSED.store(paused, Ordering::Release);
+    TRAY.lock().unwrap().set_paused(paused || held);
+    refresh_tray_text();
+}
+
+/// The preference is loaded before the status item exists. A later change
+/// also reformats held readings, without waiting for another sample.
+pub(crate) fn apply_tray_units(bits: bool) {
+    TRAY.lock().unwrap().bits = bits;
+    refresh_tray_text();
 }
 
 pub(crate) fn pause_label() -> String {
@@ -811,74 +736,45 @@ pub fn build_tray(app: &Host) -> anyhow::Result<()> {
         let app = app.clone();
         Box::new(move || toggle_main(&app))
     };
-    let (metric, direction, style, color) = {
-        let settings = app.settings();
-        let current = settings.get();
-        (
-            current.tray_metric,
-            current.tray_network_direction,
-            current.menu_bar_style,
-            current.runner_color,
-        )
-    };
-    let (sample, reset) = {
-        let mut tray = TRAY.lock().unwrap();
-        let reset = tray.style != style;
-        tray.metric = metric;
-        tray.direction = direction;
-        tray.style = style;
-        tray.color = color;
-        (tray.sample.clone(), reset)
-    };
-    let title = tray_title(metric, direction, sample);
-    macos_native::install_status_item(
-        clicked,
-        Box::new(tray_menu),
-        &title,
-        &app_title(),
-        metric == TrayMetric::Network,
-    )?;
-    start_runner_ticker();
-    if reset {
-        RUNNER_FRAME.store(0, Ordering::Release);
+    let settings = app.settings().get();
+    {
+        let mut state = TRAY.lock().unwrap();
+        state.apply(&settings);
+        state.apply_limits(&settings.thresholds);
     }
+    macos_native::install_status_item(clicked, Box::new(tray_menu))?;
     refresh_tray_text();
     Ok(())
 }
 
 pub fn shutdown(_app: &Host) {
-    stop_runner_ticker();
     macos_native::remove_status_item();
 }
 
 pub fn apply_taskbar_monitor(_app: &Host, _monitor: &TaskbarMonitor) {}
 
 pub fn apply_tray(settings: &Settings) {
-    let reset = {
-        let mut tray = TRAY.lock().unwrap();
-        let reset = tray.style != settings.menu_bar_style;
-        tray.metric = settings.tray_metric;
-        tray.direction = settings.tray_network_direction;
-        tray.style = settings.menu_bar_style;
-        tray.color = settings.runner_color;
-        reset
-    };
-    if reset {
-        RUNNER_FRAME.store(0, Ordering::Release);
-    }
+    TRAY.lock().unwrap().apply(settings);
     if let Some(app) = TRAY_HOST.get() {
         let _ = app.run_on_main_thread(refresh_tray_text);
     }
 }
 
-pub fn apply_thresholds(_thresholds: &Thresholds) {
+pub fn apply_thresholds(thresholds: &Thresholds) {
+    TRAY.lock().unwrap().apply_limits(thresholds);
     if let Some(app) = TRAY_HOST.get() {
         let _ = app.run_on_main_thread(refresh_tray_text);
     }
 }
 
 pub fn set_tray_reading(snapshot: &Arc<argus_core::Snapshot>) {
-    TRAY.lock().unwrap().sample = Some(TraySample::from_snapshot(Arc::clone(snapshot)));
+    {
+        let mut state = TRAY.lock().unwrap();
+        if state.paused {
+            return;
+        }
+        state.sample = Some(TraySample::from_snapshot(Arc::clone(snapshot)));
+    }
     // The sample runs on the sampling thread; AppKit is touched only on the
     // main thread.
     if let Some(app) = TRAY_HOST.get() {
@@ -1090,6 +986,7 @@ pub(crate) mod hotkey;
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::settings::{Limit, Metric};
 
     #[test]
     fn the_menu_bar_uses_the_latest_selected_reading_and_preserves_gaps() {
@@ -1148,6 +1045,7 @@ mod tests {
             rates,
             "missing",
             ByteUnit::Traditional,
+            false,
         );
         let lines: Vec<_> = both.lines().collect();
         assert_eq!(lines.len(), 2);
@@ -1162,12 +1060,14 @@ mod tests {
             rates,
             "missing",
             ByteUnit::Traditional,
+            false,
         );
         let upload = network_title(
             TrayNetworkDirection::Upload,
             rates,
             "missing",
             ByteUnit::Traditional,
+            false,
         );
         assert_eq!(download, lines[0]);
         assert_eq!(upload, lines[1]);
@@ -1182,36 +1082,43 @@ mod tests {
             None,
             "missing",
             ByteUnit::Traditional,
+            false,
         );
         assert_eq!(both, "↓ missing\n↑ missing");
-        assert_eq!(
-            tray_rate(Some(0.), "missing", ByteUnit::Traditional),
-            "0.0 KB/s"
-        );
-        assert_eq!(
-            tray_rate(Some(2048.), "missing", ByteUnit::Traditional),
-            "2.0 KB/s"
-        );
-        assert_eq!(
-            tray_rate(Some(29.7 * 1024.), "missing", ByteUnit::Traditional),
-            "29.7 KB/s"
-        );
-        assert_eq!(
-            tray_rate(Some(300. * 1024.), "missing", ByteUnit::Traditional),
-            "300 KB/s"
-        );
-        assert_eq!(
-            tray_rate(Some(1.5 * 1024. * 1024.), "missing", ByteUnit::Traditional),
-            "1.5 MB/s"
-        );
-        assert_eq!(
-            tray_rate(Some(150. * 1024. * 1024.), "missing", ByteUnit::Traditional),
-            "150 MB/s"
-        );
-        assert_eq!(
-            tray_rate(Some(f64::NAN), "missing", ByteUnit::Traditional),
-            "missing"
-        );
+        let rate = |bytes| tray_rate(Some(bytes), "missing", ByteUnit::Traditional, false);
+        assert_eq!(rate(0.), "0.0 KB/s");
+        assert_eq!(rate(2048.), "2.0 KB/s");
+        assert_eq!(rate(29.7 * 1024.), "29.7 KB/s");
+        assert_eq!(rate(300. * 1024.), "300 KB/s");
+        assert_eq!(rate(1.5 * 1024. * 1024.), "1.5 MB/s");
+        assert_eq!(rate(150. * 1024. * 1024.), "150 MB/s");
+        assert_eq!(rate(f64::NAN), "missing");
+    }
+
+    #[test]
+    fn bit_rates_use_decimal_units_in_both_directions_and_the_runner_tooltip() {
+        let rates = Some([12_500_000., 125_000.]);
+        for unit in ByteUnit::ALL {
+            let both = network_title(TrayNetworkDirection::Both, rates, "missing", unit, true);
+            assert_eq!(both, "↓ 100 Mbps\n↑ 1.0 Mbps");
+            assert_eq!(tray_rate(None, "missing", unit, true), "missing");
+        }
+        let mut snapshot = argus_core::Snapshot::default();
+        snapshot.hardware.nics.push(argus_core::hardware::NicStats {
+            rx: 12_500_000,
+            tx: 125_000,
+            ..Default::default()
+        });
+        let mut state = TrayState {
+            sample: Some(TraySample::from_snapshot(Arc::new(snapshot))),
+            color: RunnerColor::Metric(Metric::Network),
+            bits: true,
+            ..Default::default()
+        };
+        let (_, value) = state.runner_level().1.unwrap();
+        assert_eq!(value.matches("Mbps").count(), 2);
+        state.bits = false;
+        assert!(!state.runner_level().1.unwrap().1.contains("Mbps"));
     }
 
     #[test]
@@ -1281,34 +1188,30 @@ mod tests {
         }
     }
 
-    #[test]
-    fn runner_colour_follows_the_selected_readings_thresholds() {
-        use argus_core::monitors::Limit;
-
+    fn cpu_sample(cpu: f32, at: Instant) -> TraySample {
         let mut snapshot = argus_core::Snapshot::default();
+        snapshot.system.cpu = cpu;
         snapshot.system.mem_total = 100;
         snapshot.system.mem_used = 85;
-        let sample = TraySample::from_snapshot(Arc::new(snapshot));
-        let now = Instant::now();
-        let color = RunnerColor::Metric(Metric::Memory);
-        let (level, info) = runner_level_with(
-            Some(&sample),
-            color,
-            &Thresholds::default(),
-            now,
-            &mut Heat::default(),
-        );
+        let mut sample = TraySample::from_snapshot(Arc::new(snapshot));
+        sample.at = at;
+        sample
+    }
+
+    #[test]
+    fn runner_colour_follows_the_selected_readings_thresholds() {
+        let mut state = TrayState {
+            sample: Some(cpu_sample(12., Instant::now())),
+            style: MenuBarStyle::Runner,
+            ..Default::default()
+        };
+        let (level, info) = state.runner_level();
         assert_eq!(level, 1);
         assert!(info.is_some());
-        let (level, info) = runner_level_with(
-            Some(&sample),
-            RunnerColor::Monochrome,
-            &Thresholds::default(),
-            now,
-            &mut Heat::default(),
-        );
-        assert_eq!((level, info), (0, None));
-        let limits = Thresholds(
+        state.color = RunnerColor::Monochrome;
+        assert_eq!(state.runner_level(), (0, None));
+        state.color = RunnerColor::Metric(Metric::Memory);
+        state.apply_limits(&Thresholds(
             [(
                 "memory".into(),
                 Limit {
@@ -1318,16 +1221,68 @@ mod tests {
                 },
             )]
             .into(),
-        );
-        let (level, _) =
-            runner_level_with(Some(&sample), color, &limits, now, &mut Heat::default());
-        assert_eq!(level, 0);
-        let mut snapshot = argus_core::Snapshot::default();
-        snapshot.system.mem_total = 100;
-        snapshot.system.mem_used = 96;
-        let critical = TraySample::from_snapshot(Arc::new(snapshot));
-        let (level, _) =
-            runner_level_with(Some(&critical), color, &limits, now, &mut Heat::default());
-        assert_eq!(level, 2);
+        ));
+        assert_eq!(state.runner_level().0, 0);
+        let sample = state.sample.as_mut().unwrap();
+        Arc::make_mut(&mut sample.snapshot).system.mem_used = 96;
+        assert_eq!(state.runner_level().0, 2);
+    }
+
+    #[test]
+    fn an_interrupted_reading_cannot_satisfy_a_hold() {
+        let now = Instant::now();
+        let mut settings = Settings {
+            menu_bar_style: MenuBarStyle::Runner,
+            runner_color: RunnerColor::Metric(Metric::Cpu),
+            ..Default::default()
+        };
+        let mut state = TrayState::default();
+        state.apply(&settings);
+        state.apply_limits(&Thresholds(
+            [(
+                "cpu".into(),
+                Limit {
+                    high: Some(80.),
+                    hold: 5,
+                    ..Default::default()
+                },
+            )]
+            .into(),
+        ));
+        state.sample = Some(cpu_sample(90., now));
+        assert_eq!(state.runner_level().0, 0);
+        settings.runner_color = RunnerColor::Metric(Metric::Memory);
+        state.apply(&settings);
+        state.sample = Some(cpu_sample(10., now + Duration::from_secs(1)));
+        assert_eq!(state.runner_level().0, 1);
+        settings.runner_color = RunnerColor::Metric(Metric::Cpu);
+        state.apply(&settings);
+        for (sec, expected) in [(6, 0), (10, 0), (11, 1)] {
+            state.sample = Some(cpu_sample(92., now + Duration::from_secs(sec)));
+            assert_eq!(state.runner_level().0, expected);
+        }
+        settings.menu_bar_style = MenuBarStyle::Text;
+        state.apply(&settings);
+        settings.menu_bar_style = MenuBarStyle::Mixed;
+        state.apply(&settings);
+        assert_eq!(state.runner_level().0, 0);
+    }
+
+    #[test]
+    fn pausing_stops_the_runner_and_resuming_uses_the_held_pace() {
+        let mut state = TrayState {
+            sample: Some(cpu_sample(50., Instant::now())),
+            ..Default::default()
+        };
+        assert_eq!(state.interval(), None);
+        for style in [MenuBarStyle::Runner, MenuBarStyle::Mixed] {
+            state.style = style;
+            let pace = Some(Duration::from_millis(50));
+            assert_eq!(state.interval(), pace);
+            state.set_paused(true);
+            assert_eq!(state.interval(), None);
+            state.set_paused(false);
+            assert_eq!(state.interval(), pace);
+        }
     }
 }

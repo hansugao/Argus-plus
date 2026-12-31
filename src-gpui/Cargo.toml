@@ -55,9 +55,11 @@ argus-service-mac = { path = "../crates/argus-service-mac" }
 # The menu bar item, the window level and Reduce Motion are AppKit only;
 # GPUI's macOS backend does not expose them.
 objc2 = "0.6"
-objc2-foundation = { version = "0.3.2", features = ["NSArray", "NSGeometry", "NSNotification", "NSString", "objc2-core-foundation"] }
+objc2-foundation = { version = "0.3.2", features = ["NSArray", "NSDate", "NSGeometry", "NSNotification", "NSRunLoop", "NSString", "NSTimer", "objc2-core-foundation"] }
 objc2-app-kit = { version = "0.3.2", features = [
     "NSAccessibility",
+    "NSAccessibilityProtocols",
+    "NSAppearance",
     "NSApplication",
     "NSAttributedString",
     "NSButton",

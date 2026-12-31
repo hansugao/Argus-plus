@@ -5,6 +5,12 @@ use std::io::Cursor;
 use std::sync::OnceLock;
 
 pub(crate) const FRAMES: usize = 5;
+
+/// Wrap at the end of the artwork, not at the integer's maximum.
+pub(crate) fn next_frame(frame: usize) -> usize {
+    (frame + 1) % FRAMES
+}
+
 /// The cat's menu bar size in points and its backing pixels at 2x. The
 /// frames are wider than they are tall; the image is fitted to the 22 pt
 /// menu bar thickness so the status item keeps the standard height.
@@ -112,7 +118,16 @@ pub(crate) fn frame_png(frame: u8, color: [u8; 3]) -> Option<Vec<u8>> {
 
 #[cfg(test)]
 mod tests {
-    use super::{FRAMES, PIXEL_SIZE, frame_png, interval_ms, warning_color};
+    use super::{FRAMES, PIXEL_SIZE, frame_png, interval_ms, next_frame, warning_color};
+
+    #[test]
+    fn the_five_frame_cycle_is_unbroken_after_256_ticks() {
+        let mut frame = 0;
+        for step in 1..=1024 {
+            frame = next_frame(frame);
+            assert_eq!(frame, step % FRAMES);
+        }
+    }
 
     #[test]
     fn the_pace_is_run_cat_365s_and_tops_out_at_forty_frames_a_second() {

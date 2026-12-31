@@ -12,7 +12,7 @@ mod thresholds;
 use super::section_rail::{RailEntry, RailSection, SectionCard};
 use super::*;
 use crate::frontend::monitors::{
-    DeviceOrder, Kind, Monitor, absent_name, arranged, device_kind, devices, main_gpu_key,
+    DeviceOrder, Gauge, Kind, Monitor, absent_name, arranged, device_kind, devices, main_gpu_key,
     metric_color, metric_key, offered,
 };
 use crate::frontend::widgets::Tone;
@@ -37,6 +37,16 @@ fn tray_metric_name(metric: TrayMetric) -> String {
         "components.metric.{}.name",
         metric_key(metric.metric())
     ))
+}
+
+/// Use the same live readings as the thresholds table. A plugged-in
+/// battery still reports its charge even though its low limit is inactive.
+fn runner_metrics(gauges: &[Gauge]) -> impl Iterator<Item = Metric> {
+    gauges.iter().filter_map(|gauge| {
+        let metric = gauge.reading.metric;
+        (gauge.value.is_some() || (metric == Metric::Battery && gauge.fraction.is_some()))
+            .then_some(metric)
+    })
 }
 
 /// A component of the page: its key (`components.*` texts), its icon and
@@ -170,8 +180,9 @@ impl Desktop {
             window.request_animation_frame();
         }
         let desktop = self.monitor_cards(Monitor::Desktop, window, cx);
-        let tray = self.tray_cards(window, cx);
-        let thresholds = self.threshold_cards(window, cx);
+        let readings = self.threshold_gauges();
+        let tray = self.tray_cards(&readings, window, cx);
+        let thresholds = self.threshold_cards(&readings, window, cx);
         let section = |key: &'static str, cards: Vec<SectionCard>| RailSection {
             entry: RailEntry {
                 key,
@@ -351,28 +362,21 @@ impl Desktop {
     }
 
     /// The thresholds reading that colours the running cat, or monochrome.
-    fn runner_color_select(&mut self, cx: &mut Context<Self>) -> AnyElement {
+    fn runner_color_select(&mut self, readings: &[Gauge], cx: &mut Context<Self>) -> AnyElement {
         let current = self.held.settings.runner_color;
-        let mut metrics: Vec<Metric> = Metric::LIMITED
-            .into_iter()
-            .filter(|metric| metric.has_source())
-            .collect();
-        if let RunnerColor::Metric(chosen) = current
-            && !metrics.contains(&chosen)
-        {
-            metrics.push(chosen);
-        }
         let mut colors = vec![RunnerColor::Monochrome];
-        colors.extend(metrics.into_iter().map(RunnerColor::Metric));
-        let labels = colors
-            .iter()
-            .map(|color| match color {
-                RunnerColor::Monochrome => label("components.tray.runner.monochrome"),
-                RunnerColor::Metric(metric) => {
-                    label(&format!("components.metric.{}.name", metric_key(*metric)))
-                }
-            })
-            .collect();
+        let mut labels = vec![label("components.tray.runner.monochrome")];
+        let name = |metric| label(&format!("components.metric.{}.name", metric_key(metric)));
+        for metric in runner_metrics(readings) {
+            colors.push(RunnerColor::Metric(metric));
+            labels.push(name(metric));
+        }
+        if let RunnerColor::Metric(chosen) = current
+            && !colors.contains(&current)
+        {
+            colors.push(current);
+            labels.push(tr!("settings.motion.gpu.unavailable", name = name(chosen)));
+        }
         let selected = colors.iter().position(|color| *color == current);
         let choices = colors;
         self.select(
@@ -403,7 +407,12 @@ impl Desktop {
     /// nothing but starting Argus again would open the window; while it is
     /// hidden the settings that go with it fold away. The descriptions of
     /// the icon and of closing the window say what closing does as set.
-    fn tray_cards(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<SectionCard> {
+    fn tray_cards(
+        &mut self,
+        readings: &[Gauge],
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Vec<SectionCard> {
         let (visible, look, menu, card, resident, style, metric_choice) = {
             let settings = &self.held.settings;
             (
@@ -448,7 +457,8 @@ impl Desktop {
         let metric = text_mode.then(|| self.tray_metric_select("setting", cx));
         let direction = (text_mode && metric_choice == TrayMetric::Network)
             .then(|| self.tray_network_direction_select("setting", cx));
-        let color = (mac && style != MenuBarStyle::Text).then(|| self.runner_color_select(cx));
+        let color =
+            (mac && style != MenuBarStyle::Text).then(|| self.runner_color_select(readings, cx));
         let menu = self.segments(
             "setting-trayMenu",
             [("panel", TrayMenu::Panel), ("menu", TrayMenu::Menu)]
@@ -518,12 +528,10 @@ impl Desktop {
                     .into_iter()
                     .map(|name| label(&format!("components.tray.runner.{name}"))),
             );
-            icon_terms.extend(
-                Metric::LIMITED
-                    .into_iter()
-                    .filter(|metric| metric.has_source())
-                    .map(|metric| label(&format!("components.metric.{}.name", metric_key(metric)))),
-            );
+            icon_terms
+                .extend(runner_metrics(readings).map(|metric| {
+                    label(&format!("components.metric.{}.name", metric_key(metric)))
+                }));
         } else {
             icon_terms.extend(
                 TRAY_LOOKS
@@ -555,6 +563,8 @@ impl Desktop {
         .named("trayVisible");
         let mut cards = vec![shown];
         if let Some(style_control) = style_control {
+            // An imported Windows tray visibility setting does not hide
+            // the Mac menu bar item or its style control.
             cards.push(
                 self.setting_text(
                     "trayDisplay",
@@ -563,8 +573,7 @@ impl Desktop {
                     "components.tray.display.desc",
                     vec![style_control],
                 )
-                .with_terms(icon_terms.iter().cloned())
-                .folded("trayDisplay", visible),
+                .with_terms(icon_terms.iter().cloned()),
             );
         } else if let Some(icon) = icon {
             cards.push(
@@ -1122,9 +1131,32 @@ pub(in crate::frontend) fn metrics_named(keys: &[String]) -> Vec<Metric> {
 
 #[cfg(test)]
 mod tests {
-    use super::{COMPONENTS, SECTIONS, metrics_named};
+    use super::{COMPONENTS, SECTIONS, metrics_named, runner_metrics};
     use crate::frontend::monitors::{KINDS, metric_key};
-    use crate::settings::Metric;
+    use crate::settings::{Metric, Reading, Thresholds};
+
+    #[test]
+    fn runner_colours_offer_live_measurements_including_zero_but_not_gaps() {
+        use argus_core::hardware::NpuStats;
+        use argus_view_logic::monitor_projection::gauges;
+
+        let mut sample = argus_core::Snapshot::default();
+        let available = |sample: &argus_core::Snapshot| {
+            let readings =
+                [Metric::Cpu, Metric::Npu, Metric::BoardFan, Metric::Battery].map(Reading::from);
+            let rows = gauges(Some(sample), &readings, false, &Thresholds::default());
+            runner_metrics(&rows).collect::<Vec<_>>()
+        };
+        assert_eq!(available(&sample), [Metric::Cpu]);
+        sample.hardware.npus.push(NpuStats {
+            id: "npu".into(),
+            name: "NPU".into(),
+            util: None,
+        });
+        assert_eq!(available(&sample), [Metric::Cpu]);
+        sample.hardware.npus[0].util = Some(0.);
+        assert_eq!(available(&sample), [Metric::Cpu, Metric::Npu]);
+    }
 
     #[test]
     fn the_kinds_offer_every_metric_once_in_order() {

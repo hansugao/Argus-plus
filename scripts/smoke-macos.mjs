@@ -598,6 +598,19 @@ async function checkLayouts() {
   }
 }
 
+async function checkMenuBar() {
+  // An imported Windows configuration can hide its tray icon. On a Mac
+  // the menu bar item still exists and its style must remain selectable.
+  await inspect({ page: "components", componentsSection: "tray", pointerOutside: true });
+  await inspect({ data: { settings: { trayVisible: false, menuBarStyle: "text" }, skippedRequest: null } });
+  await audit("menu-bar-import");
+  const imported = await inspect({ passive: true });
+  assert.ok(!imported.sections.folded.components.includes("trayDisplay"));
+  const mixed = await inspect({ clickAnchor: "seg:setting-trayStyle:2" });
+  assert.equal(mixed.skippedRequest?.command, "set_tray");
+  assert.equal(mixed.skippedRequest.args.menuBarStyle, "mixed");
+}
+
 async function checkDesktopMonitor() {
   // Keep all three AppKit windows hidden. Give the monitor two drawing
   // passes for its layout to settle before checking the point dimensions.
@@ -771,6 +784,7 @@ try {
   if (args.includes("--layout")) await checkLayouts();
   await checkRules();
   await checkDesktopMonitor();
+  await checkMenuBar();
   await checkLanguagePlugin();
   send({ exit: true });
   const limit = setTimeout(() => child.kill(), 15000);

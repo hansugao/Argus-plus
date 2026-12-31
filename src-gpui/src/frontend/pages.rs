@@ -683,6 +683,8 @@ impl Desktop {
                 let unit = units::ByteUnit::parse(value.as_str().unwrap_or_default());
                 self.prefs.set(key, unit.key());
                 unit.apply();
+                #[cfg(target_os = "macos")]
+                crate::shell::apply_tray_units(self.bits());
                 // Cached views and the tables' widths hold figures in the old units.
                 window.refresh();
                 cx.notify();
@@ -765,6 +767,10 @@ impl Desktop {
             _ => {}
         }
         self.prefs.set(key, value);
+        #[cfg(target_os = "macos")]
+        if key == "netUnit" {
+            crate::shell::apply_tray_units(self.bits());
+        }
         // Columns set as a whole (by a test control) still tell the sampler
         // which counters the rows need.
         if key == columns::PREFERENCE {
