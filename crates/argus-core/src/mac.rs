@@ -1073,14 +1073,9 @@ impl MacHardware {
             if interface.flags & IFF_LOOPBACK != 0 {
                 continue;
             }
-            // AirDrop, AWDL, link-local Wi-Fi and Thunderbolt pseudo
-            // interfaces are not adapters a user manages.
-            const INTERNAL: [&str; 8] =
-                ["awdl", "llw", "anpi", "ap", "nan", "bridge", "gif", "stf"];
-            if INTERNAL
-                .iter()
-                .any(|prefix| interface.name.starts_with(prefix))
-            {
+            // AirDrop, AWDL, link-local Wi-Fi, VM bridge plumbing and
+            // Thunderbolt pseudo interfaces are not adapters a user manages.
+            if internal_interface(&interface.name) {
                 continue;
             }
             let Some(data) = interface.data else {
@@ -1142,6 +1137,15 @@ impl MacHardware {
             .retain(|name, _| stats.iter().any(|stats| stats.info.id == *name));
         stats
     }
+}
+
+/// Interfaces made for the system, AirDrop or virtual machines. Their
+/// traffic mirrors the physical adapter and would be counted twice in totals.
+fn internal_interface(name: &str) -> bool {
+    const INTERNAL: [&str; 11] = [
+        "awdl", "llw", "anpi", "ap", "nan", "bridge", "gif", "stf", "vmenet", "vmnet", "vboxnet",
+    ];
+    INTERNAL.iter().any(|prefix| name.starts_with(prefix))
 }
 
 impl Default for MacHardware {
@@ -1856,6 +1860,25 @@ mod tests {
         assert_eq!(address("lo0", &[]), None);
         assert_eq!(link_address(&[20, 18, 0, 0, 0, 200, 6, 0]), None);
         assert_eq!(link_address(&[]), None);
+    }
+
+    #[test]
+    fn virtual_machine_plumbing_is_not_a_host_network_adapter() {
+        for name in [
+            "awdl0",
+            "bridge102",
+            "gif0",
+            "stf0",
+            "vmenet0",
+            "vmenet3",
+            "vmnet1",
+            "vboxnet0",
+        ] {
+            assert!(internal_interface(name), "{name}");
+        }
+        for name in ["en0", "en1", "ppp0", "utun4"] {
+            assert!(!internal_interface(name), "{name}");
+        }
     }
 
     #[test]
